@@ -2923,7 +2923,6 @@ internal fun MainSettingsPage(
     var floatingNav by remember(configVersion) { mutableStateOf(uiPrefs.getBoolean(KEY_FLOATING_NAV, true)) }
     var glassNav by remember(configVersion) { mutableStateOf(glassSupported && uiPrefs.getBoolean(KEY_GLASS_NAV, true)) }
     val entertainmentListState = rememberLazyListState()
-    val pluginListState = rememberLazyListState()
     val settingsListState = rememberLazyListState()
     val practicalProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_PRACTICAL }
     val entertainmentProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_ENTERTAINMENT }
@@ -3003,7 +3002,6 @@ internal fun MainSettingsPage(
             val activeListState = when (tab) {
                 MainTab.PRACTICAL -> listState
                 MainTab.ENTERTAINMENT -> entertainmentListState
-                MainTab.PLUGIN -> pluginListState
                 MainTab.SETTINGS -> settingsListState
             }
             LazyColumn(
@@ -3038,18 +3036,6 @@ internal fun MainSettingsPage(
                         if (entertainmentProviders.isEmpty()) {
                             item { SmallTitle(text = "娱乐功能") }
                             item { FeatureListCard(emptyList(), "暂无娱乐功能", onOpenProvider) }
-                        }
-                    }
-                    MainTab.PLUGIN -> {
-                        item { SmallTitle(text = "脚本插件") }
-                        item {
-                            ScriptPluginSettingsMiuixContent.ScriptPluginSettingsContent(
-                                context,
-                                onOpenScriptPluginReadme,
-                                onOpenScriptPluginMarket,
-                                onOpenScriptPluginAgent,
-                                onOpenScriptPluginManager
-                            )
                         }
                     }
                     MainTab.SETTINGS -> {
@@ -3127,7 +3113,6 @@ internal fun practicalFeatureGroups(
             providers = practicalProviders.filterByIds(
                 AntiRecallFeature.ID,
                 MultiRecallFeature.ID,
-                AutoReplyFeature.ID,
                 MessageAffixFeature.ID,
                 LegacyChatInputFeature.ID,
                 LinkParseFeature.ID,
@@ -3162,7 +3147,6 @@ internal fun practicalFeatureGroups(
         FeatureGroupEntry(
             title = "红包转账",
             providers = practicalProviders.filterByIds(
-                AutoRedPacketFeature.ID,
                 AutoGiftFeature.ID,
                 AutoTransferFeature.ID,
                 FakeWalletBalanceFeature.ID,
@@ -3197,21 +3181,6 @@ internal fun practicalFeatureGroups(
                 MomentsFakeCommentSettingsProvider.ID,
                 MomentsFakeForwardSettingsProvider.ID,
                 RemoveMomentsAdsFeature.ID
-            )
-        ),
-        FeatureGroupEntry(
-            title = "美化",
-            providers = practicalProviders.filterByIds(
-                MessageBubbleFeature.ID,
-                MessageTextColorFeature.ID,
-                HomeTextColorFeature.ID,
-                ChatTimeStyleFeature.ID,
-                InputHintFeature.ID,
-                HideChatAvatarFeature.ID,
-                RoundAvatarFeature.ID,
-                CustomFriendAvatarFeature.ID,
-                CustomBottomBarFeature.ID,
-                FloatingBottomBarSettings.FEATURE_ID
             )
         ),
         FeatureGroupEntry(
@@ -3252,10 +3221,6 @@ internal fun entertainmentFeatureGroups(
     entertainmentProviders: List<FeatureSettingsProvider>
 ): List<FeatureGroupEntry> {
     return listOf(
-        FeatureGroupEntry(
-            title = "点歌",
-            providers = entertainmentProviders.filterByIds(QQMusicOrderFeature.ID)
-        ),
         FeatureGroupEntry(
             title = "群聊",
             providers = entertainmentProviders.filterByIds(
@@ -3715,7 +3680,6 @@ internal fun FeatureGroupSettingsPage(
 internal enum class MainTab {
     PRACTICAL,
     ENTERTAINMENT,
-    PLUGIN,
     SETTINGS
 }
 
@@ -4488,7 +4452,6 @@ internal fun MainNavigationBar(
         listOf(
             MainNavItem(MainTab.PRACTICAL, "实用", NavIcons.Practical),
             MainNavItem(MainTab.ENTERTAINMENT, "娱乐", NavIcons.Entertainment),
-            MainNavItem(MainTab.PLUGIN, "插件", NavIcons.Modules),
             MainNavItem(MainTab.SETTINGS, "设置", NavIcons.Settings)
         )
     }
