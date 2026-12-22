@@ -13,9 +13,8 @@ import java.util.Set;
 import de.robv.android.xposed.XC_MethodHook;
 
 import h.Hchat.dexkit.DexFinder;
+import h.Hchat.hooks.api.core.WeChatApis;
 import h.Hchat.hooks.core.HookRegistry;
-import h.Hchat.hooks.items.payment.detect.RedPacketParser;
-import h.Hchat.hooks.items.payment.detect.RedPacketReflector;
 import h.Hchat.utils.KavaReflector;
 
 public class GiftMessageHook {
@@ -50,7 +49,8 @@ public class GiftMessageHook {
 
                 final List<Integer> indexes = new ArrayList<>();
                 for (int i = 0; i < parameterTypes.length; i++) {
-                    if (RedPacketReflector.isLikelyAddMsgClass(parameterTypes[i])) indexes.add(i);
+                    if (WeChatApis.messageParser() != null
+                            && WeChatApis.messageParser().isLikelyAddMsgClass(parameterTypes[i])) indexes.add(i);
                 }
                 if (indexes.isEmpty()) continue;
 
@@ -80,7 +80,8 @@ public class GiftMessageHook {
         if (addMsg == null) return;
         if (!settings.isEnabled()) return;
 
-        String content = RedPacketReflector.findAddMsgContent(addMsg);
+        if (WeChatApis.messageParser() == null) return;
+        String content = WeChatApis.messageParser().findAddMsgContent(addMsg);
         if (TextUtils.isEmpty(content)) return;
 
         String xml = content;
@@ -90,7 +91,7 @@ public class GiftMessageHook {
         }
         if (xml.indexOf("<orderid>") < 0) return;
 
-        final String orderId = RedPacketParser.getXmlParamByTag(xml, "orderid");
+        final String orderId = WeChatApis.messageParser().getXmlParamByTag(xml, "orderid");
         if (TextUtils.isEmpty(orderId)) return;
         if (!markProcessed(orderId)) return;
 

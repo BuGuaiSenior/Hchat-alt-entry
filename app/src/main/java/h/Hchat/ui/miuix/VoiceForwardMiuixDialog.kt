@@ -85,7 +85,6 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
-import h.Hchat.hooks.items.roundavatar.RoundAvatarSettings
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupPickerSupport
 import java.util.Calendar
 import java.util.Locale
@@ -1841,15 +1840,10 @@ object VoiceForwardMiuixDialog {
         } else {
             MiuixTheme.colorScheme.onSecondaryVariant
         }
-        val avatarShape = if (RoundAvatarSettings.enabled(context)) {
-            RoundedCornerShape((42f * RoundAvatarSettings.radiusFactor(context)).dp)
-        } else {
-            RoundedCornerShape(12.dp)
-        }
         Box(
             modifier = Modifier
                 .size(42.dp)
-                .clip(avatarShape)
+                .clip(RoundedCornerShape(12.dp))
                 .background(avatarBg),
             contentAlignment = Alignment.Center
         ) {

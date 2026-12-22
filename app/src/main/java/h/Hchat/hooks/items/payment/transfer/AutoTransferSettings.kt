@@ -3,7 +3,7 @@ package h.Hchat.hooks.items.payment.transfer
 import android.content.Context
 import android.content.SharedPreferences
 import android.text.TextUtils
-import h.Hchat.hooks.items.payment.core.PaymentTemplateTimeFormatter
+import h.Hchat.hooks.items.payment.transfer.TransferTemplateTimeFormatter
 import h.Hchat.preferences.HchatStorage
 
 class AutoTransferSettings(private val context: Context?) {
@@ -102,7 +102,7 @@ class AutoTransferSettings(private val context: Context?) {
         const val KEY_ANNOUNCE_ENABLE = "transfer_announce_enable"
         const val KEY_ANNOUNCE_TEXT = "transfer_announce_text"
         const val KEY_TIME_FORMAT = "transfer_time_format"
-        const val DEFAULT_TIME_FORMAT = PaymentTemplateTimeFormatter.DEFAULT_PATTERN
+        const val DEFAULT_TIME_FORMAT = TransferTemplateTimeFormatter.DEFAULT_PATTERN
 
         const val NOTIFY_SOUND_MODE_SYSTEM = 0
         const val NOTIFY_SOUND_MODE_CUSTOM = 1

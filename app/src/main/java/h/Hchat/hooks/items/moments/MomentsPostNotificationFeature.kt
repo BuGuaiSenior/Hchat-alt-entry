@@ -18,8 +18,6 @@ import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.hooks.api.sns.WeChatSnsPostObserver
 import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.FeatureContext
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarSettings
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
 import h.Hchat.preferences.HchatStorage
 import org.json.JSONArray
 import java.io.File
@@ -240,9 +238,6 @@ private class MomentsPostNotificationRuntime(
 
     private fun loadAvatarBitmap(wxId: String): Bitmap? {
         if (wxId.isBlank()) return null
-        if (CustomFriendAvatarSettings.momentsNotificationsEnabled(context)) {
-            CustomFriendAvatarStore.loadBitmap(context, wxId)?.let { return it }
-        }
         synchronized(avatarCache) { avatarCache[wxId] }?.let { return it }
         val contacts = WeChatApis.contact().contacts()
         val sources = LinkedHashSet<String>().apply {

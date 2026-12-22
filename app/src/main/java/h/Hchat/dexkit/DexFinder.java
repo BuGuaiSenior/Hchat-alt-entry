@@ -341,7 +341,7 @@ public class DexFinder {
         resolveContactLabelNetworkApi();
         resolveSnsUploadApi();
         resolveChatPageApi();
-        resolveScriptSendHookApi();
+        resolveSendButtonApi();
         resolveWishWxHb();
         resolvePacketCompatClasses();
         resolveProtobufPacketApi();
@@ -3518,7 +3518,7 @@ public class DexFinder {
         }
     }
 
-    public void resolveScriptSendHookApi() {
+    public void resolveSendButtonApi() {
         if (ensureSnapshotLoaded()) return;
         try {
             if (chatFooterSendClickMethod != null) return;
@@ -3549,9 +3549,9 @@ public class DexFinder {
                     } catch (Throwable ignored) {}
                 }
             }
-            logDetail("脚本发送按钮API: click=" + methodName(chatFooterSendClickMethod));
+            logDetail("发送按钮API: click=" + methodName(chatFooterSendClickMethod));
         } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveScriptSendHookApi 失败: " + e.getMessage(), e);
+            h.Hchat.utils.HLog.e(TAG + " resolveSendButtonApi 失败: " + e.getMessage(), e);
         }
     }
 

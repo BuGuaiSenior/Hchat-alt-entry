@@ -33,8 +33,6 @@ import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
 import h.Hchat.hooks.items.atallnotify.AtAllNotificationBlockRuntime
 import h.Hchat.hooks.items.atallnotify.AtAllNotificationBlockSettings
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarSettings
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
 import h.Hchat.hooks.items.notification.NotificationNameResolver
 import h.Hchat.hooks.items.quickread.QuickMarkReadRuntime
 import h.Hchat.utils.HLog
@@ -690,16 +688,15 @@ object CustomNotificationRuntime {
         if (item == null) return
         val settings = CustomNotificationSettings(context)
         val customNotificationEnabled = settings.isEnabled()
-        val customAvatarEnabled = CustomFriendAvatarSettings.notificationsEnabled(context)
         val blockAtAllEnabled = AtAllNotificationBlockSettings.isEnabled(context)
-        if (!customNotificationEnabled && !customAvatarEnabled && !blockAtAllEnabled) return
+        if (!customNotificationEnabled && !blockAtAllEnabled) return
         val talker = readFirstStringField(item, "h", "userName", "username", "talker", "talkerUserName")
         val notification = readFirstNotification(item, "f", "notification", "mNotification")
         val needsMessageIdentity = customNotificationEnabled || blockAtAllEnabled
         val msgSvrId = if (needsMessageIdentity) readFirstLongField(item, "i", "msgId") else 0L
         if (talker.isBlank() || notification == null) return
         if (notification.extras == null) notification.extras = Bundle()
-        if (customNotificationEnabled || customAvatarEnabled || blockAtAllEnabled) {
+        if (customNotificationEnabled || blockAtAllEnabled) {
             notification.extras.putString(EXTRA_TALKER, talker)
         }
         if (needsMessageIdentity) {
@@ -1617,9 +1614,6 @@ object CustomNotificationRuntime {
 
     private fun loadAvatarBitmap(context: Context, talker: String): Bitmap? {
         if (talker.isBlank()) return null
-        if (CustomFriendAvatarSettings.notificationsEnabled(context)) {
-            CustomFriendAvatarStore.loadBitmap(context, talker)?.let { return it }
-        }
         if (avatarCache.containsKey(talker)) return avatarCache[talker]
         val contacts = WeChatApis.contact().contacts()
         val primary = contacts?.getAvatarUrl(talker, true).orEmpty()

@@ -13,17 +13,12 @@ import h.Hchat.hooks.core.DexInstallScheduler;
 import h.Hchat.hooks.core.FeatureManager;
 import h.Hchat.hooks.core.HookRegistry;
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature;
-import h.Hchat.hooks.items.custombottombar.CustomBottomBarFeature;
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsFeature;
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateFeature;
 import h.Hchat.hooks.items.miniprogrambaselib.FakeMiniProgramBaseLibFeature;
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFeature;
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature;
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutRuntime;
-import h.Hchat.hooks.items.script.ScriptPluginRuntime;
-import h.Hchat.hooks.items.script.agent.CodexWebGuard;
-import h.Hchat.hooks.items.script.agent.ModuleResourceMenuFallback;
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentLocalReverseTools;
 import h.Hchat.hooks.items.tablet.WeChatTabletFeature;
 import h.Hchat.loader.utils.NativeLibraryLoader;
 import h.Hchat.preferences.ConfigStore;
@@ -49,9 +44,8 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  *
  * 启动流程：
  * 1. handleLoadPackage → 过滤目标包 + 目标进程
- * 2. 小程序子进程安装必要的缓存 Hook 和显式声明的小程序脚本插件
- * 3. 主进程在 Tinker attach 后优先安装自定义底栏 Hook
- * 4. Application.onCreate 后异步初始化完整模块
+ * 2. 小程序子进程安装必要的缓存 Hook
+ * 3. Application.onCreate 后异步初始化完整模块
  *
  * 进程过滤：普通功能只在微信主进程加载；:appbrand* 使用独立的轻量运行时。
  */
@@ -96,9 +90,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                 lpparam.classLoader,
                 message -> HLog.e("[Hchat:WechatApi] " + message));
 
-        // 底栏在 LauncherUI 首帧前创建，必须早于完整 DexKit 初始化安装 Hook。
-        installCustomBottomBarEarlyHook(lpparam);
-
         // 4. Hook Application.onCreate，等 Application 完全初始化后再启动模块
         HookRegistry.get().add(XposedHelpers.findAndHookMethod(
                 Application.class,
@@ -130,7 +121,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                                 HLog.e(TAG + " 悬浮快捷菜单早期安装失败", e);
                             }
                         }
-                        installCustomBottomBarEarly(app, resolveHostClassLoader(app, lpparam));
                         new Thread(() -> initModule(app, lpparam), "Hchat-Init").start();
                     }
                 }
@@ -225,13 +215,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                 && !FakeLocationFeature.installAppBrandProcessHook(context, classLoader)) {
             failed = true;
         }
-        if (applicationReady) {
-            ScriptPluginRuntime.installAppBrandProcess(
-                    context,
-                    classLoader,
-                    lpparam.processName
-            );
-        }
         if (failed && applicationReady) {
             HLog.e(TAG + " 小程序进程Hook安装失败: " + lpparam.processName);
         }
@@ -325,41 +308,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
         }
     }
 
-    private void installCustomBottomBarEarlyHook(XC_LoadPackage.LoadPackageParam lpparam) {
-        try {
-            HookRegistry.get().add(XposedHelpers.findAndHookMethod(
-                    "com.tencent.tinker.loader.app.TinkerApplication",
-                    lpparam.classLoader,
-                    "onBaseContextAttached",
-                    Context.class,
-                    long.class,
-                    long.class,
-                    new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            Context context = (Context) param.args[0];
-                            ClassLoader classLoader = resolveTinkerClassLoader(param.thisObject);
-                            if (classLoader == null) {
-                                classLoader = resolveHostClassLoader(context, lpparam);
-                            }
-                            installCustomBottomBarEarly(context, classLoader);
-                        }
-                    }
-            ));
-        } catch (Throwable e) {
-            HLog.e(TAG + " 自定义底栏早期入口安装失败: " + e.getMessage(), e);
-        }
-    }
-
-    private void installCustomBottomBarEarly(Context context, ClassLoader classLoader) {
-        try {
-            if (!TermsGate.INSTANCE.isAccepted(context)) return;
-            CustomBottomBarFeature.installEarly(context, classLoader);
-        } catch (Throwable e) {
-            HLog.e(TAG + " 自定义底栏早期Hook失败: " + e.getMessage(), e);
-        }
-    }
-
     private void installTabletHookForAttach(XC_LoadPackage.LoadPackageParam lpparam,
                                             XC_MethodHook.MethodHookParam param,
                                             String stage) {
@@ -416,8 +364,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
             Context moduleContext = createModuleContext(hostContext);
             ConfigStore configStore = new ConfigStore(hostContext);
 
-            ModuleResourceMenuFallback.INSTANCE.install(resolveHostClassLoader(hostContext, lpparam));
-
             DexInstallScheduler.runDexKitTask(() -> {
                 // 3. 初始化 DexKit。优先使用 Tinker 之后的运行时 ClassLoader。
                 String apkPath = lpparam.appInfo.sourceDir;
@@ -431,7 +377,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                 // 4. 创建共享 DexKit 服务
                 DexBridgeHolder dexBridgeHolder = new DexBridgeHolder(
                         dexKit, finder, hostClassLoader, apkPath);
-                ScriptPluginAgentLocalReverseTools.install(dexBridgeHolder, hostContext);
 
                 // 5. 创建统一上下文
                 featureContext = new FeatureContext(
@@ -452,8 +397,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                 featureManager.installAll(featureContext);
 
                 // codex 网页版保活：微信进程重启后把上次开着的服务自动拉回来
-                CodexWebGuard.INSTANCE.restore(hostContext);
-
                 // 7. 防崩兜底：微信 8.0.76 消息描述文本方法对 null 调 isEmpty() 崩溃（收到特殊小程序电商卡片消息触发）
                 installMsgDescTextFallback(finder);
             });

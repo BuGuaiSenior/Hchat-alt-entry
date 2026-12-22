@@ -27,8 +27,6 @@ import h.Hchat.hooks.api.message.WeChatMessageObserveApi
 import h.Hchat.hooks.api.model.WeChatMessage
 import h.Hchat.hooks.api.model.WeChatParsedMessage
 import h.Hchat.hooks.api.model.WeChatMessageTypes
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarSettings
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
 import h.Hchat.hooks.items.notification.NotificationNameResolver
 import h.Hchat.preferences.HchatStorage
 import h.Hchat.utils.HLog
@@ -476,9 +474,6 @@ object KeywordNotificationRuntime {
 
     private fun loadAvatarBitmap(context: Context, wxId: String): Bitmap? {
         if (wxId.isBlank()) return null
-        if (CustomFriendAvatarSettings.notificationsEnabled(context)) {
-            CustomFriendAvatarStore.loadBitmap(context, wxId)?.let { return it }
-        }
         if (avatarCache.containsKey(wxId)) return avatarCache[wxId]
         val contacts = WeChatApis.contact().contacts()
         val primary = contacts?.getAvatarUrl(wxId, true).orEmpty()

@@ -36,7 +36,6 @@ import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.DexInstallScheduler
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
-import h.Hchat.hooks.items.hideavatar.HideChatAvatarSettings
 import h.Hchat.preferences.HchatStorage
 import h.Hchat.utils.KavaReflector
 import org.json.JSONObject
@@ -162,10 +161,6 @@ private class HchatExtraHooker(
 
     private val prefs = HchatStorage.preferences(context.hostContext(), HchatExtraSettings.PREFS_NAME)
     private val timeFormatterCache = ConcurrentHashMap<String, DateTimeFormatter>()
-    private val hideAvatarPrefs = HchatStorage.preferences(
-        context.hostContext(),
-        HideChatAvatarSettings.PREFS_NAME
-    )
     private val methodPrefs = DexMethodCache.prefs(context.hostContext(), "Hchat_extra_method_cache")
     private val hookedMethods = Collections.newSetFromMap(ConcurrentHashMap<Method, Boolean>())
     private val hookedClasses = Collections.newSetFromMap(ConcurrentHashMap<Class<*>, Boolean>())
@@ -191,14 +186,6 @@ private class HchatExtraHooker(
     private val messageDetailsBindStates = ThreadLocal<ArrayDeque<MessageDetailsBindState>>()
     private val messageDetailsBindTokens = WeakHashMap<View, Any>()
     @Volatile private var messageDetailsConfig = readMessageDetailsConfig()
-    @Volatile private var hideSelfAvatar = hideAvatarPrefs.getBoolean(
-        HideChatAvatarSettings.KEY_HIDE_SELF,
-        HideChatAvatarSettings.DEFAULT_HIDE_SELF
-    )
-    @Volatile private var hideOtherAvatar = hideAvatarPrefs.getBoolean(
-        HideChatAvatarSettings.KEY_HIDE_OTHER,
-        HideChatAvatarSettings.DEFAULT_HIDE_OTHER
-    )
     private val forwardedRecordTypes = ForwardedRecordTypeLabels(
         context,
         enabled = { messageDetailsConfig.enabled && "type" in messageDetailsConfig.tokens },
@@ -215,19 +202,6 @@ private class HchatExtraHooker(
             key in MESSAGE_DETAILS_REBIND_KEYS -> refreshAttachedMessageDetailsLayouts()
         }
     }
-    private val hideAvatarPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == HideChatAvatarSettings.KEY_HIDE_SELF || key == HideChatAvatarSettings.KEY_HIDE_OTHER) {
-            hideSelfAvatar = hideAvatarPrefs.getBoolean(
-                HideChatAvatarSettings.KEY_HIDE_SELF,
-                HideChatAvatarSettings.DEFAULT_HIDE_SELF
-            )
-            hideOtherAvatar = hideAvatarPrefs.getBoolean(
-                HideChatAvatarSettings.KEY_HIDE_OTHER,
-                HideChatAvatarSettings.DEFAULT_HIDE_OTHER
-            )
-            refreshAttachedMessageDetailsLayouts()
-        }
-    }
     private var chattingDataAdapterClass: Class<*>? = null
     @Volatile private var injectingGroupHistory = false
 
@@ -235,7 +209,6 @@ private class HchatExtraHooker(
         migrateMessageDetailsDefaultFormat()
         messageDetailsConfig = readMessageDetailsConfig()
         prefs.registerOnSharedPreferenceChangeListener(messageDetailsPrefsListener)
-        hideAvatarPrefs.registerOnSharedPreferenceChangeListener(hideAvatarPrefsListener)
     }
 
     private fun migrateMessageDetailsDefaultFormat() {
@@ -344,7 +317,6 @@ private class HchatExtraHooker(
     fun destroy() {
         forwardedRecordTypes.destroy()
         prefs.unregisterOnSharedPreferenceChangeListener(messageDetailsPrefsListener)
-        hideAvatarPrefs.unregisterOnSharedPreferenceChangeListener(hideAvatarPrefsListener)
         val labels = synchronized(messageDetailsBindings) {
             messageDetailsBindings.keys.toList()
         }
@@ -1166,8 +1138,7 @@ private class HchatExtraHooker(
             clearExcludedMessageDetails(root)
             return true
         }
-        val configuredAvatarHidden = configuredAvatarHidden(details.isSelf)
-        val avatarAnchor = findAvatarDetailsAnchor(root, holder, configuredAvatarHidden)
+        val avatarAnchor = findAvatarDetailsAnchor(root, holder)
         if (avatarAnchor == null) {
             removeMessageDetailsFromRoot(root)
             return false
@@ -2555,10 +2526,6 @@ private class HchatExtraHooker(
         if (buffer.remaining() < 2) return null
         val length = buffer.short.toInt() and 0xffff
         return length.takeIf { it <= LV_BUFFER_STRING_MAX_LENGTH }
-    }
-
-    private fun configuredAvatarHidden(isSelf: Boolean): Boolean {
-        return if (isSelf) hideSelfAvatar else hideOtherAvatar
     }
 
     private fun messageRowRoot(view: View): View {

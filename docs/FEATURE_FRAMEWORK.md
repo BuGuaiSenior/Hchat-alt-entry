@@ -1,18 +1,16 @@
 # Hchat 功能框架
 
+当前 `alt-entry` 已移除脚本插件、插件市场、插件 Agent、点歌、独立自动回复、自动抢红包及美化功能。本文件中描述这些旧功能的段落仅作历史记录，不代表当前代码能力；开发时以当前源码和现行设置分组说明为准。
+
 ## 协作与发布规则
 
 - 提交信息、推送说明、Release notes 和工作流说明统一使用中文。
 - 本地默认只负责修改代码、文档和配置；除非明确允许，否则一律不在本地执行 Gradle。
 - 明确允许“本地编译”或“编译检查”时，可以执行 `:app:compileReleaseKotlin` / `:app:compileReleaseJavaWithJavac` 这类只编译不出包的任务。
 - 每次代码修改完成后都提交并推送到 GitHub，保持远程仓库同步。
-- 项目维护两个发布频道：`main` 主线和 `alt-entry` 分支。功能、接口、逆向适配、脚本插件、文档和发布流程改动默认必须同步到 `main` 与 `alt-entry`，但 `alt-entry` 保留频道差异：`消息显示时间`、`历史发言记录`、`红包显示详情`、`跳过网页风险` 与 `视频号媒体下载` 是分支专属入口，分别放在聊天、界面、红包转账和杂项分组，不需要同步到 `main`。
+- 项目维护两个发布频道：`main` 主线和 `alt-entry` 分支。功能、接口、逆向适配、文档和发布流程改动默认必须同步到 `main` 与 `alt-entry`，但 `alt-entry` 保留频道差异：`消息显示时间`、`历史发言记录`、`红包显示详情`、`跳过网页风险` 与 `视频号媒体下载` 是分支专属入口，分别放在聊天、界面、红包转账和杂项分组，不需要同步到 `main`。
 - 普通双分支改动先落到 `main` 并推送，再用 rebase 或 cherry-pick 线性同步到 `alt-entry` 并推送；禁止用默认 merge 生成 `Merge remote-tracking branch ...` 这类提交，保持分支提交列表干净。只有用户明确要求单频道改动，或改动属于上述 `alt-entry` 频道差异时，才只改一个分支。
-- 只要改动会影响功能行为、对外接口、脚本插件调用方式、UI 入口、文件路径、构建/发布流程或逆向依据，就必须同步更新相关文档、项目内的 `skills/hchat-project/SKILL.md`，以及 Codex 已安装的 `/data/data/com.termux/files/home/.codex/skills/hchat-project/SKILL.md`。
-- 新增脚本插件接口时必须优先对齐 WA 同款调用方式：方法名、参数顺序、参数类型和返回值都按 WA 文档或现有 WA 插件实现；不要额外要求脚本传 `pluginDir`、`context` 等宿主参数。底层暂时拿不到完整返回值时，也要保持 WA 签名，用 `null`、空列表或空字符串等兼容返回兜底。
-- 新增脚本插件接口时必须一个接口一个提交；不要把多个新增接口混在同一个 commit 里，方便逐个验证和回滚。
-- 只要脚本插件接口发生新增、删除、参数变化、返回值变化或行为变化，必须同步更新面向插件作者的 `docs/SCRIPT_PLUGIN_API.md`。
-- 插件 Agent 只能把接口文档、内置开发指南及当前运行时/工具结果明确确认的内容当作事实；能力、可用性或限制没有明确依据时，必须说明未知或需要运行时验证，不得猜测。
+- 只要改动会影响功能行为、对外接口、设置入口、文件路径、构建/发布流程或逆向依据，就必须同步更新相关文档、项目内的 `skills/hchat-project/SKILL.md`，以及 Codex 已安装的 `/data/data/com.termux/files/home/.codex/skills/hchat-project/SKILL.md`。
 - APK 默认交给 GitHub Actions 构建；明确允许“本地构建”时，才可以按本文档的本地 release 构建命令执行并生成 APK。
 - 本地项目保持 `compileSdk 34` / `targetSdk 34`；GitHub Actions 构建时临时覆盖为 `compileSdk 37` / `targetSdk 37`。
 - 工作流只允许手动触发。代码推送后不会自动构建，需要 APK 时再到 GitHub Actions 手动运行对应工作流。
@@ -21,9 +19,9 @@
 - 除了双频道工作流 `.github/workflows/android.yml` 外，还提供单频道工作流 `.github/workflows/android-single.yml`。单频道工作流只拉取当前触发分支并只构建当前频道 APK：`main` 产物是 `Hchat-release-signed.apk`，`alt-entry` 产物是 `Hchat-alt-entry-release-signed.apk`。单频道版本以本地已使用的 `5.5.6 (490)` 和该工作流运行号 `294` 为对齐锚点；计算 `versionName` 时会把 `5.5.6` 与现有 Release/tag 一并取最高版本后递增，`versionCode` 按锚点后的单频道运行次数递增，因此下一次单频道构建为 `5.5.7 (491)`。签名、Release notes 和 Telegram 推送规则保持不变；双频道与无 R8 测试工作流的版本计算不受此锚点影响。
 - 日常安装验证使用 `.github/workflows/android-test.yml` 的“安卓测试构建（无 R8）”。它只构建当前触发分支，临时关闭 release build type 的代码压缩混淆和资源压缩，并跳过 release lint，因此不会执行 R8；测试包仍使用正式证书签名，并使用 GitHub Actions 构建编号作为 `versionCode`。`main` 产物是 `Hchat-test-signed.apk`，`alt-entry` 产物是 `Hchat-alt-entry-test-signed.apk`。测试工作流只上传 Actions Artifact，不创建 tag、GitHub Release 或 Telegram 消息；正式发布仍必须使用保留 R8 的单频道或双频道构建工作流。
 - GitHub Actions 工作流通过 `gradle/actions/setup-gradle` 复用 Gradle 用户目录与 build cache；手动触发的 `main` 和 `alt-entry` 均允许写入缓存，且因仓库现有 wrapper JAR 不在 action 已知哈希清单中而关闭该 action 的重复 wrapper 校验，并以 `--build-cache --parallel` 执行构建；双频道工作流在同一 runner 中并行执行主线和 `alt-entry` 的 assemble，完成后再统一发布。首次运行需要填充缓存，后续运行通常收益更明显。
-- Release notes 只列出上一个发行版之后的提交标题列表，不显示模块版本、版本 Code、构建提交、构建编号或提交哈希；模块关于页和脚本变量 `moduleVer` 只显示 `versionName`，不主动拼接 `versionCode`。
+- Release notes 只列出上一个发行版之后的提交标题列表，不显示模块版本、版本 Code、构建提交、构建编号或提交哈希；模块关于页只显示 `versionName`，不主动拼接 `versionCode`。
 - 首次打开模块设置页必须弹出使用协议与免责声明，确认按钮显示 30 秒倒计时，倒计时结束且用户输入“我同意”后才写入同意状态；取消只关闭配置页，不写入同意状态，下次打开仍需弹出协议。未同意前普通功能不安装，只保留设置入口，避免用户绕过协议直接启用模块。协议状态必须同步提交并立即回读；如果用户在微信进程存活期间从外部删除 FastKV 配置文件，确认时要关闭旧映射、重建配置实例后再写入，不能只更新已脱离磁盘文件的内存实例。协议内容变更需要提升 `TermsGate.TERMS_VERSION`，让旧用户重新确认。
-- 设置页关于区域除版本、宿主、作者外，还应在其后显示“配置”分组，提供模块配置导入/导出；再显示“群组”分组，包含可点击跳转的 Telegram Channel `Hchat_ci` 和 Telegram Group `Hchat_Group`；并显示“致谢”分组，只列出实际依赖或明确参考的项目：KavaRef、DexKit、FastKV、WeChat Pad、LSPosed、Miuix、BeanShell-Android、Silk Codec。
+- 设置页关于区域除版本、宿主、作者外，还应在其后显示“配置”分组，提供模块配置导入/导出；再显示“群组”分组，包含可点击跳转的 Telegram Channel `Hchat_ci` 和 Telegram Group `Hchat_Group`；并显示“致谢”分组，只列出实际依赖或明确参考的项目：KavaRef、DexKit、FastKV、WeChat Pad、LSPosed、Miuix、Silk Codec。
 - Release notes 在工作流准备构建配置阶段只生成一次，必须先 fetch 全部 `v*` tag，再按当前构建分支 `HEAD` 可达的最近版本 tag 计算 `tag..HEAD`，写入 `HCAT_CHANGE_LOG`。版本号递增可以继续使用全仓库最高版本 tag，但更新说明不能用不可达的其它频道 tag 做范围，否则单频道/双频道交替构建时会把历史提交全列出来。Release 发布和 Telegram 推送共用同一份内容，避免 Release 创建后重新查询 tag 导致更新说明为空。
 - GitHub Actions 构建成功后，用 `scripts/download_release_apk.sh` 将当前 Latest Release 的 APK 下载到本地 `dist/` 目录。主线产物文件名是 `Hchat-release-signed.apk`，`alt-entry` 产物文件名是 `Hchat-alt-entry-release-signed.apk`，避免两个频道下载时互相覆盖。
 - 仓库配置 `TG_BOT_TOKEN`、`TG_CHAT_ID` 两个 Actions Secret 后，工作流会在发布成功后向该 Telegram 私聊推送一组文件消息：第一个 APK 的 caption 仅展示版本号和更新说明，组内同时附带主线包与 `alt-entry` 包；不发送失败通知。由于 Telegram `caption` 最长 `1024` 字符，更新说明超长时会自动截断。
@@ -171,7 +169,6 @@ sh ./gradlew :app:assembleRelease --no-daemon --no-watch-fs -x lintVitalAnalyzeR
 - KavaRef: `https://github.com/HighCapable/KavaRef`
 - Miuix: `https://github.com/compose-miuix-ui/miuix`
 - KernelSU: `https://github.com/tiann/KernelSU`
-- BeanShell-Android: `https://github.com/CopyLibs/BeanShell-Android`
 - Silk-Codec-Android: `https://github.com/YunJavaPro/Silk-Codec-Android`
 
 用途说明：
@@ -181,8 +178,7 @@ sh ./gradlew :app:assembleRelease --no-daemon --no-watch-fs -x lintVitalAnalyzeR
 - KavaRef 是项目反射封装基础，新增反射统一走 `h.Hchat.utils.KavaReflector`。
 - Miuix 是设置界面使用的 Compose UI 体系。
 - KernelSU 是底部导航、液态玻璃和过渡效果的重要参考项目。
-- BeanShell-Android 用于用户自定义脚本插件能力，插件目录采用 WA 风格：`Hchat/脚本插件/<插件名>/main.java`。
-- Silk-Codec-Android 代码按 1.0.6 本地接管，提供模块和脚本共用的 Silk/MP3/AAC/M4A 音频转换能力。
+- Silk-Codec-Android 代码按 1.0.6 本地接管，提供模块内部 Silk/MP3/AAC/M4A 音频转换能力。
 
 当前 Gradle 接入方式：
 
@@ -243,9 +239,8 @@ for apk in "$WECHAT_APK_8049" "$WECHAT_APK_8058" "$WECHAT_APK_8066" \
 done
 ```
 
-## 脚本插件规则
+## 历史：脚本插件规则（已移除）
 
-面向插件作者的简明接口文档见 `docs/SCRIPT_PLUGIN_API.md`。该文档用于给用户和插件作者阅读，避免写入项目内部协作规则或逆向细节。
 
 ## 日志规则
 
@@ -333,7 +328,7 @@ Protobuf 抓包复用 `ProtobufPacketHook` 的唯一网络入口，通过 `onPro
 
 脚本可以使用 Java 原生反射，默认导入 `Field`、`Method`、`Constructor`、`Member`。同时注入并默认导入 `KavaReflector`，需要复用项目统一反射封装时使用 `KavaReflectorClass` 或直接调用 `KavaReflector`。WA 风格反射简化函数包括 `firstMethod(instance, methodName)`、`firstMethod(instance, methodName, paramCount)`、`firstConstructor(instance, paramCount)`、`firstField(instance, fieldName)`、`invokeMethod(instance, methodName)`、`invokeMethod(instance, methodName, params)`、`invokeMethod(instance, methodName, paramCount)`、`invokeMethod(instance, methodName, paramCount, params)`、`createInstance(instance, paramCount)`、`createInstance(instance, paramCount, params)`、`getField(instance, fieldName)`、`setField(instance, fieldName, value)`。
 
-### 脚本插件 API 示例
+### 历史：脚本插件 API 示例（已移除）
 
 脚本是 BeanShell 语法，文件名固定为 `main.java`。脚本顶层代码会在插件加载时执行；如果定义了 `onLoad()` / `onUnload()`，会分别在开启/关闭插件时调用。
 
@@ -520,7 +515,7 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 - 屏蔽回归通过生产 matcher 与持久化设置覆盖图片、链接、文字、艾特文字、所有消息、禁用/缺失模板、名单关闭、排除、默认规则及选择器重选配置保留，共 56 项断言；修改前“模板禁用但名单有独立文字规则”可稳定复现失败。测试使用 `JSON_JAR=<org.json.jar> node scripts/run_message_block_tests.cjs`，不运行 Gradle。用户反馈的具体群聊尚无同条消息样本及设备验证，不能据静态测试宣称所有漏消息均已解决。关键词通知按既有关键词与 `@我/@所有人` 规则放行的行为保持不变。
 
 
-自动回复：
+旧版独立自动回复（已移除）：
 
 - `自动回复` 属于实用功能，设置页放在 `聊天` 分组，默认关闭；迁移自脚本插件 `自动回复` 的核心能力，不迁移日志、备份和旧式脚本弹窗。
 - 普通消息自动回复通过公共消息观察 API 处理收到的非自己新消息；数据库兜底只消费 `message` 表新增候选，已读、媒体下载和状态变化等旧消息更新不得再次触发，`replace/upsert` 还必须晚于本次观察启动边界并通过五分钟创建时间校验和消息 ID 去重。进入规则前同时检查观察事件方向和当前账号 wxid；非数据库事件在账号 wxid 尚未就绪时直接跳过，避免自己发送或模块发送被误判为入站消息。规则支持模糊、全字、正则和任意消息匹配；模糊、全字和正则只匹配文字，任意消息会匹配图片、语音、视频、表情、文件、位置、卡片等非系统入站消息，排除关键词只对文字内容生效。规则支持私聊、群聊、公众号、指定 wxid/群号/群成员、排除名单、@我、@全体、拍一拍、时间段、最大回复次数和独立回复冷却时间；`仅私聊` 必须排除 `gh_`、`@app`、`newsapp` 等公众号会话，且切换离开“指定名单”后旧名单不再参与匹配，公众号只由全部聊天、仅公众号或明确指定名单规则处理。冷却时间按规则和会话分别计算，从该规则至少成功发送一步回复后开始计时；冷却期间同一会话再次命中该规则不会回复，不同规则或不同会话互不影响，`0` 秒表示不限制，微信进程重启后重新计时。全局“排除指定会话”默认关闭，开启后才显示会话 ID 输入框；支持按逗号、分号或换行配置多个 ID，当前会话精确命中时整条消息不进入好友通过欢迎语和普通自动回复规则。时间段使用统一时、分、秒选择器并按秒匹配，旧 `HH:mm` 配置自动按 `HH:mm:00` 兼容。回复步骤按顺序发送，类型包含文字、图片、语音、随机语音文件夹、表情、视频、文件、收藏、名片、邀请进群、XML、智聊AI回复、小智AI回复和小智语音回复；其中语音回复必须同步切到主线程调用公共语音发送接口。
@@ -563,7 +558,7 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 - 最新收到语音的已播放位优先通过微信原生消息存储更新；语音类型统一经过 `WeChatMessageTypes` 标准化，兼容高位携带状态标志但低 16 位仍为 `34` 的消息类型。定位时先在当前会话最近 8 条消息中按 `rconversation.content` 精确匹配当前语音摘要，只有绝对最新消息本身仍是未播放语音时才保留原有兜底，不能因隐藏消息或分表查询顺序误标历史语音。原生入口在当前版本无法构造消息对象、无法定位更新方法或返回未更新时，按当前 talker 解析实际消息分表并以 `msgId + 原 content` 条件回退更新，同时同步 `rconversation.content`。会话摘要更新也带原 content 条件，若期间已经收到新消息则不覆盖新摘要；最终失败日志必须包含消息更新或会话摘要更新阶段以及分表更新结果。
 - `快捷已读` 属于实用功能，设置页放在 `聊天` 分组，提供 `拖拽已读` 和 `注入加号菜单已读` 两个独立开关，默认都关闭。启用悬浮底栏时，拖拽已读优先使用悬浮底栏宿主的实际屏幕区域识别微信页签，不依赖被隐藏的原生页签文字或液态 Compose 节点，保证两种底栏同时开启时仍能收到完整拖拽手势。
 - `拖拽已读` 开启后，先定位微信底部 tab 容器，再只在该容器内命中未读红点/角标，不处理聊天列表里的会话未读数；数字角标和无数字纯红点都要支持，不依赖红点 View 自身可触摸。按下时只记录候选红点，不创建拖拽层、不吞底部导航点击，只有明显向上拖动超过启动阈值后未读角标才跟随手指移动。松手时只有向上拖动达到已读阈值才触发已读。触发时从 `rconversation` 查询普通未读、免打扰未读、`@我`/`@所有人`、红包、群收款及最新未播放语音对应的会话：普通未读和 `@` 提醒逐个调用微信 `ConversationStorage` 原生 `updateUnreadByTalker(String): boolean` 入口；红包清除 `hbMarkRed`，群收款只清除 `attrflag` 的 `0x01000000` 位，并紧接原生已读入口通知会话观察者刷新，不能只改数据库后隐藏红字；最新收到语音的红色 `[语音]` 按微信 `VoiceContent` 的稳定序列化格式把已播放位从 `0` 更新为 `1`，再通过原生消息存储更新入口提交，不能误用 `UnReadInvite`。拖回原位或未达阈值只复位角标，不触发已读；触发成功后取消微信当前通知。Hchat 设置页覆盖在 `LauncherUI` 上时不处理红点拖拽。
-- `注入加号菜单已读` 开启后，右上角加号菜单会增加 `全部已读` 入口；`界面 -> 插件 Agent 入口` 可独立控制菜单中的 `插件 Agent`，点击后直接进入 Agent 对话页。两者都复用设置入口已确认的 `PlusSubMenuHelper` 动态注入链路，不新增另一套菜单 DexKit 定位。加号菜单 Hook 只在任一加号菜单入口开关开启时解析并安装，开关从关闭改为开启后需要重启微信才会出现菜单项。
+- `注入加号菜单已读` 开启后，右上角加号菜单会增加 `全部已读` 入口。设置入口、全部已读和快捷终止复用已确认的 `PlusSubMenuHelper` 动态注入链路；加号菜单 Hook 只在任一相关入口开关开启时解析并安装，开关从关闭改为开启后需要重启微信才会出现菜单项。
 
 快捷终止：
 
@@ -706,7 +701,7 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 - 网络请求、TTS 合成、下载和音频转换不得阻塞微信主线程。队列最多保留 8 个等待任务，网络音频上限为 16 MiB；功能销毁时取消网络请求、停止 TTS、清空队列并释放播放器。缓存文件只写入微信缓存目录，发送完成、播放完成、失败或下次初始化时清理。发送失败时，仅当用户仍停留在原会话且输入框仍为空时恢复原文字，不能覆盖用户后来输入的内容。
 - 多选语音相关入口只在选中消息全部都是语音时注入微信原生多选分享菜单；`逐条转发语音[H]` 由多选转发开关控制，`合并语音[H]` 由多选合并开关控制且至少需要两条语音。微信原生的逐条/合并/企业微信/元宝等菜单项保持不变；逐条转发复用 Hchat 语音发送接口依次发给选中的好友、群聊或标签联系人，合并语音先弹出模块的转发/保存选项。用户确认发送或保存成功后通过 `MultiSelectMessageUi` 调用原生多选组件退出方法，取消操作时保持多选。两项功能与多选撤回共用 `MultiSelectMessageMenuLocator`、`MultiSelectMessageResolver` 和原生退出逻辑，在菜单创建和点击时直接从精确菜单处理器解析选中消息及退出组件，不再包装底部转发按钮，也不维护短时语音源缓存。菜单创建只按调用 `com.tencent.wework.api.WWAPIFactory` 的关系精确定位，不能给被调用方法附加 `com.tencent.mm`、`com.tencent.wemeet.app` 字符串条件；菜单点击通过 `FinalShareCountByType` 精确定位，退出方法通过该菜单点击处理器的调用关系唯一定位。`8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74`、`8.0.76` 均唯一命中。微信已占用 item id `0..5`，Hchat 自定义项使用高位独立 id 并按运行环境缓存定位结果。
 
-QQ 点歌：
+旧版 QQ 点歌（已移除）：
 
 - `QQ点歌` 属于娱乐功能的独立 `点歌` 分组，总开关默认关闭。默认触发词是 `点歌`，发送 `点歌 歌名` 后搜索 QQ 音乐；`点歌发送卡片` 默认开启，`点歌发送语音` 默认关闭，两个开关彼此独立，同时开启时按先卡片后语音的顺序发送。只有开启卡片时才下载封面并发送音乐卡片，开启语音时下载 QQ 音乐播放地址并发送歌曲语音；提交发送或失败后立即清理本次下载的缓存文件。两个开关都关闭时不发送内容并提示至少开启一种发送方式。搜索不到、播放地址不可用、音频下载失败或消息发送失败时，收到的指令优先引用原消息回复失败原因。普通指令只订阅 `message` 表数据库变化并只处理 `INSERT`，不再同时接收 `local_send`、PB 服务端回包和数据库更新，也不使用时间窗口去重；公共数据库监听器会把 wrapper 到 WCDB/Android SQLite 以及 `insert` 到 `insertWithOnConflict` 的同线程嵌套调用收敛为一次最外层写入事件，避免别人发送一条点歌指令触发两次。只处理 30 秒内的文字消息。网络搜索、封面和歌曲下载统一在单线程后台队列执行，不阻塞微信数据库回调或发送按钮。
 - 自己发送的指令始终可以点歌；开启 `拦截自己的点歌指令` 后，点击发送按钮会清空输入框并直接执行点歌，不把指令发进聊天，关闭时则等待自己发出的文字消息入库后执行。发送按钮与脚本插件共用 `ScriptSendButtonHook`，模块点歌命中后不再向脚本派发同一点击，避免同时启用原 QQ 点歌脚本时重复发送。
@@ -844,108 +839,6 @@ Object builder = createInstance(StringBuilder.class, 1, new Object[]{"Hchat"});
 
 通过 `hookBefore`、`hookAfter`、`hookReplace` 注册的 Hook 会在插件关闭或加载失败时自动清理。脚本也可以直接使用原生 `XposedBridge` / `XposedHelpers` / `XC_MethodHook`、Java 反射，以及 `KavaReflector`。DexKit 只能使用模块共享实例，不要在脚本里自行初始化。
 
-### 脚本插件 API 范围
-
-插件页在 `插件 Agent` 之前提供 `在线插件` 入口。在线插件页从 `https://hchat.103.97.179.142.sslip.io` 读取社区插件，支持搜索、按最新或下载量排序、刷新、查看插件版本/作者/更新时间/下载量和详情。打开当前版本或历史版本详情只读取内容，不增加下载量；只有插件文件通过校验并成功写入本地插件目录后，客户端才调用独立统计接口记录一次下载。每次成功安装使用随机事件 ID 上报，同一事件的网络重试幂等；统计上报失败不回滚已经成功的本地安装。旧版累计值全部来自混合的详情浏览口径，首次应用新统计迁移时统一清零，无法反推出历史真实下载量。详情页展示当前版本文件以及全部历史版本，`README.md` 使用与本地插件说明一致的 Markdown 样式渲染；每个历史版本显示作者上传时填写的更新说明，并可选择任一历史版本安装。安装前必须明确提示社区代码风险；下载内容逐文件校验编码、大小和 SHA-256，默认托管文件为 `main.java`、`main.java.bshs`、`info.prop`、`README.md`，其中 BeanShell 加密文件 `main.java.bshs` 通过 Base64 传输并按原始二进制字节安装。额外依赖文件只能是安全的单层文件名，文本使用 UTF-8，二进制使用 Base64；每个额外文件不超过 16 MiB，单个版本最多 32 个额外文件，全部文件总量不超过 32 MiB。安装目录优先沿用上传插件的 `sourcePluginId`，服务端旧数据缺少该字段时才回退远程插件 ID；旧版本以远程 ID 创建的目录会在下次更新时迁移回 `sourcePluginId`。同名目录已存在时必须再次确认覆盖。目录更新采用同目录暂存、备份和原子替换，默认托管文件按版本清理，额外依赖文件写入插件根目录并保留本地其它文件，不会因版本缺少额外文件而误删 `config.prop` 等运行数据。新安装或更新后的插件统一保持关闭，必须由用户回到本地插件列表手动启用。
-
-在线插件列表和详情展示服务端持久化的点赞数与评论数。详情页支持当前微信账号点赞、取消点赞、发表评论和删除自己的评论；评论正文最多 1000 个字符。点击任意评论行会在保留插件详情上下文的情况下展开详情弹窗内部的底部回复区，提示为“回复 昵称”且不添加 `@`，不能再向 Activity decor 叠加第二个全屏 Compose 输入弹窗；根评论按最新在前显示，回复按父评论 ID 归入根评论下方的浅色讨论串并按时间正序显示，回复已有回复时显示“回复人 回复 被回复人：正文”，关系不依赖昵称文本解析。服务端限制最新评论基础窗口时必须额外返回完整回复链的祖先评论，客户端不能因固定条数裁剪而把回复错误显示成根评论。在线插件页右上角提供回复通知铃铛和统一未读角标，通知中心显示回复者、插件名、回复正文、原评论摘要和时间，只把本次实际展示的未读通知标记为已读，点击通知会先关闭通知层再进入对应插件详情。互动身份直接读取当前微信账号资料，不提供手工填写 wxid 的入口；所有互动请求携带模块安装标识，服务端只保存 `安装标识 + wxid` 的 SHA-256 派生哈希，不保存原始安装标识。重复点赞不重复计数，取消点赞、删除评论和回复通知访问都校验 wxid 与安装身份；评论和通知公开响应不公开 wxid、微信号或身份哈希，删除按钮仅按服务端返回的 `canDelete` 显示。管理员会话仍可删除任意评论，但不能读取普通用户通知；删除根评论会级联清除其回复和通知，整插件删除会级联清除全部点赞、评论与通知。
-
-在线上传只列出本地存在 `main.java` 的可运行插件，支持多选、全选/取消全选、逐项修改在线名称和填写本次更新说明。批量上传按选择顺序执行并分别显示进度与结果，单个失败不会终止其它插件；服务端返回 `pending` 时模块必须把该项和汇总明确显示为“待审核”，不能算作失败或已发布。每次上传同时提交当前微信账号的 wxid、微信号和微信昵称，wxid 无法读取时不允许产生无法追溯的新上传；服务端按 wxid 执行上传黑名单，命中时返回稳定的 `UPLOADER_BLACKLISTED`。每个插件默认上传 `main.java`，以及存在时的 `main.java.bshs`、`info.prop`、`README.md`；每个本地插件行都可以通过系统文件选择器多选插件目录外的附加依赖文件，附加文件按文件名上传并在详情、历史版本和安装时一并保留。加密文件和二进制依赖保持原始字节不变，不上传配置、缓存、日志或未选择的其它文件。首次上传返回的 `ownerToken` 只保存在当前安装的模块私有配置中，服务端只保存令牌哈希；以后从同一本地插件更新或删除在线条目必须携带该令牌。在线插件详情仅在本机保存的所有权记录与远程插件 ID 匹配时显示删除入口，删除前使用模块确认弹窗，并明确只删除线上插件及全部历史版本、不删除本地插件；服务端仍按 `ownerToken` 做最终鉴权，错误或缺失令牌不能删除他人的插件。若管理员已删除远端插件而本地仍保存旧归属，更新请求明确返回 `PLUGIN_NOT_FOUND` 时，模块清除该条旧归属并自动按新插件重试一次；权限、审核和网络错误不得触发该恢复。相同版本名与文件内容不会重复创建历史版本，但允许更新该版本的更新说明。服务端实现位于 `server/plugin-market`，生产进程为 `hchat-plugin-market.service`，监听 `127.0.0.1:8765`；Nginx 负责公网 HTTPS，SQLite 位于 `/var/lib/hchat-plugin-market/plugin-market.db`，程序位于 `/opt/hchat-plugin-market`，证书由 Certbot 定时续期。
-
-在线插件列表、详情和历史版本中的服务端 UTC 时间统一按 `Asia/Shanghai` 显示为 `yyyy-MM-dd HH:mm:ss`。服务端 `/admin/` 提供网页管理端，管理员密码登录成功后换取最长 8 小时的 HttpOnly 签名会话，前端不保存或读取密码。登录后的右上角使用原生折叠账户菜单统一承载修改密码和退出登录，修改密码表单在菜单内二次展开，关闭菜单、退出登录或认证失效时必须清空密码输入。管理页支持搜索、刷新、在插件主行查看最近一次提交者并在历史版本中查看每个版本上传者的 wxid/微信号/微信昵称、按 wxid 拉黑或解除拉黑、插件多选和当前筛选全选、批量删除、整插件双重确认删除、展开历史版本和删除非当前单个版本；当前公开版本必须先由其它版本替代，不能直接单删。旧版本没有上传者身份时明确显示未知，不据此生成黑名单。管理员可持久化开启“插件上传审核”：开启后新插件在通过前不进入公开列表，已有插件的待审核新版本不替换当前公开版本；关闭审核时无需逐项通过。新服务器部署、SQLite/密码迁移、HTTPS、回滚与验收统一按 `server/plugin-market/DEPLOYMENT.md` 和幂等 `deploy.sh` 执行，Nginx 与后端请求体上限均为 48 MiB。
-
-插件页提供 `插件 Agent` 入口。Agent 的配置页和聊天页相互独立；聊天页每次打开都从临时新对话开始，发送首条用户消息后才写入本地历史，未产生用户对话就退出、切换或再次新建时不生成历史记录。旧会话需要从历史列表主动打开，会话保存在脚本根目录同级的 `Agent/sessions`。历史列表支持左右滑动编辑或删除，长按可编辑标题、上下移动、置顶、锁定或删除；排序、置顶和锁定状态会随会话保存，锁定会话必须先解锁才能删除。代码草稿和目标插件严格归属各自会话；运行中的会话允许新建或切换到其它会话，返回设置页、微信收到新消息和页面销毁都不会取消后台任务，停止按钮只作用于当前会话。多个会话可以同时运行，消息、工具事件、压缩状态和待确认的插件变更按会话独立保存；正在运行的会话不能直接删除。重新进入 Agent 时优先恢复离开前查看的会话，后台完成或等待确认的结果可以继续查看。Agent 使用独立的 OpenAI 兼容配置，把多轮对话、本地插件清单和内置脚本开发指南发送给模型，并根据用户描述自动判断新建、修改或删除插件，不要求用户预选任务类型。`alt-entry` 构建内置分支自己的脚本 API 指南，包含分支专属的原图发送、图片下载、图片消息字段和媒体发送返回值，不再复用主线指南。插件文件的列出、按行读取、正则/glob 搜索、新建、统一补丁修改、移动、恢复和删除全部通过可见的 `hchat.workspace.*` 工具调用完成，不再把完整源码藏在最终控制响应中。统一补丁采用 Codex 的 `*** Begin Patch` 结构并支持单次多文件 Add/Update/Move/Delete；差异通过独立 `show_diff` 工具和最终消息显示标准统一 diff。生成结果会显示可核验的工具调用和接口实际返回的 `reasoning_content` 思考过程，不展示客户端伪造的思考摘要；普通 Agent 回复不重复显示“插件 Agent”标题，工具消息仍保留“工具调用”标题。聊天页通过左上角返回箭头退出，不再提供代码预览页或底部返回按钮，输入框的空白区域也可直接点击唤起输入法。
-
-Agent 可通过 `界面 -> 悬浮快捷菜单` 中的 `插件 Agent` 快捷项展开或收起；快捷按钮会保持在 Agent 页面上层，收起和 Activity 迁移复用原会话保存与恢复逻辑，不取消请求、上下文压缩或等待 Diff 确认的任务。
-
-插件工作区额外提供 `check_access` 权限预检工具，可在暂存工作区创建前检查单个路径或递归检查插件目录，返回读写、父目录替换、POSIX mode、owner UID/GID 和当前微信进程 UID；设置 `repair=true` 时只尝试补齐文件所有者读写位及目录进入位，不设置全局可写。创建工作区、事务提交和旧草稿写入也会自动执行相同的可恢复权限处理；若文件属于其它 UID 或受系统存储策略限制，工具返回无法修复的准确路径和原因。最终写入按插件串行执行，优先使用同目录移动备份；外部存储不支持目录移动时，会在修改原目录前创建并校验完整复制备份，再只同步本次变化路径。备份完整性和提交完成状态会持久化，微信进程中断后只从校验通过且尚未提交完成的备份恢复，恢复失败时保留备份和详细错误。
-
-历史列表会在每个正在生成回复、压缩上下文或执行文件落盘的会话右侧显示旋转圆环，当前打开的会话也按同一状态显示；只等待用户确认时不显示工作中状态。写入插件和修改插件工具的代码差异默认收起，可点击 `代码变更` 展开或再次收起。
-
-`界面 -> 悬浮快捷菜单` 默认关闭，不申请系统悬浮窗权限。开启后可选择仅在 `LauncherUI` 主页显示或覆盖全部微信 Activity；主按钮可自由拖动到屏幕内任意位置并记忆归一化坐标，不再自动吸边，切换 Activity 时会在挂载前恢复位置，窗口尚未完成布局时先隐藏再定位，避免左上角闪烁。点击主按钮会按设置在其正上方或正下方通过对应方向的位移缩放动画展开纵向快捷项，默认向上展开，并支持仅图标、仅文字、图标和文字三种样式；菜单高度、屏幕边界、拖动范围、动画起点和缩放锚点都按当前展开方向计算，切换选项后当前页面实时重新挂载。副图标默认使用 `44dp` 正圆按钮，图标和文字模式把文字标签与圆形图标分离显示，不再共用胶囊背景。圆形图标列锚定主按钮，主按钮位于左侧时文字向右展开、位于右侧时文字向左展开。快捷项可启停、排序、新增、编辑和删除，动作可打开填写的微信 Activity 完整类名、Hchat 设置或展开/收起插件 Agent。首次升级时，仅在悬浮快捷菜单尚未显式配置对应字段时迁移旧 Agent 悬浮窗的启用状态、位置和全页面范围；已有快捷项配置一次性补入插件 Agent，用户手动删除后不再自动补回。内置扫一扫、朋友圈、视频号、收藏和钱包 Activity 已通过 Manifest 横向确认存在于微信 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74`、`8.0.76`，仍作为可编辑默认值，未来版本页面不存在时明确提示打开失败。主按钮默认使用 `44dp` 白色圆形底和深色四宫格，朋友圈默认图标使用与其它副图标一致的单色相机光圈样式；拖动主按钮时已展开菜单保持显示并同步移动，拖动结束后保留当前位置并重新贴靠主按钮，再次单击主按钮或点击菜单外区域会播放反向动画并收起；菜单在完成当前位置计算前保持隐藏，避免左上角闪烁。默认快捷项使用按最终控件尺寸实时绘制的设置、扫一扫、朋友圈、视频号、收藏、钱包等对应矢量图标，不再放大 Android 旧位图资源。主按钮和每个快捷项仍可通过系统图片选择器分别设置浅色、深色图标，深色图标未配置时回退浅色图标；图标副本存放在 `Hchat/FloatingShortcut/icons`，删除或替换配置时同步清理对应文件。
-
-主设置页只显示一行“按钮外观”入口，二级页分别配置主按钮与副按钮的 `36-64dp` 尺寸和背景颜色；颜色继续复用模块统一取色器，单色保持旧格式，设置起始色和结束色时使用横向渐变。菜单名称支持 `10-24sp` 字号，并使用同一取色器设置单色或按文字实际宽度显示的横向渐变，名称颜色留空时跟随系统深浅模式；页面可一次恢复全部默认外观。默认矢量图标根据渐变两端的平均亮度自动选择深浅前景，自定义图片保持原色。副按钮颜色留空时继续跟随系统深浅模式。
-
-“仅微信主页”范围不再只按 Activity 类名判断；新版微信在 `LauncherUI` 内嵌聊天 Fragment 时，运行时通过公共聊天页 API 的进入/退出事件立即移除或恢复悬浮入口。“所有微信页面”范围不受聊天页事件影响。
-
-脚本插件运行时在微信冷启动阶段只先初始化 Bridge、插件目录和文件监听；已启用插件会等公共 Dex 定位完成并确认联系人数据库包含 `rcontact`、`chatroom` 表后，再由独立线程加载。等待采用有限退避且不在 DexKit 调度锁内执行插件；某个插件加载失败不会阻断后续插件。手动启用和重载仍同步返回真实结果，数据库尚未就绪时直接返回可重试错误，不能把尚未执行的任务伪报为加载成功；关闭插件会同时取消已经排队的文件重载，避免插件被重新加载。
-
-Agent 配置支持多份模型配置档案，可切换、新建、重命名和删除，并可对当前聊天接口执行最小请求测试连接。聊天输入区显示当前配置和模型，可直接切换；运行中切换只影响下一次请求，不改变已经启动的请求。输入区快捷选项可单独开关联网搜索和每个已配置的 MCP 服务器，关闭联网搜索后 Agent 不会发起搜索请求；“插件文件修改确认”可选择“每次询问”或“始终允许”，前者确认每次工具写入和最终提交，后者跳过全部确认并自动提交；“提示缓存”可选择“自动”“强制”或“关闭”，新配置和缺少该字段的旧配置默认使用“强制”，并按模型配置档案独立保存；用户已明确保存的选择不被覆盖。新建配置从空白开始：API 地址、密钥、模型 ID 和 MCP 列表均为空，接口类型及推理强度等选项恢复初始默认值，不复制当前配置；原配置保留，切换回去可继续使用。接口类型按配置档案独立保存：`OpenAI 兼容`、OpenAI、OpenRouter 和硅基流动会补全 `/v1/chat/completions`，DeepSeek 会补全 `/chat/completions`，Anthropic 会补全 `/v1/messages`，Gemini 会按当前模型和流式状态生成 `/v1beta/models/{model}:generateContent` 或 `:streamGenerateContent?alt=sse`。地址规范化会识别尚未输入完整的结尾并保留反向代理路径前缀，例如 `https://xapi.deuo.top//v1/chat/completi` 会解析为 `https://xapi.deuo.top/v1/chat/completions`；选择具体平台时会填入官方地址，之后也可改为平台代理地址并按该平台规则补全。Anthropic 使用 Messages API 原生消息与工具协议，Gemini 使用 generateContent 原生内容与函数调用协议，其余平台使用 Chat Completions 协议。只有 `自定义请求链接` 要求用户填写完整 HTTP(S) URL，客户端仅去除首尾空白，不补全或改写路径与查询参数。页面实时显示最终请求地址。旧版单配置中的 `apiBaseUrl` 和 `apiPath` 首次读取时自动合并到“默认配置”，并继续回写旧键以兼容降级读取。
-
-聊天输入区的模型入口与 Agent 配置页都支持直接填写模型 ID，无需先拉取模型列表，也不要求模型出现在列表中。模型选择页通过“获取模型列表”按需拉取；空列表、接口失败或搜索结果为空均不影响手动输入与应用，拉取结果不会覆盖正在输入的模型 ID。点击“应用模型设置”会去除模型 ID 首尾空白并拒绝空值，列表中单选只更新待应用项，不自动退出页面。
-
-聊天页的快捷选项、模型选择页和 Agent 配置页均提供“推理强度”，按模型配置档案保存。聊天页快捷选项中选择档位后立即保存并用于下一次请求，无需进入配置页；选项较多时可滚动查看。旧配置缺少该字段时使用“默认”，不额外发送推理参数；非默认档位按接口协议发送，并只提供当前已适配模型的档位。兼容接口的实际能力仍由模型和服务端决定，不支持时显示接口错误，不会静默去掉推理参数后假装成功。配置切换会恢复各自的推理强度；运行中应用模型设置只作用于后续请求，当前已启动的请求保持原配置。测试连接、正常聊天与上下文压缩复用相同的参数适配入口。接口适配中，OpenAI 兼容接口发送 `reasoning_effort`，OpenRouter 发送 `reasoning.effort`，Anthropic 发送 `output_config.effort`，Gemini 发送 `generationConfig.thinkingConfig.thinkingLevel`；DeepSeek 和硅基流动仅对已核验模型组合相应思考开关与 effort。Anthropic effort 控制回答与推理投入，不额外开启需要签名回放的思考块；OpenRouter Claude 因当前未保存完整签名推理历史，暂只提供默认档位。原生接口的未知模型保留默认，不猜测 token 预算或扩展档位。
-
-
-Agent 的内置开发指南位于固定 system 前缀，且不嵌入构建版本、联网开关或当前工具协议。每个会话持久化独立的 provider-neutral 协议转录，用户消息及其运行上下文、模型原始控制响应、原生函数调用、工具结果和客户端状态更新按实际发生顺序只追加；网络重试不新增协议记录。原生工具结果保持模型调用顺序，兼容 JSON 工具状态保留模型原始回复后再追加客户端结果，本地图片在首次出现的位置固化。提示缓存“自动”模式只向 OpenAI 与 Anthropic 官方接口发送各自显式缓存字段，其它接口使用服务端原生策略；“强制”模式也向 OpenAI 兼容、自定义 Chat Completions 和 Anthropic 兼容地址发送稳定缓存标识；“关闭”模式不发送显式缓存字段。工具续轮复用相同的稳定 system、工具定义和缓存标识，只在尾部追加工具调用与结果。兼容接口以 `400/422` 拒绝显式缓存字段时，客户端先保持当前工具协议无缓存重试，成功后在本次进程内记住该地址不支持，不能误切到兼容 JSON 工具协议。Gemini 回放原始 `functionCall` part，并为缺少 ID 的流式调用生成稳定指纹。手动/自动压缩、编辑重发、重新生成、删除或回滚历史以及新建分支会显式建立新的缓存周期，普通会话切换、退出和进程恢复不会重建前缀。自动压缩的摘要、压缩边界和转录通过同一 checkpoint 恢复；未闭合的函数调用在下一次请求前补充中断结果，不自动重放可能带副作用的工具。旧会话首次使用时从现有消息迁移一次。
-
-Agent 默认内置当前微信 APK 的本地逆向工具，不需要用户配置额外服务。当前运行微信复用模块启动时已经创建的共享 `DexKitBridge`；用户明确提供其它微信 APK 绝对路径时，`open_target_session` 只通过 `input` 注册持久化目标并返回稳定 `session_id`，该 ID 仅传给后续查询工具。旧客户端若把同一 APK 路径同时放进 `input` 和 `session_id`，运行时按 `input` 兼容处理。为控制微信进程内存，外部 APK 只保留一个 DexKit 实例处于打开状态，切换目标时释放上一个；`compare_methods_using_strings` 会串行使用同一字符串锚点横向返回最多 12 个微信版本的候选。工具还提供结构化 Manifest、DEX 字符串定位类/方法、资源 ID 使用方法定位、按类名/方法名/descriptor 筛选、类结构检查、方法调用者/调用目标/字段/opcode/注解证据，以及 resources.arsc 资源值检索、资源解析和二进制 XML 解码。find/list 查询支持 `brief` 和显式 `fields` 投影，分页统一返回 `offset/limit/hasMore`；候选的 `sourceEntry` 通过一次批量 Dex 扫描取得并写入既有轻量缓存。资源层使用 ARSCLib 按目标 APK 按需加载，并可返回文件路径和 `table-backed` / `table-value` 等解析状态；Manifest 可按分区展开，XML 可按 `nextOffset` 连续读取。界面文案优先走资源检索并按资源 ID 继续定位，代码常量才走 DEX 字符串检索。工具结果带目标 `session_id` 和 `sourcePath`，Agent 不能把一个版本的 descriptor 视为其它版本证据。类和方法支持 Java 语义视图与 Smali 原始证据视图，并按偏移连续读取完整内容；已定位类与 Dex 条目的映射按 APK 状态轻量持久化，微信进程重启后可以继续复用。Java 导出只把目标类所在的单个 Dex 临时交给 JADX，完成后立即释放，不复制 Dex，也不缓存导出正文。
-
-Agent 也可主动请求联网搜索或连接用户配置的多个远程 Streamable HTTP MCP 服务器。原生函数协议把联网拆成 `hchat_web_search` 和 `hchat_web_fetch`：前者按关键词或 `owner/repo` 查找公开资料，后者读取已经给出的完整 HTTP(S) 网页、README、GitHub 文件或目录正文；兼容 JSON 协议仍通过 `searchQuery` 自动区分关键词和 URL。工具结果带回实际来源并进入下一轮上下文，HTTP 状态、限流和不可读取的响应类型会明确反馈，不把失败伪装成“没有该资料”。GitHub 的仓库 URL、README、`blob` 文件和 `tree` 目录分别读取仓库元数据、README、文件内容或目录树。Codex 的服务端 `web_search` 工具不能直接嵌入 Android APK，因此模块端使用同样的工具调用和结果回灌流程实现等价能力，并限制响应大小和内网地址访问。联网请求优先使用系统返回的真实公网地址；系统只返回已知的公网代理合成地址或本地解析失败时，通过固定公网引导的 DoH 取得并短时缓存真实公网 IPv4，DoH 不可用时才回退该已知系统代理地址，普通内网地址和 IP 直连仍然拒绝。网页正文按响应声明字符集解码，直读握手失败时回退到可核验搜索结果。
-
-兼容接口优先收到标准 OpenAI `tools` 定义；插件工作区、本地逆向、联网、文件和 MCP 调用使用 `assistant.tool_calls` / `tool` 角色回传并保存 `tool_call_id`。服务端不支持原生工具时自动退回 JSON 控制协议，已知的 `hchat.workspace.*` 与 `hchat.reverse.*` 调用仍会作为结构化工具事件执行，控制字段不会显示为聊天正文。详细的回合边界、思考、Working、中断和压缩见本文档后面的“Agent 交互架构”章节。
-
-每轮聊天和工具事件都保存 `messageId`、`turnId`、父消息 ID、执行阶段和完成时间；同一模型响应返回的多个工具调用会完整进入队列，联网搜索和外部文件读取最多并行 3 个，插件工作区、DexKit、MCP 和未知副作用工具串行。工具结果超过单页大小时写入会话结果仓库，并通过 `hchat.reverse.read_tool_result` 返回 `handle` / `nextOffset` 续读；结果预览和完整详情分开保存，分支复制和删除消息会同步处理结果文件。
-插件工作区的 `write_file` 和 `apply_patch` 工具在聊天记录中只显示工具状态和本次彩色 Diff，不显示调用参数、结果摘要或结果详情；其他只读、逆向、联网和 MCP 工具继续保留参数与结果详情。
-
-每个 MCP 服务器可独立启用、关闭或删除；只有已启用的服务器会连接并向 Agent 提供工具。MCP 客户端按标准 JSON-RPC 流程执行 `initialize`、`notifications/initialized`、分页 `tools/list` 和 `tools/call`，支持 `Mcp-Session-Id`、JSON/SSE 响应、服务端 `instructions` 和可选 `Authorization` 请求头；不同服务器的工具按独立命名空间合并，同名工具不会互相覆盖，工具名、参数及结果会记录到本轮工具调用并继续交给模型处理。旧版单 MCP 配置首次读取时自动迁移为一个服务器条目。远程 MCP 是内置逆向工具之外的可选扩展，Android 端不启动本地 STDIO MCP 进程。本地工具优先解析标准的 `status: local_tool` 控制 JSON，同时兼容模型把 `local_tool` 作为顶层控制字段或对象；若兼容模型返回的其它字段破坏了整份 JSON，但响应中仍能可靠提取已知 `hchat.reverse.*` 或 `hchat.workspace.*` 工具名及完整参数对象，客户端只恢复这次本地调用。工作区恢复调用仍只修改暂存副本，最终校验和确认不放宽；远程 MCP 不使用这种恢复。
-
-Agent 生成请求使用 OpenAI 兼容的 SSE 流式响应，聊天页会实时显示已收到的可核验回复片段；尚未收到正文时显示独立的 `Working (耗时)` 请求状态，一轮请求首次出现正文后不再闪回 Working，正文直接保留在对应 Agent 消息中，也不展示客户端伪造的思考摘要。若接口返回 `reasoning_content`，聊天会展示其实际内容。客户端把兼容接口返回的累计字段转换成只追加的流式增量，已显示正文不会被后续片段覆盖。JSON 校正或工具后的下一轮模型请求会创建新的 Agent 消息，旧消息正文不会被清空；每次模型请求都会分配并持久化独立的流消息 ID，正文、思考和状态增量只更新对应 ID 的 Agent 消息；工具调用使用自己的事件 ID 单独显示，迟到的流片段不能覆盖已经显示的其它消息。SSE 必须收到 `[DONE]` 或明确的 `finish_reason` 才视为完整结束；完整控制响应形成前不会执行新工具，因此短暂连接错误可安全撤下不完整响应并复用同一请求退避重试，最多 6 次，数字秒格式的 `Retry-After` 优先。已经完成的工具调用和协议记录不会因模型重试而重放。同一次生成中，模型第一次确定具体插件目标后，客户端会独立锁定该目标并在每次工具调用后继续注入；后续响应必须原样返回目标，偏离目标的结果不会执行，避免开放需求在多轮逆向过程中自行换题。工具名称、参数摘要、执行状态和结果摘要以结构化事件写入会话；每次生成使用独立的工具事件 ID，结束时会补回未成功实时渲染的已执行事件；同一工具和参数允许按需再次执行，每次结果独立记录；后续参数错误也会保留此前已经完成的工具记录；流式执行时自动展开，结束后自动收起，点击工具行可查看和复制详细记录，代码 diff 独立折叠。思考过程始终默认折叠，流式追加思考内容时不会自动展开；只有用户点击“思考中”或“思考过程”后才渲染完整内容，避免长思考持续触发 Markdown 排版造成界面卡顿。生成期间仍可编辑下一条消息并加入待发送队列，队列支持附件、编辑、删除和立即发送；当前回复以及待确认或正在执行的插件文件操作结束后，会按顺序自动发送。发送状态只显示在聊天记录中；生成期间输入框同时保留停止按钮和加入队列按钮，不显示“回复中”状态文字。发送键始终使用模块主色和白色图标，空输入时仅禁用点击，不改变视觉颜色。会话列表按配置栏和输入区的实际高度动态保留底部空间，输入区高度变化时最后一条消息和回到底部按钮不会被遮挡。键盘出现时聊天根布局使用 IME 内边距；如果打开键盘前正在底部则继续跟随底部，否则保留当前阅读位置，让消息列表和输入框一起位于键盘上方。停止会中断当前模型、联网搜索或 MCP HTTP 请求，并把已经收到的内容保存为“已中断”消息；再次发送时会把这个中断状态作为上下文的一部分交给模型。兼容忽略流式参数并直接返回完整 JSON 的服务器。
-
-单轮任务不设置固定的工具调用总次数上限，多文件操作、分页读取和多版本逆向可持续到任务完成或用户主动停止；同一工具和参数可为复核或刷新再次执行，只有控制响应格式校正次数保留有限保护。
-
-用户只询问当前脚本 API、接口用法或开发指南时，Agent 使用独立的 `answer` 状态直接依据当前构建内置指南回答，不要求生成插件草稿；指南明确列出的接口必须视为当前构建可用能力。`alt-entry` 会优先从当前模块 ClassLoader 读取指南，包上下文读取失败时再使用包含分支图片下载接口的内置兜底，避免退回缺少分支 API 的主线式清单。中文对话会要求可见思考内容使用简体中文，英文标题式摘要不应作为客户端伪造的工作状态。客户端完整合并兼容接口实际返回的 `reasoning_content`、`reasoning_details`、`thinking`、`thinking_blocks` 和 `analysis` 等思考字段，不主动截断或生成摘要；服务端未下发的隐藏思考链无法由客户端恢复。
-
-聊天记录支持长按消息操作：复制、系统 TTS 朗读、引用、重新生成、回滚到所选消息、删除、从所选位置创建独立会话分支，以及查看角色、时间、状态、字符数、Token 估算和附件数量。当前任务会持久化目标、工作上下文、原生工具历史、插件工作区恢复点和单调检查点序号；流式正文按约 600ms 节流落盘，工具完成和任务阶段切换立即排队保存。微信进程意外结束或请求断流后，遗留运行状态会转成“已中断”，再次进入 Agent 时优先打开意外中断的会话；用户主动停止的会话不会强制抢占入口。中断卡片提供“继续任务”和“重新开始”：继续任务沿用原 `turnId`、原用户消息、协议结果和经校验的暂存工作区，不新增一条伪用户消息；重新开始会删除对应用户消息之后的分支、工具结果和工作区恢复点，再从原用户请求执行。引用任意用户或 Agent 消息后，输入区显示可取消的引用预览；发送后的用户消息会持久化引用角色和正文快照，并以明确的引用上下文交给模型。运行中加入待发送队列时会一并携带引用，发送后重新打开会话也不会丢失。用户消息还支持编辑并重发：该操作直接删除当前会话中所选消息及其后续记录，把原正文、引用和附件放回输入框，重新发送后覆盖原分支。插件工作区的“已暂存”和“已写入/已删除”状态各自追加为独立会话消息，不覆盖模型正文；成功写入或删除后，会在对应成功状态消息保存代码状态，使回滚和分支恢复到对应状态，旧历史没有快照时不猜测旧代码。
-
-聊天输入支持通过系统文件管理器添加多个文件或图片，选择和复制附件不设置文件大小上限；同一次选择结果只消费一次，避免宿主 Activity 和基类重复回调后产生多个相同附件。文本、代码和日志按上下文容量分段读取，图片按 OpenAI 兼容 Chat Completions 的 `image_url` 数据发送，避免把超大文件一次性读入内存或请求正文。附件处理期间的副本放在当前会话的 `Agent/attachments/<sessionId>`；系统授予持久读取权限时，整轮模型请求、工具回灌和协议重试结束后删除模块副本，重新生成或编辑重发时再从原始 URI 临时恢复；无法持久读取的来源保留唯一副本，避免重试时附件丢失。用户也可以直接在消息中给出 Android 绝对路径，Agent 会自动读取文件或目录；模型后续请求读取文件时，只允许读取用户消息明确给出的路径及其子项，不会开放任意路径读取。Agent 回复支持标题、列表、引用、链接、行内代码和围栏代码块，代码块提供复制按钮；流式输出按约 80ms 合并界面更新。聊天会在用户位于底部时跟随新内容，用户主动上翻后停止强制跳转，并提供回到底部按钮。配置页支持从当前 API 地址拉取 `/models` 并搜索选择模型。
-
-会话保留完整本地消息、代码草稿、Diff 和工具结果文件，但发送给模型时可按 Token 估算压缩较早上下文。压缩摘要按 Codex 式交接状态固定整理当前目标、用户约束、决策、插件与工作区状态、完成项、验证结果、关键 descriptor/路径/工具结果 handle、失败尝试、待办和最近上下文，不保存思维链。压缩成功后，模型请求用这份摘要替换压缩边界之前的消息和原生工具协议历史；后续工具历史只从边界后的消息重建，不能把旧工具输出重新带回请求。顶部提供手动压缩，配置页可关闭自动压缩或调整 2000 至 1000000 的阈值；Token 估算包含原生工具历史。手动和自动压缩都会显示独立的带耗时 `Working` 状态，成功后显示估算的压缩前后 Token，失败不移动边界，停止按钮可取消正在进行的压缩请求。
-
-插件工作区限制在单个安全插件目录内，拒绝路径穿越、符号链接和超限文本、补丁或目录。首次修改前先检查真实插件根目录能否提交；写入工具只修改缓存暂存区，结果和界面统一标记“已暂存、尚未提交”，不能把工具成功表述成真实插件已经落盘。Agent 完成最后一次写操作后必须调用 `workspace_status`，并对同一 revision 调用 `show_diff(path=".")`；客户端以工作区创建时的稳定文件快照计算变更和标准统一 diff，运行中插件后来写入的日志、缓存或配置不会被误算成 Agent 修改。若模型已成功写入暂存区，但连续 JSON 校正后仍以普通文本或非标准工具标记结束，客户端会在本地补做上述状态与完整差异校验；校验通过后只进入待用户确认提交，不会绕过确认直接写入真实插件。最终提交只对 Agent 实际新增、修改或删除的路径做冲突检查；其它路径的最新内容先复制进同目录准备区，再叠加 Agent 的文件变更，因此不会因无关运行文件变化误报“目标插件已发生变化”，也不会覆盖这些新内容。同一个被修改文件确实同时被外部改动时仍拒绝提交。当前 revision 校验通过后，模型返回 `workspace_done`、`answer`、`ready` 或 `delete` 都由客户端统一收束为待应用变更，避免因控制状态或 `taskGoal` 表述偏差反复生成最终说明；被拒绝并重试的控制响应会从聊天记录中撤掉。diff 超过单页时可按子路径继续查看，最终提交仍使用客户端重新计算的完整目录状态。“每次询问”模式会在 `write_file` / `apply_patch` 后显示工具级 Diff，并在整轮结束时对新建、修改、路径删除、整插件删除和高风险代码显示完整 Diff；关闭弹窗不会丢弃状态，聊天页保留可重新打开的待确认入口，明确取消才丢弃暂存副本。工具级和最终确认弹窗都可勾选“始终允许”，确认后立即保存设置并放行本轮剩余写入与最终提交。“始终允许”模式跳过工具级与最终确认，在相同校验通过后直接提交。目录提交使用同目录准备区和备份交换；成功修改或创建后插件保持禁用，提交中途失败则恢复旧目录及其原启用状态。最终提交失败或模型请求中断时保留当前暂存副本和恢复点，只有新任务、重新开始、明确取消、提交成功或恢复点超过 24 小时才清理；续跑前重新校验缓存路径、插件身份、基线和 revision。若恢复点已完成当前 revision 的状态检查及完整 Diff，直接重建待提交变更，无需再调用模型。下次打开工作区会检查同目录的中断备份和准备目录，目标目录缺失时优先恢复原插件，确认目标已存在后再清理残留；超时工作区由缓存清理。内置指南只引导使用公开 WA 风格 API，不要求模型猜测混淆类名。
-
-暂存工作区按任务隔离。普通新用户消息不会继承上一任务的暂存状态，并会异步清理旧恢复点；“继续任务”是例外，它沿用原任务 ID、协议边界和经校验的工作区 checkpoint。恢复后旧工作区工具结果继续有效，不会被模型重新执行；恢复失败时才剔除旧工作区状态并重新读取真实插件。其它逆向、联网和 MCP 证据始终保留且不会自动重放。同一会话可在每次确认提交后继续多次修改同一插件，新任务以真实插件最新文件为基线。无有效工作区或缺少当前 revision 校验时，结束状态最多自动校正两次，之后以明确错误结束，不允许无限重试。
-
-当前脚本插件已经可以稳定使用的能力分三层：
-
-1. 基础运行时
-   - `pluginDir` / `pluginDirFile`
-   - `cacheDir` / `cacheDirFile`
-   - `scriptDir` / `scriptDirFile`
-   - `pluginId` / `pluginName` / `pluginAuthor` / `pluginVersion` / `pluginUpdateTime`
-   - `hostContext` / `hostVerName` / `hostVerCode` / `hostVerClient` / `moduleVer`
-   - `log(...)` / `toast(...)`
-
-2. WA 风格高频接口
-   - 联系人和会话：`getLoginWxid()`、`getLoginAlias()`、`getTargetTalker()`、`getTopActivity()`、`getOfficialList()`、`getFriendList()`、`getFriendListInfo()`、`getGroupList()`、`getGroupListInfo()`、`getContactLabelList()`、`getContactLabelListInfo()`、`getContactByLabelId()`、`getContactByLabelName()`、`verifyUser()`、`addChatroomMember()`、`inviteChatroomMember()`、`delChatroomMember()`、`getGroupMemberList()`、`getGroupMemberCount()`、`getGroupName()`、`getChatroomName()`、`getGroupRemarkName()`、`getGroupMemberName()`、`getGroupNickName()`、`getFriendNickName()`、`getFriendRemarkName()`、`getFriendGender()`、`getFriendProvince()`、`getFriendCity()`、`getFriendRegion()`、`getGroupMemberGender()`、`getGroupMemberProvince()`、`getGroupMemberCity()`、`getGroupMemberRegion()`、`getFriendDisplayName()`、`getFriendName()`、`getAvatarUrl()`
-   - `getFriendList()` / `getOfficialList()` 返回对象兼容 `getWxid()`、`getNickname()`、`getRemarkName()`、`getName()`；`getGroupList()` 返回对象兼容 `getRoomId()`、`getName()`、`getRemarkName()`、`getDisplayName()`、`getMemberList()`、`getMemberCount()`；`getContactLabelList()` 返回对象兼容 `getLabelId()`、`getLabelName()`、`getName()`、`getUserNameList()`
-   - 推荐高性能列表接口：`getFriendListInfo()`、`getGroupListInfo()`、`getContactLabelListInfo()`，直接返回已整理好的 `Map` 数据，脚本侧无需再逐项反射对象字段
-   - `verifyUser(String wxid, String ticket, int scene)` / `verifyUser(String wxid, String ticket, int scene, int privacy)` 按 WA 同款签名通过好友申请；来自 `onNewFriend(...)` 的真实联系人 ID 会自动映射回微信验证用户名；底层定位微信 `NetSceneVerifyUser`，8.0.49 为 6 参构造，8.0.58/66/68/72/74 为 8 参构造，统一用 `/cgi-bin/micromsg-bin/verifyuser` 和 `MicroMsg.NetSceneVerifyUser.dkverify` 锚点解析，不写死混淆类名
-   - `addChatroomMember(String chatroomId, String addMember)` / `addChatroomMember(String chatroomId, List<String> addMemberList)` 按 WA 同款签名添加群成员；底层定位微信 `NetSceneAddChatRoomMember`，URI 为 `/cgi-bin/micromsg-bin/addchatroommember`，type 为 `120`，构造形态为 `String,List,String,Object`，已用 DexClub 确认 8.0.49 和 8.0.74，不写死混淆类名
-   - `inviteChatroomMember(String chatroomId, String inviteMember)` / `inviteChatroomMember(String chatroomId, List<String> inviteMemberList)` 按 WA 同款签名邀请群成员；底层定位微信 `NetSceneInviteChatRoomMember`，URI 为 `/cgi-bin/micromsg-bin/invitechatroommember`，type 为 `610`，构造形态为 `String,List,int,Object`，不要写死混淆类名
-   - `delChatroomMember(String chatroomId, String delMember)` / `delChatroomMember(String chatroomId, List<String> delMemberList)` 按 WA 同款签名移除群成员；底层定位微信 `NetSceneDelChatRoomMember`，URI 为 `/cgi-bin/micromsg-bin/delchatroommember`，type 为 `179`，构造形态为 `String,List,int`，不要写死混淆类名
-   - 好友申请回调：`onNewFriend(String wxid, String ticket, int scene)`，优先从 `fmessage_msginfo` 好友申请表解析参数，消息观察入口补充，优先给脚本真实联系人 ID，并和 `verifyUser(...)` 的验证用户名映射配套使用
-   - 消息发送：`sendText()`、`sendPat()`、`sendShareCard()`、`sendLocation()`、`sendImage()`、`sendVoice()`、`sendVideo()`、`sendEmoji()`、`sendFile()`、`sendXmlMsg()`
-   - `sendShareCard(String talker, String wxid)` 按 WA 同款签名发送联系人名片；底层定位微信 `SendContactCardHelper` 的名片 XML 构造方法，普通联系人按消息类型 `42` 发送，OpenIM 名片按消息类型 `66` 发送，不手写联系人字段
-   - 消息和杂项：`insertSystemMsg()`、`queryHistoryMsg()`、`getUnreadCount()`、`getAllUnreadCount()`、`clearUnread()`、`clearAllUnread()`、`delay()`、`notify()`、`reloadPlugin()`、`eval()`、`loadJava()`、`loadDex()`、`loadSo()`、`getDuration()`
-   - HTTP：`get()`、`post()`、`download()`
-   - Hook：`hookBefore()`、`hookAfter()`、`hookReplace()`、`unhook()`
-   - DexKit：`findClassList()`、`findMemberList()`
-   - 反射：`firstMethod()`、`firstConstructor()`、`firstField()`、`invokeMethod()`、`createInstance()`、`getField()`、`setField()`
-
-3. 脚本消息对象
-   - `getXml()`、`getSender()`、`getTalker()`、`getContent()`、`getText()`、`getMsgType()`、`getMsgSvrId()`、`getMsgSource()`、`getSelfWxId()`、`getSource()`、`getKind()`、`getNativeUrl()`
-   - `isSend()`、`isSelf()`、`isGroupChat()`、`isChatroom()`、`isImChatroom()`、`isPrivateChat()`、`isOpenIM()`、`isOfficialAccount()`
-   - `isText()`、`isImage()`、`isVoice()`、`isVideo()`、`isAppMsg()`、`isEmoji()`、`isLocation()`、`isSystem()`
-   - `isRedPacket()`、`isTransfer()`、`isQuote()`、`isFile()`、`isLink()`、`isMusic()`、`isNote()`、`isShareCard()`、`isVoip()`、`isVoipVoice()`、`isVoipVideo()`、`isVideoNumberVideo()`、`isPat()`、`isRecalled()`、`isAtMe()`
-
-下一步如果继续扩展，优先补薄封装，不要直接把 `database()` / `network()` / `databaseChanges()` 这种低层入口原样暴露给脚本。更适合补的是：
-
-- `WeChatMessageStoreApi` 的消息历史查询
-- `WeChatConversationApi` 的会话列表、未读数、打开聊天
-- `WeChatTaskApi` 的主线程/异步/节流
-- `WeChatNotifyApi` 的通知和跳转
-
 ## 分层规则
 
 - `hooks/api/**`: 只放公共微信 API，不放功能私有业务逻辑。
@@ -1037,7 +930,7 @@ Object request = KavaReflector.newInstanceByArgs(clazz, args);
 
 较大的功能要保持入口类精简，并按职责拆分实现。
 
-当前红包功能结构：
+旧版红包领取功能结构（已移除）：
 
 - `hooks/items/payment/core`: 功能入口、设置、状态和流程编排。
 - `hooks/items/payment/detect`: 旧消息/数据库兜底识别、XML/nativeUrl 解析、反射辅助和过滤。
@@ -1058,7 +951,7 @@ Object request = KavaReflector.newInstanceByArgs(clazz, args);
 - 自动收款成功提醒支持通知栏、Toast、系统/自定义铃声、震动和 TTS 播报，使用独立通知通道；不提供失败通知，收款请求无法提交时只记录模块错误日志。
 - 转账领取/退回本身不在功能包里实现，必须调用 `WeChatApis.payment().transfers()`，让 DexKit 定位集中在 `hooks/api/payment` 和 `dexkit/DexFinder`。
 
-红包识别顺序：
+旧版红包识别顺序（已移除）：
 
 1. 优先使用 `WeChatApis.message().observe()` 作为统一消息源。
 2. 只有 `observe()` 不可用时才使用 `RedPacketMessageHook` 和 `RedPacketDatabaseHook`。
@@ -1067,7 +960,7 @@ Object request = KavaReflector.newInstanceByArgs(clazz, args);
 
 消息观察 API 和红包解析器通过 `XmlValueReader` 共用标签文本提取，正确处理多行 CDATA、普通文本的 XML 实体和数字实体；CDATA 内容保持原样，不把其中的伪标签识别为支付字段。企业红包以明确的 `weixin://weixinunionhongbao/` 协议、结构化支付字段或企业会话判定，不扫描祝福语中的“企业微信”等关键词。可信企业证据优先于普通 scene 值；共享 `c2cbizmessagehandler` 入口本身不代表企业红包。UI 领取入口统一填写 `scene_id` 和 `key_way`，企业红包场景为 1005。逐版本依据、回归方法和验证边界见 [企业红包修复记录](RED_PACKET_UNION_FIX.md)。
 
-红包规则配置：
+旧版红包领取规则配置（已移除）：
 
 - 领取执行器沿用本次红包命中的有效规则，不再因旧版全局模式与聊天规则不同而退出。UI 自动点击和结果处理只接受模块已经登记的 UI 领取任务，手动打开或静默任务的页面不接管；成功、失败和页面启动失败释放登记。关闭红包总开关会阻止后续点击、回调拆包和延迟重试。
 
@@ -1139,9 +1032,9 @@ Provider 分类决定主页面所在页签：
 
 - `FeatureSettingsProvider.CATEGORY_PRACTICAL`: 实用
 - `FeatureSettingsProvider.CATEGORY_ENTERTAINMENT`: 娱乐
-- `FeatureSettingsProvider.CATEGORY_ENHANCE`: 插件
+- `FeatureSettingsProvider.CATEGORY_ENHANCE`: 实用页内的 `增强` 分组
 
-`SimpleFeatureSettingsProvider(featureId, title, subtitle)` 默认放到 `插件`。需要放到 `实用` 或 `娱乐` 时，使用四参数构造。主页面先按分类进入页签，页签内可在 `MiuixSettingsPage.kt` 里按功能 ID 做固定分组和排序。
+`SimpleFeatureSettingsProvider(featureId, title, subtitle)` 默认放到实用页内的 `增强` 分组。需要放到 `实用` 或 `娱乐` 的其它分组时，使用四参数构造。主页面按分类进入页签，页签内可在 `MiuixSettingsPage.kt` 里按功能 ID 做固定分组和排序。
 
 然后在 `ui/miuix/MiuixSettingsPage.kt` 添加实际页面：
 
@@ -1166,14 +1059,13 @@ private fun FeatureSettingsPage(
 硬规则：
 
 - 功能设置不要使用 `AlertDialog`、`Dialog`、模块 `Activity` 或功能私有设置 View。
-- 当前唯一例外是脚本插件 README 查看器，它使用内嵌 Compose `Dialog` 作为轻量说明弹窗。不要把这个例外用于功能配置流程。
 - 不要在 `FeatureSettingsProvider` 上重新引入 `showDetail(Context)`。
 - `FeatureSettingsProvider` 只暴露 `featureId`、`title` 和 `subtitle`，不要把图标/颜色字段加回来。
 - 功能所在主页签由 `FeatureSettingsProvider.category()` 控制。
-- `SettingsUI.show(context)` 保持模块设置入口并调用 `MiuixSettingsPage.show(context)`；`SettingsUI.showScriptPluginAgent(context)` 只用于直接进入插件 Agent 对话页。当前启动面是微信设置项，以及按各自入口开关启用的 LauncherUI 右上角加号菜单、长按右上角加号入口和微信进程内悬浮快捷菜单；插件 Agent、快捷已读和快捷终止只复用同一加号菜单注入链路，不新增 DexKit 定位，悬浮快捷菜单在 Application 初始化阶段注册原生 Activity 生命周期回调，并可承载插件 Agent 动作。
+- `SettingsUI.show(context)` 保持模块设置入口并调用 `MiuixSettingsPage.show(context)`。启动入口包括微信设置项，以及按各自开关启用的 LauncherUI 右上角加号菜单、长按加号入口和微信进程内悬浮快捷菜单；这些入口复用已验证的菜单注入链路。
 - 新版微信的模块设置项保持在 `SettingAdditionHeaderSearch` 与 `SettingGroupPersonalInfo` 之间。微信按 `SettingLocation.frontItem -> 当前项` 构造单链；WeKit 会在 `SettingGroupPersonalInfo` 的位置方法上用 `beforeHook` 直接返回其代理项，默认优先级下可能让后注册模块的 `afterHook` 根本不进入回调队列。Hchat 对该位置方法使用最高优先级 Hook，先进入回调队列并在最后执行 `afterHook`：读取 WeKit 或其它入口已经返回的 `frontItem` 作为 Hchat 前置项，再把 `SettingGroupPersonalInfo` 接到 Hchat 后面，保持原位置且不覆盖微信原生设置。
 - 右上角加号菜单入口必须通过结构校验动态定位 `MicroMsg.PlusSubMenuHelper`。不要写死 `of/rg` 这类特定版本混淆类、`lf/og` 这类 wrapper 类或 `mf/pg` 这类 item 类。
-- Hchat 右上角加号菜单图标从菜单 adapter 行 View 上按模块菜单 ID 设置，不能把模块 `R.drawable` ID 传进微信菜单 item。设置入口、插件 Agent 和全部已读使用透明底白色线性 `H` 自绘图标；快捷终止使用脚本同款白色 `android.R.drawable.ic_lock_power_off` 电源图标。
+- Hchat 右上角加号菜单图标从菜单 adapter 行 View 上按模块菜单 ID 设置，不能把模块 `R.drawable` ID 传进微信菜单 item。设置入口和全部已读使用透明底白色线性 `H` 自绘图标；快捷终止使用白色 `android.R.drawable.ic_lock_power_off` 电源图标。
 - 右上角加号菜单的 `SparseArray` key 必须严格保持为从 `0` 开始的连续 adapter position key。已横向确认微信 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 的 adapter 都通过 `items.get(position)` 读取 wrapper；负 key、跳号或移除后遗留的空洞都会让 `getCount()` 覆盖到空 wrapper。前置、后置和移除菜单项时必须按最终显示顺序整体重排并连续写回，点击仍通过注入 item id 识别。
 - 长按右上角加号入口只通过 `com.tencent.mm.ui.HomeUI$PlusActionView` 构造函数绑定，并调用其 `h()` 方法获取真实按钮 `View` 后设置 `OnLongClickListener`；不要再安装 `View.setOnClickListener`、`dispatchTouchEvent` 或 `performLongClick` 兜底 Hook。
 - 插入 Hchat 菜单行不能只依赖加号菜单 adapter 工厂 Hook。微信 8.0.58/66/68 会在子类无参 `boolean d()` 里填充菜单 `SparseArray` 后再委托父类显示逻辑，8.0.74 可能在父类构造阶段提前创建并缓存 adapter。插入逻辑必须在子类填充方法后和父类显示方法前都执行。
@@ -1204,14 +1096,10 @@ private fun FeatureSettingsPage(
 - 开关使用 Miuix 默认主题色，不要写死红色开关。
 - `PageScaffold` 统一处理系统导航栏避让：三键/虚拟按键模式下，底部导航、底部操作栏和内容底部 padding 要整体避开虚拟按键，并保留一层间距；如果内嵌微信 decor 后 `WindowInsets.navigationBars` 取不到高度，要用系统 `navigation_bar_height` 兜底。全面屏手势模式保持原贴底观感。
 - 多级设置页不要用早退直接替换 Composable。普通选择器、模板/名单管理、标签成员和群成员这类子页面切换统一走 `SettingsRouteTransition`，按页面深度做横向进出动画。
-- 通知会话规则和屏蔽名单列表顶部提供 `公众号`、`群聊`、`好友`、`全部` 四个分类 Tab，顺序固定为公众号、群聊、好友、全部；红包适用聊天和收款适用聊天不显示公众号，只提供群聊、好友、全部；自动回复规则不显示分类 Tab。上述五类规则或会话列表以及改名、进退群监听群管理页都支持批量删除，分类页的全选只作用于当前分类和搜索结果，其余页面只作用于当前搜索结果，删除前统一二次确认。
-- 主设置页使用本地 KSU 风格 `FloatingBottomBar`，四个页签为：实用、娱乐、插件、设置。`设置` 保持最右侧。实用和娱乐页签首页只展示大分组入口，点击分组后进入二级菜单展示该分组内的功能项；页签顶部提供系统设置风格的全局搜索框，可按功能名、描述、分组、插件名或插件目录搜索模块功能和本地脚本插件；搜索页顶部固定输入框和取消按钮，未输入时展示真实搜索记录，点击结果后记录当前关键词；从功能详情返回时先回到所属分组页或搜索页，再返回页签首页。
-- 主页签归类当前固定为：
-  - `实用`: 返回 `CATEGORY_PRACTICAL` 的 provider；返回 `CATEGORY_ENHANCE` 且不是脚本插件总开关的 provider 显示在页内 `增强` 分组。
-  - `娱乐`: 返回 `CATEGORY_ENTERTAINMENT` 的 provider。
-  - `插件`: 固定显示脚本插件入口。
-  - `设置`: 全局 UI 设置和关于信息。
-- 实用页签内二级分组顺序固定为 `聊天`、`语音`、`红包转账`、`增强`、`群组`、`朋友圈`、`美化`、`界面`、`杂项`。`聊天` 分组包含防撤回、多选撤回、自动回复、拦截正在输入上报、禁止拍一拍、自动勾选原图、自动查看原图、移除转发限制、屏蔽消息、快捷已读、删除键清引用、滑动手势、去除公众号信息流广告和去除公众号文章内广告；`语音` 分组包含音频转换、文本转语音、伪造语音时长、语音消息预览和语音转发保存；`红包转账` 分组包含自动抢红包、自动收款和伪造零钱；`增强` 分组包含聊天分组、消息自动转发、自定义通知、关键词通知、文字转语音播报、僵尸粉检测和定时任务等增强类功能；`群组` 分组包含群聊标签、屏蔽艾特所有人、进退群监控和改名监控；`朋友圈` 分组包含朋友圈自动点赞、朋友圈自动评论、朋友圈自动转发、朋友圈自动刷新、朋友圈过滤、朋友圈关键词屏蔽、朋友圈伪集赞、朋友圈伪评论、朋友圈伪转发、朋友圈底部详情、朋友圈发布通知、朋友圈原图上传、朋友圈上传尾巴、朋友圈防撤回和去除朋友圈广告；`美化` 分组包含消息气泡、消息文本颜色、首页文字颜色、会话时间样式、输入框提示、隐藏头像、圆角头像、自定义头像、自定义底栏和悬浮底栏；`界面` 分组包含设置入口、插件 Agent 入口、悬浮快捷菜单、资料页 ID、快捷设置备注和标签、快捷设置群聊标签、快捷查看朋友圈、快捷终止及隐藏聊天菜单；`杂项` 分组包含兼容低版本小程序、跳过小程序视频广告、跳过全局小程序开屏广告、虚拟定位和指定骰子猜拳。`alt-entry` 额外在聊天、界面、红包转账和杂项分组分别显示消息显示时间、历史发言记录、红包显示详情、跳过网页风险与视频号媒体下载，不再显示统一的“实用功能集合”。
+- 通知会话规则和屏蔽名单列表提供 `公众号`、`群聊`、`好友`、`全部` 分类；收款适用聊天和红包详情相关列表只提供适用的会话类型。当前已移除独立自动回复规则页。
+- 主设置页使用本地 KSU 风格 `FloatingBottomBar`，仅保留 `实用`、`娱乐`、`设置` 三个页签。实用和娱乐首页展示分组入口；全局搜索按功能名、描述和分组搜索当前模块功能。
+- `实用` 页签包含 `CATEGORY_PRACTICAL` provider，并将 `CATEGORY_ENHANCE` provider 放入 `增强` 分组；`娱乐` 页签包含 `CATEGORY_ENTERTAINMENT` provider；`设置` 提供全局 UI 设置和关于信息。
+- 实用分组为 `聊天`、`语音`、`红包转账`、`增强`、`群组`、`朋友圈`、`界面`、`杂项`。已移除独立自动回复、自动抢红包、点歌和全部美化功能；`红包转账` 保留转账、零钱显示与 `alt-entry` 的红包详情。
 - “快捷设置群聊标签”默认关闭。开启后，微信首页和聊天分组二级页的真实群聊长按菜单都会显示“群聊标签”，可多选已有模块群聊标签、移出全部标签，或新建标签并立即加入当前群聊；修改后会触发聊天分组同步，使按群聊标签配置的自动归拢及时更新。普通联系人、虚拟分组会话和其它非群聊条目不显示该菜单。
 - `文字转语音播报` 位于 `增强` 分组，处理允许名单内收到的普通文字消息，并可单独开启默认关闭的 `播放语音消息`；允许名单支持好友和群聊且为空时不播报。文字消息可选择跟随系统默认或指定任一已安装的 TTS 引擎；引擎目录按实际声明 `android.intent.action.TTS_SERVICE` 的可用服务枚举，不强制厂商引擎提供额外元数据。跟随系统默认时，空包名初始化失败会依次尝试当前 Android 用户内可见的系统默认包名和其它已安装引擎，回退只在当前进程临时生效并在设置页显示实际引擎，不改写用户配置；手动指定引擎时不会静默切换。每次初始化都有超时保护，切换候选前会关闭旧实例并忽略迟到回调；微信分身所在 Android 用户看不到任何 TTS 服务时停止无效重试并记录明确原因，模块不能绕过 Android 跨用户权限绑定主用户的 TTS 服务。设置页通过所选引擎的 Android `Voice` API 读取播报角色，优先展示声明支持中文的角色，没有中文元数据时展示该引擎全部角色，并按稳定的 `Voice.name` 保存选择。角色影响所有 TTS 播报，切换引擎时会恢复为该引擎默认角色，旧角色不再提供时明确标为不可用且不会擅自改选。切换引擎时销毁旧实例并使用所选包名重新初始化，保留当前待播报文字，已卸载的历史选择在设置页明确标为不可用。微信 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74`、`8.0.76` 的清单均声明了 `android.intent.action.TTS_SERVICE` 包可见性查询。语音消息不交给 TTS：收到 PB 消息后按 `talker + msgSvrId` 异步等待消息入库和本地语音文件落地，重试期间会周期性按本地消息 ID、会话内 `msgSvrId` 和必要时的全局 `msgSvrId` 刷新已落库消息，逐个验证去重后的候选文件名与实际路径，避免 PB 临时文件名阻止后续落库结果；确认文件存在后再通过微信原生 `SceneVoicePlayer` 播放 Silk/AMR 原语音；等待最多 60 秒，功能、语音开关、允许名单或免打扰状态失效时立即取消。原生播放器在七个版本中均以稳定日志和实例 `(String,boolean,boolean,int)->boolean` 播放签名定位，暂停、继续和停止入口一并缓存，不固定混淆类名。文字和原语音进入同一串行队列，不会同时发声；原生完成或错误回调缺失时按语音时长加宽限超时跳过，避免阻塞后续任务。`自定义播报内容` 沿用旧 `播报发送人` 配置键，使用单一模板和中文可点击变量，支持微信昵称、备注、群内昵称、群聊名称、会话名称、播报来源、消息正文、消息类型、语音时长、消息时间和发送者 ID；微信昵称读取原始 `nickname`，不使用会拼接备注的完整显示名。默认模板为 `{播报来源}{消息正文}`，播报来源在私聊生成“昵称发了一条消息说”，在群聊生成“群聊名称里的群内昵称说”；语音消息的正文变量为空，模板前导语与原语音连续入队，用户可用消息类型或语音时长变量自行补充。消息时间按独立格式设置渲染，格式无效时不保存并回退默认格式。默认开启的 `免打扰不播报` 同时读取私聊和群聊的微信原生会话免打扰状态；独立的定时免打扰支持跨午夜。音键控制仅在存在播报任务时接管按键：播放中按音量减暂停，暂停后再按音量减跳过当前消息，按音量加从暂停位置继续，空闲时保留微信原有音量行为；原语音使用微信播放器自身的暂停、继续和停止。微信前台通过按键分发 Hook 处理，切到后台后在播报和暂停期间通过临时 `MediaSession` 接收音量调节，并以系统媒体音量变化监听兼容不分发远程音量事件的系统；队列结束或功能关闭时立即释放会话和监听。功能关闭或模块销毁时停止 TTS 与原生语音并清空队列。
 - 自定义播报模板的“发送者昵称”按钮插入 `{发送者昵称}`，并兼容手动填写的 `{微信昵称}`；两者都只读取原始微信昵称。模板还提供发送者微信号和会话 ID 变量，备注、群内昵称、群聊名称始终独立渲染。
@@ -1225,7 +1113,6 @@ private fun FeatureSettingsPage(
 - 模块自己的设置使用 `HchatStorage.preferences(context, name)`。日常读写由 FastKV 处理，路径在微信私有 `Hchat/` 目录，不在 Android `shared_prefs/`。
 - FastKV 可能为同一个配置名创建 `.kva/.kvb` 文件。`HchatStorage` 不再迁移旧存储数据。功能代码不要直接实例化 FastKV。
 - `glass_nav` 使用 compose-miuix-ui 的 `miuix-blur`（`rememberLayerBackdrop` / `layerBackdrop` / `drawBackdrop`），并配合本地 `lens(...)` / `vibrancy(...)` 辅助实现底栏液态玻璃效果。
-- 脚本插件可通过 `applyModuleFloatingGlassBar(View[, Map])` 把已经定位到的 Activity 原生底栏交给模块托管。适配器复用同一液态玻璃 surface，保留目标 View 的点击和选中逻辑，使用占位 View 保存原布局，并在句柄恢复、插件关闭/重载、原父容器离开窗口或 Activity 销毁时还原父容器、索引、布局参数和背景；同一个 Activity 内容根同时只允许一个托管宿主，Android 13 以下自动回退普通悬浮样式。接口不负责微信底栏定位，也不能接管 `SurfaceView`、`TextureView` 或非 Activity 内容树中的 View。
 - `glass_nav` 只能在 Android 13 及以上启用；低版本没有 `android.graphics.RuntimeShader`，设置页必须禁用该开关并回退普通底栏。
 - 重要：backdrop 只能从页面内容层记录。底栏必须作为独立 overlay 画在 `layerBackdrop(...)` 容器外，否则 blur 目标可能记录自身并在微信宿主进程触发 native `libhwui` 崩溃。
 - 底栏是从 KernelSU 的 KSU 风格液态底栏复制/适配而来，不是 Miuix `NavigationBar`。相关文件：
@@ -1316,7 +1203,7 @@ PageScaffold(...) { padding ->
 
 ## Release 构建
 
-Release 构建必须使用现有 release 配置。release build type 已开启 R8/minify（`isMinifyEnabled = true`），并对内部实现类启用增强混淆：访问放宽、激进重载混淆、类字符串适配和包重打包。keep 规则必须继续保留 LSPosed 入口类、脚本插件 API、JNI 编解码类、WA 兼容 Bean 和反射桥接类；不要为了让 jadx 输出更短而削弱这些 keep 规则。
+Release 构建必须使用现有 release 配置。release build type 已开启 R8/minify（`isMinifyEnabled = true`），并对内部实现类启用增强混淆：访问放宽、激进重载混淆、类字符串适配和包重打包。keep 规则必须继续保留 LSPosed 入口类、JNI 编解码类和反射桥接类；不要为了让 jadx 输出更短而削弱这些 keep 规则。
 
 Release 打包会排除协程调试探针和常见依赖元数据，例如 `META-INF/*.version`、`META-INF/**/LICENSE*` 和 `META-INF/**/NOTICE*`。不要为了删除 AGP 生成的 `META-INF/com/android/build/gradle/app-metadata.properties` 或 `META-INF/version-control-info.textproto` 去二次处理已签名 APK；如果当前 AGP 版本有稳定 DSL 开关，再使用 DSL 关闭。
 
@@ -1524,129 +1411,6 @@ sFastMyWxid
 
 新增可复用微信 API 时，在目标 APK 验证完成后，也要把它加入 `WeChatDiagnosticsApi.buildCompatibilityIssues()`。
 
-## Agent 交互架构
-
-### Skill 管理与调用
-
-- Agent 配置页和聊天快捷设置提供 `Skill 管理`，支持新建、编辑、启停、删除，通过系统文件选择器导入单个 Markdown 或 ZIP 技能包。点击“使用”会将 `$技能名` 插入聊天输入框，不自动发送消息。
-- 技能在模型配置间共用，存放于脚本根目录同级 `Agent/skills/<id>/SKILL.md`，启用状态在 `Agent/skills-state.json`。文档必须有 `name`、`description` 前言；新建 ID 由 name 确定，编辑名称不移动目录。重复导入明确报错，不覆盖现有技能。
-- 请求只携带启用技能的名称、描述和 ID（目录最多约 8000 字符）；正文和附属 UTF-8 文本通过 `hchat.skills.read` 按需分页读取，`hchat.skills.list` 每页默认 20 项、最多 50 项。两种工具同时支持原生函数和兼容 JSON 协议。固定工具定义不随技能内容变化，运行状态只追加目录指纹；更新目录时重新列举，停用或删除后拒绝后续读取，已存在聊天中的内容保留。
-- `SKILL.md` 最大 256 KiB，ZIP 文件最大 12 MiB、解压后总量最多 8 MiB、256 个条目、单附属文件最多 1 MiB。支持根目录、单目录或多个并列技能目录，拒绝路径越界、符号链接、重复名称、加密/分卷/ZIP64；包全部验证后才安装，失败清理暂存。参考资源保留，二进制文件不作为文本读取，`scripts` 不自动执行。
-- 技能用于任务步骤和约束，不能扩大授权范围、覆盖当前用户要求或虚构运行时能力。启用后模型根据描述选择，明确 `$名称` 时先读取对应指南；这不等于增加终端或 Python 执行环境。
-
-### 远程 MCP 传输
-
-- 当前 MCP 通过 HTTP 连接外部工具服务器，微信内负责调度和结果回灌。Android Binder 是本机进程通信机制，不等于 MCP；本实现没有 `ToolRemoteService` / `ILSPilotBridge` 独立服务，也未提供 STDIO、OAuth 或逐工具审批。
-- 初始化请求 `2025-06-18`，接受 `2025-06-18`、`2025-03-26` 和原有 `2024-11-05` JSON-RPC 兼容端点，后续请求携带实际协商版本。旧式 HTTP+SSE 的独立 GET/POST 双端点未实现。
-- SSE 按空行分事件、合并多行 `data:`，读到匹配 ID 的响应立即返回，不等连接断开。单请求总超时 90 秒，响应及每服务器工具目录限制 4 MiB，最多 100 页、2000 个工具，循环 cursor 报错。
-- 多服务器发现保留各服务器错误，全部离线时仍可用本地 Agent 功能。原生和兼容工具调用均将普通错误回灌模型；主动取消继续中断任务。工具 POST 禁止自动重放，网络失败不能证明远端未执行，不自动补发有副作用的工具。
-
-### 一次请求的生命周期
-
-Hchat 的一次生成按以下顺序运行：
-
-1. 保存用户消息、附件和引用快照。
-2. 根据当前会话、插件草稿、压缩摘要、已授权路径和工具目录组装请求。
-3. 优先向 OpenAI 兼容接口发送 `tools`。工具名称和参数来自插件工作区、本地逆向目录、MCP `tools/list` 以及模块内置的联网和外部文件工具。
-4. 收到工具调用后，调用插件工作区、本地逆向、联网、外部文件或 MCP 实现，并把工具调用、参数、状态和结果写入独立事件。
-5. 使用标准的 `assistant.tool_calls` 与 `tool` 消息把结果回传给模型，继续同一任务。
-6. 插件文件有变更时，模型必须在最后一次写操作后依次调用 `workspace_status` 和 `show_diff(path=".")`，再返回 `workspace_done`。客户端从暂存目录重新计算标准统一 diff、执行静态检查并事务提交；没有文件任务时直接回答用户。
-
-### 会话生命周期
-
-- 首次进入插件 Agent 都从一个临时新对话开始，不自动续接最近历史会话；离开时仍在查看的会话会在下一次进入时恢复，其他旧会话需要从历史列表主动打开。
-- 开启 `界面 -> 悬浮快捷菜单` 后，可通过其中的 `插件 Agent` 快捷项展开或收起完整 Agent 页面。收起只销毁界面并保存当前会话位置，不取消正在运行的请求、上下文压缩或等待确认的插件修改。
-- 临时会话发送首条用户消息后才写入历史。未产生用户对话就退出、切换或再次新建时，不生成历史记录，并清理该临时会话的附件和工具结果。
-- 已保存会话仍保留标题、排序、置顶、锁定、草稿、压缩摘要和工具记录；主动打开后可以继续原有上下文。
-- Agent 运行状态按会话独立保存。返回设置页、收到微信新消息或切换到其它会话都不会取消当前任务；页面只切换当前显示的会话，后台任务继续执行并持续保存自己的消息、工具事件和确认状态。
-- 多个会话可以同时运行。停止按钮只取消当前打开的会话；重新进入 Agent 时会优先恢复离开前正在查看的会话，后台完成或等待确认的结果不会丢失。
-- 插件文件确认、最终提交确认和压缩状态也归属具体会话。切换会话不会替另一个会话取消、确认或提交文件变更；删除正在运行的会话必须先停止任务。
-
-不支持原生 `tools` 的接口会自动退回兼容协议：工具调用仍使用旧的 JSON 状态字段，但工具准备文本不会进入聊天正文。接口拒绝 `tools` 时只重试一次兼容请求，不把错误响应当作搜索结果或工具结果。
-
-### 显示层事件
-
-聊天正文、思考、工作状态和工具事件是四种不同的数据：
-
-- `Working (耗时)` 是客户端请求状态，只在还没有正文时显示，不写入消息正文和上下文。
-- `reasoning_content`、`reasoning_details`、`thinking` 等字段是服务端实际返回的思考内容，单独折叠展示；客户端不伪造“正在分析需求”之类的思考。
-- 正文只接收当前 assistant 回合的增量，工具开始后当前回合结束，工具完成后新建后续 assistant 回合。
-- 工具调用单独显示名称、参数摘要、结果摘要、状态和耗时；详情页保留可复制的完整参数和结果。插件工作区的 `write_file` / `apply_patch` 是例外，只显示本次标准统一 diff，不展示调用参数、结果摘要或完整结果入口。开始、完成和取消时间会随会话保存，重开后不会把已完成工具重新显示成进行中。
-- 插件工作区进入“已暂存”和“已写入/已删除”状态时，各自追加并持久化为独立会话消息；提交失败也追加独立状态消息，均不改写模型已经输出的正文。真实提交成功后的代码快照记录在对应成功状态消息上。
-
-工具调用前的“准备调用工具”、兼容 JSON 的控制字段和联网进度不会短暂渲染成 assistant 正文，因此不会出现 `Working -> 正文 -> Working` 的闪回。
-
-### 工具协议
-
-原生路径使用标准 Chat Completions 结构：
-
-```json
-{
-  "role": "assistant",
-  "tool_calls": [
-    {"id": "call_x", "type": "function", "function": {"name": "...", "arguments": "{}"}}
-  ]
-}
-```
-
-工具结果使用：
-
-```json
-{"role": "tool", "tool_call_id": "call_x", "content": "..."}
-```
-
-`tool_call_id` 会保存在会话中。重新打开会话、编辑或重试前面的消息时，会清理不再属于当前分支的工具历史，避免把旧工具结果错接到新请求。
-
-当前客户端会接收同一响应中的全部工具调用，不再只执行第一个。联网能力分为关键词搜索 `hchat_web_search` 和指定 URL 正文读取 `hchat_web_fetch`；连续的联网搜索、网页读取和外部文件读取这类只读工具最多并行 3 个。插件工作区、DexKit、MCP 和其它无法确认无副作用的工具保持串行并作为顺序屏障。每个工具都有排队、执行阶段、结果保存、完成、失败和取消状态；没有可靠总量时只显示阶段，不伪造百分比。
-
-一轮 Agent 任务不设置固定的工具调用总次数上限，多文件修改、分页读取和多版本逆向可以持续执行到完成或用户主动停止。同一工具和参数允许再次执行，用于刷新状态、复核结果或重试非确定性操作；每次执行都生成独立工具事件。只有控制响应格式校正保留独立的有限重试。
-
-插件工作区提供 `list_files`、`read_file`、`search_files`、`create_directory`、`write_file`、`apply_patch`、`move_path`、`delete_path`、`restore_path`、`reset_workspace`、`delete_plugin`、`show_diff` 和 `workspace_status`。`read_file` 使用稳定行号和行内续读，`search_files` 支持正则、路径 glob、排除路径和前后文。`apply_patch` 使用 Codex 风格的 `*** Begin Patch` 协议，一次调用可新增、更新、移动或删除多个文件；全部区块先完成上下文和最终大小校验，再写入暂存区。补丁优先逐字符匹配，失败时只接受唯一的行首/行尾空白差异候选，并保留原文件的上下文行；存在多个候选时仍拒绝修改，避免改错代码块。`restore_path` 可撤销单个路径，`reset_workspace` 可丢弃整轮暂存修改，`show_diff` 返回标准统一 diff。每轮只允许绑定一个插件目录，所有路径限定在该目录的缓存副本内。重复调用签名包含工作区 revision，因此写操作后可以重新读取或搜索同一路径；工作区写操作不能并行。当前 revision 已通过 `workspace_status` 和完整 `show_diff(path=".")` 后，客户端会把模型的最终 `workspace_done`、`answer`、`ready` 或 `delete` 响应统一收束为待应用变更；即使模型随后返回了无法解析的收尾文本，也直接使用本地工作区校验结果进入待确认，不重新请求模型或重放工具。尚未完成本地校验时，格式异常重试不会写入协议历史或反复追加校正上下文；重试耗尽后仍会保留暂存 checkpoint，并明确提示继续任务。被客户端拒绝并要求重试的控制响应会从聊天中撤掉，不能累积成重复回复。快捷选项的“插件文件修改确认”设为“每次询问”时，每次 `write_file` / `apply_patch` 工具调用都会显示本次 Diff 并暂停，整轮结束后还会显示完整目录 Diff 供最终确认；关闭弹窗只会隐藏它，聊天页保留“待确认的插件修改”入口，明确取消才丢弃暂存副本。工具级和最终确认弹窗都可在确认前勾选“始终允许”，确认后立即保存该模式，本轮后续写入和最终提交也直接放行。设为“始终允许”时，工具写入和最终创建、修改或删除会在静态检查通过后直接提交，不再弹确认框。
-
-暂存工作区会随运行 checkpoint 保存路径、插件身份、基线、revision 以及 `workspace_status` / `show_diff` 的完成状态。API 或网络失败后保留最多 24 小时；“继续任务”沿用原 `turnId`、原用户消息和协议转录，校验后恢复同一个暂存区，不重复执行已经成功的工具或写入。若中断前当前 revision 已完成状态检查和完整 Diff，继续时直接恢复最终确认，不再依赖一次新的模型请求。恢复点过期、路径越界、内容不可读或状态无效时才丢弃并重新读取真实插件。新用户消息、“重新开始”、明确取消或成功提交会清理旧恢复点。同一会话仍可多次修改同一插件，每次确认提交后下一轮基于最新真实文件继续。模型连续返回无效结束状态时最多校正两次，仍未实际建立并校验本轮工作区就停止请求，不能无限闪烁重试。
-
-超过单页大小的工具结果会写入当前会话的 `Agent/tool-results/<sessionId>`，模型收到 `truncated=true`、`handle` 和 `nextOffset`，通过 `hchat.reverse.read_tool_result` 继续读取。聊天详情默认显示预览，用户可以加载并复制完整结果；创建会话分支时会复制对应结果文件，删除会话或删除消息时清理不再引用的结果。
-
-### 中断、重试和压缩
-
-- 停止按钮会取消当前会话的 HTTP、联网、MCP 和文件读取请求；返回页面或切换会话不会触发停止。
-- 已收到的正文、真实思考和已完成工具事件会保留，并将 assistant 消息标记为中断。
-- 如果中断发生在工具执行期间，对应工具事件也会标记为已中断并保留已有结果片段。
-- 模型请求尚未形成完整控制响应时没有执行新工具；发生短暂断流或 `408/425/429/5xx` 时，即使已经显示部分正文或思考，也会撤下这段不完整响应并使用同一请求自动退避重试最多 6 次，支持服务端数字秒格式的 `Retry-After`。重试不会追加协议记录或重放工具。
-- “继续任务”从最后一个已保存的模型/工具边界继续，不新增“继续任务”用户消息，也不删除之前的中断记录；“重新开始”才删除原分支结果并从原用户消息完整重跑。
-- 上下文压缩生成 Codex 风格的结构化交接摘要，固定保留当前目标、用户约束、已确认决策、插件与工作区状态、完成项、验证结果、关键 descriptor/路径/结果 handle、失败尝试、待办和最近上下文；不把思维链、`Working`、重复进度或客户端状态词写进摘要。
-- 自动压缩统一在 `ScriptPluginAgentClient.generate` 的模型请求边界检查：首次请求、完整工具批次之后和恢复 checkpoint 时均适用，不在一批工具执行到一半时切换协议。`ScriptPluginAgentCompaction` 将历史按时间分段并逐段合并摘要，替代原先超过 120000 字符后截去中间记录的做法；图像二进制和协议层思考签名不进入摘要，工具的业务字段和完整结果 handle 保留。已有协议还需补入尚未回灌的用户消息及已完成工具事件，不能将 HTTP 失败或部分批次中断误判为没有新事实。
-- 全部分段成功且新上下文更短后才替换摘要及协议，暂存区、revision、工具执行记录保持不变；失败或取消不会用部分摘要覆盖原记录。同一上下文大小的失败或无效压缩不重复请求，只有上下文继续明显增长才重试。界面保存新的摘要和边界时排除随后会被复用的空 assistant 占位消息；任务结束不能用启动时的旧摘要或旧工具历史覆盖期间 checkpoint。
-- 压缩成功后，模型请求会用交接摘要替换压缩边界之前的聊天消息和原生工具协议历史，只发送摘要与边界后的新消息；本地可见聊天、Diff 和完整工具结果文件保持不变。后续重建工具历史也只读取未压缩消息，不能把旧工具结果重新注入。
-- 手动压缩在聊天尾部显示 `Working (耗时) · 正在压缩上下文`，自动压缩在模型请求前显示 `Working (耗时) · 正在自动压缩上下文`；压缩状态不写入消息正文，成功后显示估算的压缩前后 Token，失败则保留原边界和上下文。
-- 压缩期间停止按钮会取消当前会话的压缩请求；可以切换到其它会话，但当前会话不能同时发起新的生成。
-- 原生工具协议历史、工具参数和结果也计入 Token 估算，避免聊天正文较短但工具上下文很大时压缩阈值失真。
-- Token 为保守估算而非服务端实际用量：ASCII、中文等非 ASCII 文本分别估量，图片按固定估量处理，避免对中文统一除以 4 或按 base64 字符数计算图片。
-- 模型请求把内置开发指南放在固定 system 前缀，固定前缀不包含构建版本号、联网开关或工具协议分支。会话另存一份不显示在聊天 UI 中的协议转录：用户消息、模型原始响应、函数调用、工具结果和运行状态更新只能追加，普通网络重试复用完全相同的请求前缀。
-- 会话切换、退出页面和进程恢复继续使用已落盘的协议转录；手动/自动压缩成功后以摘要开启新缓存周期。编辑重发、重新生成、删除或回滚历史消息以及创建对话分支会从保留的 UI 历史建立新周期，不会把被覆盖分支继续发给模型。旧会话缺少协议转录时首次请求从现有消息迁移，之后不再由 UI 消息重建。
-- 长按消息菜单按稳定的消息 ID 绑定目标，不保存打开菜单时的列表下标。编辑重发、重新生成、回滚、删除和创建分支会在后台重建工具协议历史并异步保存会话；大工具结果只恢复首个分页，不在主线程完整读取或同步 `fsync`。回滚缩短消息列表前还会取消正在执行的旧尾部滚动，并把列表定位到仍然存在的消息，避免滚动状态继续访问已经删除的消息位置。
-- 自动压缩的摘要、消息边界和新协议周期随同一个会话 checkpoint 保存；Token 估算会在已有转录之外补算本轮尚未追加的用户消息和附件。工具执行被停止或进程中断时，下次请求会先为缺失结果的函数调用补充“已中断”结果，不会自动重放可能带副作用的工具。
-
-### 插件语法校验与运行诊断
-
-- `ScriptPluginAgentValidator` 使用内置 `bsh.ScriptSyntaxValidator`，按 `Interpreter` 相同顺序运行四个纯文本预处理器，再通过 `Parser.Line()` 解析并释放 AST，不创建解释器、不执行任何脚本。根 `main.java` 传原始文件文本以保留错误位置，子目录同名文件及 `.java/.bsh` 同样检查；`.js/.kt` 不按 BeanShell 解析。预处理缺少 source map 时只报告可确认的原始位置，否则标记预处理后的行号。文件或语法错误阻止暂存区提交，`workspace_status.runtimeVerified` 始终为 false。
-- `hchat.workspace.runtime_diagnostics` 是不创建工作区的只读工具，按准确插件目录 ID 读取 `ScriptPluginRuntime.pluginRuntimeSnapshot`、已有开关状态和 `log.txt`。插件目录和日志拒绝符号链接；缺日志、未加载、禁用、读取失败分别说明。默认读取最近 120 行，最多 500 行、64 KiB，通过 `before_offset`/`nextBeforeOffset` 向前分页并标记部分行和读取期间文件变化。
-- 日志只涵盖插件主动输出和加载失败，不读取模块全局日志或其它插件。工具明确标记磁盘来源、当前进程范围以及未执行暂存代码；日志无错误不能作为运行验证通过的证据。Agent 修复时先读取相关诊断，修改后重新做语法及 Diff 检查，插件继续由用户启用。
-
-### Operit 对照结论
-
-Operit 的主要优势不是某个动画，而是把回合、工具调用、工具结果、思考和摘要当作结构化事件，并在取消后继续保存事件。Hchat 已对齐回合 ID、工具父子关系、多工具队列、只读工具并行、阶段进度和结果续读；仍有差异的部分是工具级权限询问、子 Agent 编排和 Provider 专属 reasoning metadata。
-
-## 内置 Codex 终端环境与会话池
-
-「插件 Agent」配置页提供 `Ubuntu 终端环境` 分区，让不懂命令行的用户装机后零下载、零配置就能让 AI 写插件。未安装时只有一行「安装 Ubuntu 终端（约 279MB 下载，已内置 codex 与 DexClub）」；装好后显示「打开终端」「内置 codex x.y.z」「重新安装」「删除终端环境」。环境是内置的 proot Ubuntu rootfs，解压后同时带好 codex（aarch64-unknown-linux-musl）、DexClub 逆向 MCP 和本分支的插件接口文档，用户只填中转站地址与 Key，不需要装 Termux、不需要配路径。rootfs 版本变化（例如换内置 codex）时打开终端会自动升级，加载态写明「正在更新终端环境」，用户零操作；「重新安装」和「删除终端环境」先结束全部会话，避免旧会话继续挂在已删除的挂载上。
-
-终端页沿用 ZeroTermux 布局：没有自绘顶栏，终端铺满页面，底部保留 37.5dp 扩展键行，只把第二行没人使用的 `INS` 换成 `☰` 会话列表入口。会话是进程内的会话池：`☰` 菜单给出会话列表、`＋ 新建会话`、`✕ 关闭会话`（只剩一个会话时等价于退出终端）、`⏻ 关闭终端（结束全部会话）`。退出终端页只解绑视图、不杀 PTY，下次进入原会话仍在；「关闭终端」才真正结束 PTY 里的 shell、codex 与 apt，DexClub 等常驻后台服务刻意保留，以免与新会话自启的实例互杀；只有切换或升级 rootfs 时才连同常驻服务一起回收。会话活在微信进程内，强行停止微信会全部结束。
-
-终端环境占用的数字按接近 `du` 的口径统计：不跟随软链（rootfs 里存在 `lib -> usr/lib` 一类目录软链）、按 inode 去重、软链本身不计入，超过 1GB 时以 `x.xx GB` 显示。跟随软链遍历会把同一份文件重复计入，实测同一份 rootfs 会从 755MB 虚高到 3111MB。
-
-内置 codex 的更新走模块市场同源地址下的静态清单 `<服务地址>/codex/version.json`（`version`、`rev`、`release`、`url`、`sha256`、`size`、`notes`）：点按「内置 codex」检查更新，有新版时弹确认框显示版本、说明与包大小，确认后下载 → 校验 sha256 与大小 → 解压到暂存目录 → 备份旧版本并切换 `current` 软链 → 实际执行一次 `codex --version` 自检，自检失败自动回滚并保留旧版本，暂存与备份目录无论成败都清理。更新不依赖官方 `codex update`：它识别不了模块的目录布局，官方通道还会在 403 的情况下报成功。
-
 ## 功能开发模板
 
 新增功能时复制这个结构，不要把业务逻辑写到 `hooks/api` 或 `loader`。
@@ -1681,13 +1445,12 @@ hooks/items/example/notify/    # Toast、系统通知、模板变量
 
 设置 UI 不放在功能包里。新增功能的设置页面统一写到 `ui/miuix/MiuixSettingsPage.kt`，并从 `FeatureSettingsPage(...)` 按 `featureId()` 分发。
 
-主设置页已经内置 KSU 风格 Miuix 液态玻璃底部导航：实用、娱乐、插件、设置。不要为单个功能再做独立底部导航；功能详情页需要底部操作时使用统一的 `BottomActionBar`。
+主设置页已经内置 KSU 风格 Miuix 液态玻璃底部导航：实用、娱乐、设置。不要为单个功能再做独立底部导航；功能详情页需要底部操作时使用统一的 `BottomActionBar`。
 
 当前页签归类：
 
-- `实用`: 红包、转账等日常工具，当前放 `AutoRedPacketFeature` 和 `AutoTransferFeature`。
-- `娱乐`: 消息/玩法类功能，当前暂无默认功能。
-- `插件`: 插件相关功能，例如脚本插件。
+- `实用`: 日常工具和 `增强` 分组功能。
+- `娱乐`: 娱乐类功能及其分组。
 - `设置`: 全局 UI 设置和关于信息。
 
 支付相关功能不要在业务包里重复找微信混淆类。普通转账领取/退回使用 `WeChatApis.payment().transfers()`，消息识别和规则判断可以放在功能包内。
@@ -1754,9 +1517,9 @@ class ExampleSettingsProvider : SimpleFeatureSettingsProvider(
 
 - `FeatureSettingsProvider.CATEGORY_PRACTICAL`: 放到 `实用`
 - `FeatureSettingsProvider.CATEGORY_ENTERTAINMENT`: 放到 `娱乐`
-- `FeatureSettingsProvider.CATEGORY_ENHANCE`: 放到 `插件`
+- `FeatureSettingsProvider.CATEGORY_ENHANCE`: 放到实用页内的 `增强` 分组
 
-三参数 `SimpleFeatureSettingsProvider(featureId, title, subtitle)` 默认放到 `插件`。不要在 `MiuixSettingsPage` 主页面里按功能 ID 写分组判断。
+三参数 `SimpleFeatureSettingsProvider(featureId, title, subtitle)` 默认放到实用页内的 `增强` 分组。不要在 `MiuixSettingsPage` 主页面里按功能 ID 写分组判断。
 
 ### Miuix Settings Page
 

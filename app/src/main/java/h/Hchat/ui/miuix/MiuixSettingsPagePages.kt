@@ -43,10 +43,9 @@ import h.Hchat.R
 import h.Hchat.crash.CrashReportRuntime
 import h.Hchat.crash.CrashReportSettings
 import h.Hchat.crash.CrashReportSettingsProvider
-import h.Hchat.hooks.api.ui.HchatAgentIconDrawable
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutFeature
-import h.Hchat.hooks.items.script.market.PluginMarketClient
-import h.Hchat.hooks.items.script.market.PluginMarketSettings
+import h.Hchat.updates.ModuleUpdateClient
+import h.Hchat.updates.ModuleUpdateSettings
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyph
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyphDrawable
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyphs
@@ -214,18 +213,6 @@ import h.Hchat.hooks.items.audiotransform.AudioTransformSegmenter
 import h.Hchat.hooks.items.audiotransform.AudioTransformSettings
 import h.Hchat.hooks.items.antirecall.AntiRecallFeature
 import h.Hchat.hooks.items.antirecall.AntiRecallSettings
-import h.Hchat.hooks.items.autoreply.AutoReplyFeature
-import h.Hchat.hooks.items.autoreply.AutoReplyRule
-import h.Hchat.hooks.items.autoreply.AutoReplyRuntime
-import h.Hchat.hooks.items.autoreply.AutoReplySettings
-import h.Hchat.hooks.items.autoreply.AutoReplyStep
-import h.Hchat.hooks.items.autoreply.XiaozhiMcpStatus
-import h.Hchat.hooks.items.autoreply.AutoReplyXiaozhiConfig
-import h.Hchat.hooks.items.autoreply.AutoReplyZhiliaConfig
-import h.Hchat.hooks.items.autoreply.XiaozhiAgentOption
-import h.Hchat.hooks.items.autoreply.XiaozhiConsoleApi
-import h.Hchat.hooks.items.autoreply.XiaozhiModelOption
-import h.Hchat.hooks.items.autoreply.XiaozhiVoiceOption
 import h.Hchat.hooks.items.autooriginal.AutoOriginalImageFeature
 import h.Hchat.hooks.items.autooriginal.AutoOriginalImageSettings
 import h.Hchat.hooks.items.autovieworiginal.AutoViewOriginalFeature
@@ -238,8 +225,6 @@ import h.Hchat.hooks.items.automessageforward.AutoMessageForwardSettings
 import h.Hchat.hooks.items.callmedialimit.CallMediaLimitFeature
 import h.Hchat.hooks.items.callmedialimit.CallMediaLimitSettings
 import h.Hchat.hooks.items.callmedialimit.CallRingtoneBlockFeature
-import h.Hchat.hooks.items.chattime.ChatTimeStyleFeature
-import h.Hchat.hooks.items.chattime.ChatTimeStyleSettings
 import h.Hchat.hooks.items.conversationgroup.ConversationGroup
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupFeature
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupPickerSupport
@@ -247,15 +232,9 @@ import h.Hchat.hooks.items.conversationgroup.ConversationGroupRuntime
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupStore
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsFeature
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsStore
-import h.Hchat.hooks.items.custombottombar.CustomBottomBarFeature
-import h.Hchat.hooks.items.custombottombar.FloatingBottomBarSettings
 import h.Hchat.hooks.items.customnotify.CustomNotificationFeature
 import h.Hchat.hooks.items.customnotify.CustomNotificationRule
 import h.Hchat.hooks.items.customnotify.CustomNotificationRuntime
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarFeature
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarPicker
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarSettings
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
 import h.Hchat.hooks.items.customnotify.CustomNotificationSettings
 import h.Hchat.hooks.items.editmsg.EditMessageFeature
 import h.Hchat.hooks.items.editmsg.EditMessageSettings
@@ -286,18 +265,10 @@ import h.Hchat.hooks.items.grouprename.GroupRenameMonitorFeature
 import h.Hchat.hooks.items.grouprename.GroupRenameReplyTemplate
 import h.Hchat.hooks.items.grouprename.GroupRenameMonitorSettings
 import h.Hchat.hooks.items.grouprename.GroupRenameTemplateBinding
-import h.Hchat.hooks.items.hideavatar.HideChatAvatarFeature
-import h.Hchat.hooks.items.hideavatar.HideChatAvatarSettings
 import h.Hchat.hooks.items.hidemenu.HideChatMenuFeature
 import h.Hchat.hooks.items.hidemenu.HideChatMenuSettings
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateFeature
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateSettings
-import h.Hchat.hooks.items.hometextcolor.HomeTextColorFeature
-import h.Hchat.hooks.items.hometextcolor.HomeTextColorSettings
-import h.Hchat.hooks.items.inputhint.InputHintFeature
-import h.Hchat.hooks.items.inputhint.InputHintSettings
-import h.Hchat.hooks.items.inputhint.InputHintStats
-import h.Hchat.hooks.items.inputhint.OutgoingMessageStatsRepository
 import h.Hchat.hooks.items.keepalive.WeChatKeepAliveFeature
 import h.Hchat.hooks.items.keepalive.WeChatKeepAliveRuntime
 import h.Hchat.hooks.items.keepalive.WeChatKeepAliveSettings
@@ -315,15 +286,6 @@ import h.Hchat.hooks.items.membertitle.MemberTitleSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleStore
 import h.Hchat.hooks.items.messageaffix.MessageAffixFeature
 import h.Hchat.hooks.items.messageaffix.MessageAffixSettings
-import h.Hchat.hooks.items.messagebubble.MessageBubbleFeature
-import h.Hchat.hooks.items.messagebubble.MessageBubblePickResult
-import h.Hchat.hooks.items.messagebubble.MessageBubblePicker
-import h.Hchat.hooks.items.messagebubble.MessageBubbleSettings
-import h.Hchat.hooks.items.messagebubble.MessageBubbleSlot
-import h.Hchat.hooks.items.messagebubble.MessageBubbleStore
-import h.Hchat.hooks.items.messagebubble.MessageBubbleKind
-import h.Hchat.hooks.items.messagetextcolor.MessageTextColorFeature
-import h.Hchat.hooks.items.messagetextcolor.MessageTextColorSettings
 import h.Hchat.hooks.items.messageblock.MessageBlockBinding
 import h.Hchat.hooks.items.messageblock.MessageBlockDefaultRule
 import h.Hchat.hooks.items.messageblock.MessageBlockFeature
@@ -337,8 +299,6 @@ import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFea
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsSettings
-import h.Hchat.hooks.items.musicorder.QQMusicOrderFeature
-import h.Hchat.hooks.items.musicorder.QQMusicOrderSettings
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadFeature
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadSettings
 import h.Hchat.hooks.items.moments.MomentsAutoCommentFeature
@@ -373,13 +333,6 @@ import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionRuntimeRegistry
 import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionSettings
 import h.Hchat.hooks.items.multirecall.MultiRecallFeature
 import h.Hchat.hooks.items.multirecall.MultiRecallSettings
-import h.Hchat.hooks.items.payment.core.AutoRedPacketFeature
-import h.Hchat.hooks.items.payment.core.PaymentTemplateTimeFormatter
-import h.Hchat.hooks.items.payment.core.RedPacketReplyStep
-import h.Hchat.hooks.items.payment.core.RedPacketRuleBinding
-import h.Hchat.hooks.items.payment.core.RedPacketRuleConfig
-import h.Hchat.hooks.items.payment.core.RedPacketRuleTemplate
-import h.Hchat.hooks.items.payment.core.RedPacketSettings
 import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceFeature
 import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceSettings
 import h.Hchat.hooks.items.payment.gift.AutoGiftFeature
@@ -390,6 +343,8 @@ import h.Hchat.hooks.items.payment.transfer.TransferReceiveAccountStore
 import h.Hchat.hooks.items.payment.transfer.TransferRuleBinding
 import h.Hchat.hooks.items.payment.transfer.TransferRuleConfig
 import h.Hchat.hooks.items.payment.transfer.TransferRuleTemplate
+import h.Hchat.hooks.items.reply.ReplyStep
+import h.Hchat.hooks.items.reply.ReplyStepConfig
 import h.Hchat.hooks.items.patblock.PatBlockFeature
 import h.Hchat.hooks.items.patblock.PatBlockSettings
 import h.Hchat.hooks.items.profileid.ProfileIdFeature
@@ -410,52 +365,6 @@ import h.Hchat.hooks.items.quickterminate.QuickTerminateSettings
 import h.Hchat.hooks.items.realtail.RealNameTailFeature
 import h.Hchat.hooks.items.realtail.RealNameTailSettings
 import h.Hchat.hooks.items.realtail.RealNameTailStore
-import h.Hchat.hooks.items.roundavatar.RoundAvatarFeature
-import h.Hchat.hooks.items.roundavatar.RoundAvatarSettings
-import h.Hchat.hooks.items.script.ScriptPluginFeature
-import h.Hchat.hooks.items.script.ScriptPluginManager
-import h.Hchat.hooks.items.script.ScriptPluginRuntime
-import h.Hchat.hooks.items.script.ScriptPluginSettings
-import h.Hchat.hooks.items.script.market.PluginMarketHistoryVersion
-import h.Hchat.hooks.items.script.market.PluginMarketInstaller
-import h.Hchat.hooks.items.script.market.PluginMarketException
-import h.Hchat.hooks.items.script.market.PluginMarketFile
-import h.Hchat.hooks.items.script.market.PluginMarketComment
-import h.Hchat.hooks.items.script.market.PluginMarketNotification
-import h.Hchat.hooks.items.script.market.PluginMarketPlugin
-import h.Hchat.hooks.items.script.market.PluginMarketRepository
-import h.Hchat.hooks.items.script.market.PluginMarketReviewStatus
-import h.Hchat.hooks.items.script.market.PluginMarketUserIdentity
-import h.Hchat.hooks.items.script.agent.CodexSettings
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentClient
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentAttachment
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentChatMessage
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentConfig
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentCancellation
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentContext
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentDiff
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentDraft
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentEventIds
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentLocalFiles
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentMcpServer
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentReasoning
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentRequest
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentResumeState
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSession
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSessionStore
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSettings
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentProfile
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentQuotedMessage
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSpeech
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentTextMerge
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentToolEvent
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentToolResultStore
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentValidator
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceChange
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceToolConfirmation
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceWriteDecision
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceTools
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWriter
 import h.Hchat.hooks.items.scheduledtask.ScheduledTaskContentItem
 import h.Hchat.hooks.items.scheduledtask.ScheduledTaskFeature
 import h.Hchat.hooks.items.scheduledtask.ScheduledTaskItem
@@ -465,7 +374,6 @@ import h.Hchat.hooks.items.selectedmessages.SelectedMessageSnapshot
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesFeature
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesRuntimeCoordinator
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesSettings
-import h.Hchat.hooks.items.settings.PluginAgentEntryProvider
 import h.Hchat.hooks.items.settings.SettingsEntrySettings
 import h.Hchat.hooks.items.settings.SettingsFeature
 import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadFeature
@@ -584,1430 +492,9 @@ internal fun ClickHintTag() {
     )
 }
 
-internal object ScriptPluginSettingsMiuixContent {
 
-@Composable
-fun ScriptPluginSettingsContent(
-    context: Context,
-    onOpenReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit,
-    onOpenMarket: () -> Unit,
-    onOpenAgent: () -> Unit,
-    onOpenManager: () -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    val sp = remember { HchatStorage.preferences(context, ScriptPluginSettings.PREFS_NAME) }
-    val pluginRootPath = remember(context) { ScriptPluginRuntime.scriptDir(context).absolutePath }
-    var pluginListVersion by remember { mutableStateOf(0) }
-    val managedPlugins = remember(pluginListVersion) { ScriptPluginManager.listForDisplay(context) }
-    val plugins = remember(managedPlugins) { managedPlugins.map { it.plugin } }
-    val pinnedIds = remember(managedPlugins) {
-        managedPlugins.filter { it.pinned }.mapTo(LinkedHashSet()) { it.plugin.id }
-    }
-    var globalEnabled by remember {
-        mutableStateOf(sp.getBoolean(ScriptPluginSettings.KEY_ENABLE, ScriptPluginSettings.DEFAULT_ENABLE))
-    }
-    var pluginEnabledStates by remember(plugins) {
-        mutableStateOf(plugins.associate { it.id to ScriptPluginRuntime.isPluginEnabled(context, it.id) })
-    }
-    var showPluginRootDialog by remember { mutableStateOf(false) }
-    var actionPlugin by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
-    var renamePlugin by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
-    var deletePlugin by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
-    DisposableEffect(context) {
-        val subscription = ScriptPluginRuntime.subscribePluginCatalog(context) {
-            Handler(Looper.getMainLooper()).post {
-                pluginEnabledStates = ScriptPluginRuntime.listPlugins(context)
-                    .associate { it.id to ScriptPluginRuntime.isPluginEnabled(context, it.id) }
-                globalEnabled = sp.getBoolean(
-                    ScriptPluginSettings.KEY_ENABLE,
-                    ScriptPluginSettings.DEFAULT_ENABLE
-                )
-                pluginListVersion++
-            }
-        }
-        onDispose { subscription.unsubscribe() }
-    }
-
-    Column {
-        SettingsCard {
-            PathSwitchRow(
-                globalEnabled,
-                "插件总开关",
-                "启动时自动加载已启用插件\n相关说明:\n请确认插件安全再进行加载,\n否则造成的后果需自行承担。",
-                onInfoClick = { showPluginRootDialog = true },
-            ) { next ->
-                val old = globalEnabled
-                globalEnabled = next
-                Thread({
-                    val result = ScriptPluginRuntime.setGlobalEnabled(context, next)
-                    Handler(Looper.getMainLooper()).post {
-                        if (result.isFailure) {
-                            globalEnabled = old
-                            Toast.makeText(
-                                context,
-                                "切换失败: ${result.exceptionOrNull()?.message}",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            pluginListVersion++
-                        }
-                    }
-                }, "Hchat-Script-Global").start()
-            }
-        }
-        if (showPluginRootDialog) {
-            ScriptPluginPathDialog(
-                context = context,
-                title = "插件目录",
-                path = pluginRootPath,
-                onClose = { showPluginRootDialog = false }
-            )
-        }
-        SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
-            ActionRow("插件 Agent", "按需求生成或修改脚本插件") {
-                onOpenAgent()
-            }
-        }
-        SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
-            ActionRow("在线插件", "浏览、安装或上传社区脚本插件") {
-                onOpenMarket()
-            }
-        }
-        SettingsCard(modifier = Modifier.padding(top = 10.dp)) {
-            ActionRow("本地插件管理", "排序、置顶、导入、导出或批量管理插件") {
-                onOpenManager()
-            }
-        }
-        SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "本地插件(${plugins.size})")
-        SettingsCard {
-            if (plugins.isEmpty()) {
-                Text(
-                    text = "暂无插件",
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-                )
-            } else {
-                plugins.forEachIndexed { index, plugin ->
-                    val checked = pluginEnabledStates[plugin.id]
-                        ?: ScriptPluginRuntime.isPluginEnabled(context, plugin.id)
-                    val summary = buildString {
-                        append(plugin.dir.name)
-                        append("\n")
-                        append("作者: ")
-                        append(plugin.author.ifBlank { "未知" })
-                        append(" | 更新于: ")
-                        append(plugin.updateTime.ifBlank { "未知" })
-                    }
-                    val title = buildString {
-                        append(plugin.displayName ?: "未知")
-                        append("(")
-                        append(plugin.version.ifBlank { "未知" })
-                        append(")")
-                    }
-                    ScriptPluginRow(
-                        checked = checked,
-                        title = title,
-                        summary = summary,
-                        showSettings = ScriptPluginRuntime.canOpenSettings(plugin),
-                        onOpenReadme = { onOpenReadme(plugin) },
-                        onOpenSettings = {
-                            val result = ScriptPluginRuntime.callOpenSettings(plugin.id)
-                            if (result.isFailure) {
-                                Toast.makeText(
-                                    context,
-                                    result.exceptionOrNull()?.message ?: "打开设置失败",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        onOpenManager = { actionPlugin = plugin },
-                        onCheckedChange = { next ->
-                            val oldMap = pluginEnabledStates
-                            pluginEnabledStates = pluginEnabledStates + (plugin.id to next)
-                            Thread({
-                                val result = ScriptPluginRuntime.setPluginEnabled(context, plugin.id, next)
-                                Handler(Looper.getMainLooper()).post {
-                                    if (result.isFailure) {
-                                        pluginEnabledStates = oldMap
-                                        Toast.makeText(
-                                            context,
-                                            "加载[${plugin.displayName ?: "未知"}]失败，已自动关闭",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            }, "Hchat-Script-${plugin.id}").start()
-                        }
-                    )
-                    if (index != plugins.lastIndex) InsetDivider()
-                }
-            }
-        }
-        actionPlugin?.let { plugin ->
-            ScriptPluginActionDialog(
-                plugin = plugin,
-                pinned = plugin.id in pinnedIds,
-                onDismiss = { actionPlugin = null },
-                onPinChanged = { pinned ->
-                    actionPlugin = null
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            ScriptPluginManager.setPinned(context, listOf(plugin.id), pinned)
-                        }
-                        result.fold(
-                            onSuccess = {
-                                pluginListVersion++
-                                Toast.makeText(
-                                    context,
-                                    if (pinned) "已置顶" else "已取消置顶",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            },
-                            onFailure = { showScriptPluginManagerError(context, it) }
-                        )
-                    }
-                },
-                onRename = {
-                    actionPlugin = null
-                    showAfterDialogDismiss(context) { renamePlugin = plugin }
-                },
-                onExport = {
-                    actionPlugin = null
-                    showAfterDialogDismiss(context) {
-                        launchScriptPluginExport(
-                            context = context,
-                            plugins = listOf(plugin)
-                        )
-                    }
-                },
-                onDelete = {
-                    actionPlugin = null
-                    showAfterDialogDismiss(context) { deletePlugin = plugin }
-                }
-            )
-        }
-        renamePlugin?.let { plugin ->
-            ScriptPluginRenameDialog(
-                plugin = plugin,
-                onDismiss = { renamePlugin = null },
-                onConfirm = { name ->
-                    renamePlugin = null
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            ScriptPluginManager.renamePlugin(context, plugin.id, name)
-                        }
-                        result.fold(
-                            onSuccess = {
-                                pluginListVersion++
-                                Toast.makeText(context, "已重命名", Toast.LENGTH_SHORT).show()
-                            },
-                            onFailure = { showScriptPluginManagerError(context, it) }
-                        )
-                    }
-                }
-            )
-        }
-        deletePlugin?.let { plugin ->
-            ScriptPluginDeleteDialog(
-                pluginNames = listOf(plugin.displayName ?: plugin.name.ifBlank { plugin.id }),
-                onDismiss = { deletePlugin = null },
-                onConfirm = {
-                    deletePlugin = null
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            ScriptPluginManager.deletePlugin(context, plugin.id)
-                        }
-                        result.fold(
-                            onSuccess = {
-                                pluginListVersion++
-                                Toast.makeText(context, "插件已删除", Toast.LENGTH_SHORT).show()
-                            },
-                            onFailure = { showScriptPluginManagerError(context, it) }
-                        )
-                    }
-                }
-            )
-        }
-    }
-}
-
-@Composable
-fun ScriptPluginManagerPage(
-    context: Context,
-    onBack: () -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-    var query by rememberSaveable { mutableStateOf("") }
-    var refreshVersion by remember { mutableStateOf(0) }
-    var loading by remember { mutableStateOf(true) }
-    var managedPlugins by remember {
-        mutableStateOf<List<ScriptPluginManager.ManagedPlugin>>(emptyList())
-    }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var draggedPluginId by remember { mutableStateOf<String?>(null) }
-    var dragOrderChanged by remember { mutableStateOf(false) }
-    var actionPlugin by remember { mutableStateOf<ScriptPluginManager.ManagedPlugin?>(null) }
-    var renamePlugin by remember { mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null) }
-    var deletePlugins by remember { mutableStateOf<List<ScriptPluginRuntime.ScriptPlugin>>(emptyList()) }
-    var importInspection by remember { mutableStateOf<ScriptPluginManager.ImportInspection?>(null) }
-    var importOverwriteIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var busyText by remember { mutableStateOf("") }
-    val pageActive = remember { AtomicBoolean(true) }
-    val activeImportSessionId = remember { AtomicReference<String?>(null) }
-
-    LaunchedEffect(refreshVersion) {
-        loading = true
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                ScriptPluginManager.cleanupStaleDisplayIds(context).getOrThrow()
-                ScriptPluginManager.listForDisplay(context)
-            }
-        }
-        result.fold(
-            onSuccess = { plugins ->
-                managedPlugins = plugins
-                selectedIds = selectedIds.intersect(plugins.mapTo(LinkedHashSet()) { it.plugin.id })
-            },
-            onFailure = { showScriptPluginManagerError(context, it) }
-        )
-        loading = false
-    }
-    DisposableEffect(context) {
-        val subscription = ScriptPluginRuntime.subscribePluginCatalog(context) {
-            Handler(Looper.getMainLooper()).post { refreshVersion++ }
-        }
-        onDispose { subscription.unsubscribe() }
-    }
-    DisposableEffect(Unit) {
-        pageActive.set(true)
-        onDispose {
-            pageActive.set(false)
-            activeImportSessionId.getAndSet(null)?.let { sessionId ->
-                Thread({ ScriptPluginManager.discardImport(context, sessionId) }, "Hchat-Plugin-Import-Cleanup").start()
-            }
-        }
-    }
-
-    val normalizedQuery = query.trim().lowercase(Locale.ROOT)
-    val visiblePlugins = managedPlugins.filter { item ->
-        val plugin = item.plugin
-        normalizedQuery.isEmpty() ||
-            plugin.id.lowercase(Locale.ROOT).contains(normalizedQuery) ||
-            plugin.name.lowercase(Locale.ROOT).contains(normalizedQuery) ||
-            plugin.author.lowercase(Locale.ROOT).contains(normalizedQuery) ||
-            plugin.version.lowercase(Locale.ROOT).contains(normalizedQuery)
-    }
-    val pinnedPlugins = visiblePlugins.filter { it.pinned }
-    val normalPlugins = visiblePlugins.filterNot { it.pinned }
-    val visibleIds = visiblePlugins.mapTo(LinkedHashSet()) { it.plugin.id }
-    val allVisibleSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
-
-    fun refresh() {
-        refreshVersion++
-    }
-
-    fun setPinned(ids: Set<String>, pinned: Boolean) {
-        if (ids.isEmpty() || busyText.isNotEmpty()) return
-        busyText = if (pinned) "正在置顶" else "正在取消置顶"
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                ScriptPluginManager.setPinned(context, ids, pinned)
-            }
-            busyText = ""
-            result.fold(
-                onSuccess = {
-                    refresh()
-                    Toast.makeText(
-                        context,
-                        if (pinned) "已置顶 ${ids.size} 个插件" else "已取消置顶 ${ids.size} 个插件",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                },
-                onFailure = { showScriptPluginManagerError(context, it) }
-            )
-        }
-    }
-
-    fun commitOrder() {
-        val ids = managedPlugins.map { it.plugin.id }
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                ScriptPluginManager.saveDisplayOrder(context, ids)
-            }
-            result.onFailure { showScriptPluginManagerError(context, it) }
-        }
-    }
-
-    fun movePlugin(item: ScriptPluginManager.ManagedPlugin, delta: Int): Boolean {
-        if (query.isNotBlank()) return false
-        val index = managedPlugins.indexOfFirst { it.plugin.id == item.plugin.id }
-        val targetIndex = index + delta
-        if (index < 0 || targetIndex !in managedPlugins.indices) return false
-        if (managedPlugins[targetIndex].pinned != item.pinned) return false
-        val next = managedPlugins.toMutableList()
-        val moved = next.removeAt(index)
-        next.add(targetIndex, moved)
-        managedPlugins = next
-        return true
-    }
-
-    fun launchImportPicker() {
-        val activity = context as? Activity
-        if (activity == null) {
-            Toast.makeText(context, "无法打开文件选择器", Toast.LENGTH_SHORT).show()
-            return
-        }
-        ScriptPluginDocumentBridge.launchImport(activity) { uri ->
-            if (!pageActive.get()) return@launchImport
-            busyText = "正在检查导入包"
-            Thread({
-                val result = runCatching {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        ScriptPluginManager.inspectImport(context, input).getOrThrow()
-                    } ?: error("无法读取所选文件")
-                }
-                if (!pageActive.get()) {
-                    result.getOrNull()?.let { inspection ->
-                        ScriptPluginManager.discardImport(context, inspection.sessionId)
-                    }
-                    return@Thread
-                }
-                Handler(Looper.getMainLooper()).post {
-                    if (!pageActive.get()) {
-                        result.getOrNull()?.let { inspection ->
-                            Thread(
-                                { ScriptPluginManager.discardImport(context, inspection.sessionId) },
-                                "Hchat-Plugin-Import-Late-Cleanup"
-                            ).start()
-                        }
-                        return@post
-                    }
-                    busyText = ""
-                    result.fold(
-                        onSuccess = { inspection ->
-                            activeImportSessionId.set(inspection.sessionId)
-                            importInspection = inspection
-                            importOverwriteIds = emptySet()
-                        },
-                        onFailure = { showScriptPluginManagerError(context, it) }
-                    )
-                }
-            }, "Hchat-Plugin-Import-Inspect").start()
-        }
-    }
-
-    PageScaffold(
-        title = "本地插件管理",
-        largeTitle = "本地插件管理",
-        scrollBehavior = scrollBehavior,
-        onBack = onBack,
-        bottomBar = { BottomActionBar("返回", onBack) }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item {
-                SearchBarSurface(
-                    query = query,
-                    placeholder = "搜索本地插件",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    onQueryChange = { query = it }
-                )
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 6.dp), text = "管理") }
-            item {
-                SettingsCard {
-                    ScriptPluginManagerCommandRow(
-                        icon = NavIcons.Import,
-                        title = "导入插件",
-                        summary = "从 ZIP 文件导入，导入后默认关闭",
-                        enabled = busyText.isEmpty(),
-                        onClick = ::launchImportPicker
-                    )
-                    InsetDivider()
-                    ScriptPluginSelectionToolbar(
-                        selectedCount = selectedIds.size,
-                        allVisibleSelected = allVisibleSelected,
-                        enabled = visibleIds.isNotEmpty() && busyText.isEmpty(),
-                        onSelectAll = {
-                            selectedIds = if (allVisibleSelected) {
-                                selectedIds - visibleIds
-                            } else {
-                                selectedIds + visibleIds
-                            }
-                        },
-                        onInvert = {
-                            selectedIds = (selectedIds - visibleIds) + (visibleIds - selectedIds)
-                        }
-                    )
-                    if (selectedIds.isNotEmpty()) {
-                        InsetDivider()
-                        ScriptPluginBatchActions(
-                            enabled = busyText.isEmpty(),
-                            onPin = { setPinned(selectedIds, true) },
-                            onUnpin = { setPinned(selectedIds, false) },
-                            onExport = {
-                                val selected = managedPlugins.filter { it.plugin.id in selectedIds }.map { it.plugin }
-                                launchScriptPluginExport(context, selected)
-                            },
-                            onDelete = {
-                                deletePlugins = managedPlugins
-                                    .filter { it.plugin.id in selectedIds }
-                                    .map { it.plugin }
-                            }
-                        )
-                    }
-                }
-            }
-            if (busyText.isNotEmpty()) {
-                item {
-                    Text(
-                        text = busyText,
-                        color = MiuixTheme.colorScheme.primary,
-                        fontSize = 13.sp,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
-                    )
-                }
-            }
-            when {
-                loading -> item { EmptyText("正在加载插件") }
-                managedPlugins.isEmpty() -> item { EmptyText("暂无本地插件") }
-                visiblePlugins.isEmpty() -> item { EmptyText("没有匹配的插件") }
-                else -> {
-                    if (pinnedPlugins.isNotEmpty()) {
-                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "已置顶(${pinnedPlugins.size})") }
-                        item {
-                            SettingsCard {
-                                pinnedPlugins.forEachIndexed { index, item ->
-                                    key(item.plugin.id) {
-                                        ScriptPluginManagerRow(
-                                            modifier = Modifier,
-                                            item = item,
-                                            selected = item.plugin.id in selectedIds,
-                                            dragEnabled = query.isBlank() && busyText.isEmpty(),
-                                            onSelectedChange = { selected ->
-                                                selectedIds = if (selected) {
-                                                    selectedIds + item.plugin.id
-                                                } else {
-                                                    selectedIds - item.plugin.id
-                                                }
-                                            },
-                                            onOpenActions = { actionPlugin = item },
-                                            onDragMove = { delta -> movePlugin(item, delta) },
-                                            onDragStateChange = { dragging ->
-                                                if (dragging) {
-                                                    draggedPluginId = item.plugin.id
-                                                    dragOrderChanged = false
-                                                } else if (draggedPluginId == item.plugin.id) {
-                                                    draggedPluginId = null
-                                                    if (dragOrderChanged) commitOrder()
-                                                }
-                                            },
-                                            onOrderChanged = { dragOrderChanged = true }
-                                        )
-                                        if (index != pinnedPlugins.lastIndex) InsetDivider()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (normalPlugins.isNotEmpty()) {
-                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "其他插件(${normalPlugins.size})") }
-                        item {
-                            SettingsCard {
-                                normalPlugins.forEachIndexed { index, item ->
-                                    key(item.plugin.id) {
-                                        ScriptPluginManagerRow(
-                                            modifier = Modifier,
-                                            item = item,
-                                            selected = item.plugin.id in selectedIds,
-                                            dragEnabled = query.isBlank() && busyText.isEmpty(),
-                                            onSelectedChange = { selected ->
-                                                selectedIds = if (selected) {
-                                                    selectedIds + item.plugin.id
-                                                } else {
-                                                    selectedIds - item.plugin.id
-                                                }
-                                            },
-                                            onOpenActions = { actionPlugin = item },
-                                            onDragMove = { delta -> movePlugin(item, delta) },
-                                            onDragStateChange = { dragging ->
-                                                if (dragging) {
-                                                    draggedPluginId = item.plugin.id
-                                                    dragOrderChanged = false
-                                                } else if (draggedPluginId == item.plugin.id) {
-                                                    draggedPluginId = null
-                                                    if (dragOrderChanged) commitOrder()
-                                                }
-                                            },
-                                            onOrderChanged = { dragOrderChanged = true }
-                                        )
-                                        if (index != normalPlugins.lastIndex) InsetDivider()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    actionPlugin?.let { item ->
-        ScriptPluginActionDialog(
-            plugin = item.plugin,
-            pinned = item.pinned,
-            onDismiss = { actionPlugin = null },
-            onPinChanged = { pinned ->
-                actionPlugin = null
-                setPinned(setOf(item.plugin.id), pinned)
-            },
-            onRename = {
-                actionPlugin = null
-                showAfterDialogDismiss(context) { renamePlugin = item.plugin }
-            },
-            onExport = {
-                actionPlugin = null
-                showAfterDialogDismiss(context) {
-                    launchScriptPluginExport(context, listOf(item.plugin))
-                }
-            },
-            onDelete = {
-                actionPlugin = null
-                showAfterDialogDismiss(context) { deletePlugins = listOf(item.plugin) }
-            }
-        )
-    }
-    renamePlugin?.let { plugin ->
-        ScriptPluginRenameDialog(
-            plugin = plugin,
-            onDismiss = { renamePlugin = null },
-            onConfirm = { name ->
-                renamePlugin = null
-                busyText = "正在重命名"
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        ScriptPluginManager.renamePlugin(context, plugin.id, name)
-                    }
-                    busyText = ""
-                    result.fold(
-                        onSuccess = {
-                            refresh()
-                            Toast.makeText(context, "已重命名", Toast.LENGTH_SHORT).show()
-                        },
-                        onFailure = { showScriptPluginManagerError(context, it) }
-                    )
-                }
-            }
-        )
-    }
-    if (deletePlugins.isNotEmpty()) {
-        val pendingDelete = deletePlugins
-        ScriptPluginDeleteDialog(
-            pluginNames = pendingDelete.map { it.displayName ?: it.name.ifBlank { it.id } },
-            onDismiss = { deletePlugins = emptyList() },
-            onConfirm = {
-                deletePlugins = emptyList()
-                busyText = "正在删除插件"
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        ScriptPluginManager.deletePlugins(context, pendingDelete.map { it.id })
-                    }
-                    busyText = ""
-                    result.fold(
-                        onSuccess = {
-                            selectedIds = selectedIds - pendingDelete.mapTo(LinkedHashSet()) { it.id }
-                            refresh()
-                            Toast.makeText(context, "已删除 ${pendingDelete.size} 个插件", Toast.LENGTH_SHORT).show()
-                        },
-                        onFailure = { showScriptPluginManagerError(context, it) }
-                    )
-                }
-            }
-        )
-    }
-    importInspection?.let { inspection ->
-        ScriptPluginImportDialog(
-            inspection = inspection,
-            overwriteIds = importOverwriteIds,
-            applying = busyText == "正在导入插件",
-            onOverwriteChanged = { pluginId, overwrite ->
-                importOverwriteIds = if (overwrite) {
-                    importOverwriteIds + pluginId
-                } else {
-                    importOverwriteIds - pluginId
-                }
-            },
-            onDismiss = {
-                activeImportSessionId.set(null)
-                importInspection = null
-                Thread(
-                    { ScriptPluginManager.discardImport(context, inspection.sessionId) },
-                    "Hchat-Plugin-Import-Discard"
-                ).start()
-            },
-            onConfirm = {
-                busyText = "正在导入插件"
-                scope.launch {
-                    val actions = inspection.conflicts.associateWith { pluginId ->
-                        if (pluginId in importOverwriteIds) {
-                            ScriptPluginManager.ImportConflictAction.OVERWRITE
-                        } else {
-                            ScriptPluginManager.ImportConflictAction.SKIP
-                        }
-                    }
-                    val result = withContext(Dispatchers.IO) {
-                        ScriptPluginManager.applyImport(context, inspection.sessionId, actions)
-                    }
-                    busyText = ""
-                    result.fold(
-                        onSuccess = { imported ->
-                            activeImportSessionId.set(null)
-                            importInspection = null
-                            importOverwriteIds = emptySet()
-                            refresh()
-                            Toast.makeText(
-                                context,
-                                "已导入 ${imported.importedPluginIds.size} 个插件，保持关闭状态",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        },
-                        onFailure = { showScriptPluginManagerError(context, it) }
-                    )
-                }
-            }
-        )
-    }
-}
-
-@Composable
-internal fun ScriptPluginSelectionToolbar(
-    selectedCount: Int,
-    allVisibleSelected: Boolean,
-    enabled: Boolean,
-    onSelectAll: () -> Unit,
-    onInvert: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = if (selectedCount == 0) "未选择插件" else "已选择 $selectedCount 个",
-            color = MiuixTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f)
-        )
-        TextButton(
-            text = if (allVisibleSelected) "取消全选" else "全选",
-            enabled = enabled,
-            onClick = onSelectAll,
-            colors = ButtonDefaults.textButtonColorsPrimary()
-        )
-        TextButton(
-            text = "反选",
-            enabled = enabled,
-            onClick = onInvert,
-            colors = ButtonDefaults.textButtonColorsPrimary()
-        )
-    }
-}
-
-@Composable
-internal fun ScriptPluginBatchActions(
-    enabled: Boolean,
-    onPin: () -> Unit,
-    onUnpin: () -> Unit,
-    onExport: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ScriptPluginCompactAction("置顶", enabled, Modifier.weight(1f), onPin)
-            ScriptPluginCompactAction("取消置顶", enabled, Modifier.weight(1f), onUnpin)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ScriptPluginCompactAction("导出", enabled, Modifier.weight(1f), onExport)
-            ScriptPluginCompactAction("删除", enabled, Modifier.weight(1f), onDelete, destructive = true)
-        }
-    }
-}
-
-@Composable
-internal fun ScriptPluginCompactAction(
-    text: String,
-    enabled: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-    destructive: Boolean = false
-) {
-    val color = when {
-        !enabled -> MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.45f)
-        destructive -> Color(0xFFD93025)
-        else -> MiuixTheme.colorScheme.primary
-    }
-    Box(
-        modifier = modifier.height(40.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.10f))
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-    }
-}
-
-@Composable
-internal fun ScriptPluginManagerCommandRow(
-    icon: ImageVector,
-    title: String,
-    summary: String,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    val color = if (enabled) MiuixTheme.colorScheme.onSurface else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.45f)
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(
-            imageVector = icon,
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(color),
-            modifier = Modifier.size(22.dp)
-        )
-        Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(text = title, color = color, fontWeight = FontWeight.Medium)
-            Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-internal fun ScriptPluginManagerRow(
-    modifier: Modifier,
-    item: ScriptPluginManager.ManagedPlugin,
-    selected: Boolean,
-    dragEnabled: Boolean,
-    onSelectedChange: (Boolean) -> Unit,
-    onOpenActions: () -> Unit,
-    onDragMove: (Int) -> Boolean,
-    onDragStateChange: (Boolean) -> Unit,
-    onOrderChanged: () -> Unit
-) {
-    val plugin = item.plugin
-    val density = LocalDensity.current
-    var itemHeightPx by remember(plugin.id) { mutableStateOf(0f) }
-    var dragDistanceY by remember(plugin.id) { mutableStateOf(0f) }
-    var dragging by remember(plugin.id) { mutableStateOf(false) }
-    val currentOnDragMove by rememberUpdatedState(onDragMove)
-    val currentOnDragStateChange by rememberUpdatedState(onDragStateChange)
-    val currentOnOrderChanged by rememberUpdatedState(onOrderChanged)
-    val visualDragY by animateFloatAsState(
-        targetValue = dragDistanceY,
-        animationSpec = tween(durationMillis = if (dragging) 0 else 160),
-        label = "ScriptPluginDragOffset"
-    )
-    Row(
-        modifier = modifier.zIndex(if (dragging) 1f else 0f)
-            .graphicsLayer {
-                translationY = visualDragY
-                shadowElevation = if (dragging) with(density) { 7.dp.toPx() } else 0f
-                shape = RoundedCornerShape(8.dp)
-            }
-            .fillMaxWidth()
-            .onSizeChanged { itemHeightPx = it.height.toFloat() }
-            .clickable { onSelectedChange(!selected) }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SelectionMark(selected = selected, multiSelect = true)
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = plugin.displayName ?: plugin.name.ifBlank { plugin.id },
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (item.pinned) {
-                    Image(
-                        imageVector = NavIcons.Pin,
-                        contentDescription = "已置顶",
-                        colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.primary),
-                        modifier = Modifier.padding(start = 6.dp).size(16.dp)
-                    )
-                }
-            }
-            Text(
-                text = buildString {
-                    append(plugin.id)
-                    append(" · ").append(plugin.author.ifBlank { "未知作者" })
-                    append(" · ").append(plugin.version.ifBlank { "未知版本" })
-                },
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Image(
-            imageVector = NavIcons.More,
-            contentDescription = "管理插件",
-            colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantSummary),
-            modifier = Modifier.padding(start = 8.dp).size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .clickable {
-                    onOpenActions()
-                }
-                .padding(5.dp)
-        )
-        Image(
-            imageVector = NavIcons.Drag,
-            contentDescription = if (dragEnabled) "长按拖动排序" else "搜索时不可排序",
-            colorFilter = ColorFilter.tint(
-                MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = if (dragEnabled) 1f else 0.35f)
-            ),
-            modifier = Modifier.padding(start = 4.dp).size(32.dp)
-                .pointerInput(plugin.id, dragEnabled, itemHeightPx) {
-                    if (!dragEnabled) return@pointerInput
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = {
-                            dragDistanceY = 0f
-                            dragging = true
-                            currentOnDragStateChange(true)
-                        },
-                        onDragEnd = {
-                            dragging = false
-                            dragDistanceY = 0f
-                            currentOnDragStateChange(false)
-                        },
-                        onDragCancel = {
-                            dragging = false
-                            dragDistanceY = 0f
-                            currentOnDragStateChange(false)
-                        },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            dragDistanceY += dragAmount.y
-                            val step = itemHeightPx.takeIf { it > 0f } ?: with(density) { 62.dp.toPx() }
-                            while (dragDistanceY <= -step * 0.5f) {
-                                if (currentOnDragMove(-1)) {
-                                    dragDistanceY += step
-                                    currentOnOrderChanged()
-                                } else {
-                                    dragDistanceY = -step * 0.45f
-                                    break
-                                }
-                            }
-                            while (dragDistanceY >= step * 0.5f) {
-                                if (currentOnDragMove(1)) {
-                                    dragDistanceY -= step
-                                    currentOnOrderChanged()
-                                } else {
-                                    dragDistanceY = step * 0.45f
-                                    break
-                                }
-                            }
-                        }
-                    )
-                }
-                .padding(5.dp)
-        )
-    }
-}
-
-@Composable
-internal fun ScriptPluginActionDialog(
-    plugin: ScriptPluginRuntime.ScriptPlugin,
-    pinned: Boolean,
-    onDismiss: () -> Unit,
-    onPinChanged: (Boolean) -> Unit,
-    onRename: () -> Unit,
-    onExport: () -> Unit,
-    onDelete: () -> Unit
-) {
-    WindowDialog(
-        show = true,
-        title = plugin.displayName ?: plugin.name.ifBlank { plugin.id },
-        onDismissRequest = onDismiss,
-        content = {
-            Column {
-                ScriptPluginDialogActionRow(
-                    icon = NavIcons.Pin,
-                    text = if (pinned) "取消置顶" else "置顶",
-                    onClick = { onPinChanged(!pinned) }
-                )
-                ScriptPluginDialogActionRow(NavIcons.Edit, "重命名", onClick = onRename)
-                ScriptPluginDialogActionRow(NavIcons.Export, "导出", onClick = onExport)
-                ScriptPluginDialogActionRow(NavIcons.Delete, "删除", destructive = true, onClick = onDelete)
-            }
-        }
-    )
-}
-
-@Composable
-internal fun ScriptPluginDialogActionRow(
-    icon: ImageVector,
-    text: String,
-    destructive: Boolean = false,
-    onClick: () -> Unit
-) {
-    val color = if (destructive) Color(0xFFD93025) else MiuixTheme.colorScheme.onSurface
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                if (destructive) Color(0xFFD93025).copy(alpha = 0.08f)
-                else MiuixTheme.colorScheme.secondaryVariant
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(
-            imageVector = icon,
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(color),
-            modifier = Modifier.size(22.dp)
-        )
-        Text(text = text, color = color, fontSize = 15.sp, modifier = Modifier.padding(start = 18.dp))
-    }
-}
-
-@Composable
-internal fun ScriptPluginRenameDialog(
-    plugin: ScriptPluginRuntime.ScriptPlugin,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
-) {
-    var name by remember(plugin.id) {
-        mutableStateOf(plugin.displayName ?: plugin.name.ifBlank { plugin.id })
-    }
-    WindowDialog(
-        show = true,
-        title = "重命名插件",
-        onDismissRequest = onDismiss,
-        content = {
-            Column {
-                Text(
-                    text = "仅修改展示名称，插件目录和 ID 保持不变",
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 12.sp
-                )
-                BasicTextField(
-                    value = name,
-                    onValueChange = { name = it.take(100) },
-                    singleLine = true,
-                    textStyle = TextStyle(color = MiuixTheme.colorScheme.onSurface, fontSize = 15.sp),
-                    cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MiuixTheme.colorScheme.secondaryVariant)
-                        .padding(horizontal = 12.dp, vertical = 11.dp)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TextButton(
-                        text = "取消",
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                    TextButton(
-                        text = "确定",
-                        onClick = { onConfirm(name.trim()) },
-                        enabled = name.trim().isNotEmpty(),
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                }
-            }
-        }
-    )
-}
-
-@Composable
-internal fun ScriptPluginDeleteDialog(
-    pluginNames: List<String>,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    WindowDialog(
-        show = true,
-        title = if (pluginNames.size == 1) "删除插件" else "批量删除插件",
-        onDismissRequest = onDismiss,
-        content = {
-            Column {
-                Text(
-                    text = if (pluginNames.size == 1) {
-                        "确定删除“${pluginNames.first()}”吗？插件会先停止运行，删除后无法恢复。"
-                    } else {
-                        "确定删除已选的 ${pluginNames.size} 个插件吗？插件会先停止运行，删除后无法恢复。"
-                    },
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontSize = 14.sp
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TextButton(
-                        text = "取消",
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                    TextButton(
-                        text = "删除",
-                        onClick = onConfirm,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                }
-            }
-        }
-    )
-}
-
-@Composable
-internal fun ScriptPluginImportDialog(
-    inspection: ScriptPluginManager.ImportInspection,
-    overwriteIds: Set<String>,
-    applying: Boolean,
-    onOverwriteChanged: (String, Boolean) -> Unit,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    WindowDialog(
-        show = true,
-        title = "导入插件",
-        onDismissRequest = { if (!applying) onDismiss() },
-        content = {
-            Column(modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
-                Text(
-                    text = "共 ${inspection.plugins.size} 个插件。已有同 ID 插件默认跳过，可单独选择覆盖。",
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 12.sp
-                )
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = 10.dp)
-                ) {
-                    items(inspection.plugins, key = { it.pluginId }) { plugin ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = !applying && plugin.conflict) {
-                                    onOverwriteChanged(plugin.pluginId, plugin.pluginId !in overwriteIds)
-                                }
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = plugin.name.ifBlank { plugin.pluginId },
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = if (plugin.conflict) {
-                                        if (plugin.pluginId in overwriteIds) "覆盖已有插件" else "跳过已有插件"
-                                    } else {
-                                        "新增插件"
-                                    },
-                                    color = if (plugin.conflict && plugin.pluginId in overwriteIds) {
-                                        Color(0xFFD93025)
-                                    } else {
-                                        MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                    },
-                                    fontSize = 12.sp
-                                )
-                            }
-                            if (plugin.conflict) {
-                                SelectionMark(
-                                    selected = plugin.pluginId in overwriteIds,
-                                    multiSelect = true
-                                )
-                            }
-                        }
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TextButton(
-                        text = "取消",
-                        onClick = onDismiss,
-                        enabled = !applying,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                    TextButton(
-                        text = if (applying) "正在导入" else "导入",
-                        onClick = onConfirm,
-                        enabled = !applying,
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                }
-            }
-        }
-    )
-}
-
-internal fun launchScriptPluginExport(
-    context: Context,
-    plugins: List<ScriptPluginRuntime.ScriptPlugin>
-) {
-    if (plugins.isEmpty()) {
-        Toast.makeText(context, "未选择插件", Toast.LENGTH_SHORT).show()
-        return
-    }
-    val activity = context as? Activity
-    if (activity == null) {
-        Toast.makeText(context, "无法打开文件选择器", Toast.LENGTH_SHORT).show()
-        return
-    }
-    val fileName = scriptPluginExportFileName(plugins)
-    ScriptPluginDocumentBridge.launchExport(activity, fileName) { uri ->
-        Thread({
-            val result = runCatching {
-                context.contentResolver.openOutputStream(uri, "w")?.use { output ->
-                    ScriptPluginManager.exportPlugins(context, plugins.map { it.id }, output).getOrThrow()
-                } ?: error("无法写入所选文件")
-            }
-            if (result.isFailure) runCatching { context.contentResolver.delete(uri, null, null) }
-            Handler(Looper.getMainLooper()).post {
-                result.fold(
-                    onSuccess = { exported ->
-                        Toast.makeText(
-                            context,
-                            "已导出 ${exported.exportedPluginIds.size} 个插件",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    },
-                    onFailure = { showScriptPluginManagerError(context, it) }
-                )
-            }
-        }, "Hchat-Plugin-Export").start()
-    }
-}
-
-internal fun scriptPluginExportFileName(plugins: List<ScriptPluginRuntime.ScriptPlugin>): String {
-    val base = if (plugins.size == 1) {
-        plugins.first().displayName ?: plugins.first().name.ifBlank { plugins.first().id }
-    } else {
-        "Hchat_脚本插件_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}"
-    }
-    val safe = base.removeSuffix(".zip")
-        .replace(Regex("""[\\/:*?\"<>|]"""), "_")
-        .trim()
-        .ifBlank { "Hchat_脚本插件" }
-    return "$safe.zip"
-}
-
-internal fun showAfterDialogDismiss(context: Context, action: () -> Unit) {
-    val activity = context as? Activity
-    if (activity != null) {
-        activity.window.decorView.postOnAnimation(action)
-    } else {
-        Handler(Looper.getMainLooper()).post(action)
-    }
-}
-
-internal fun showScriptPluginManagerError(context: Context, error: Throwable) {
-    h.Hchat.utils.HLog.e("[Hchat:ScriptManager] ${error.message ?: "操作失败"}", error)
-    Toast.makeText(context, error.message ?: "操作失败", Toast.LENGTH_LONG).show()
-}
-
-@Composable
-internal fun PathSwitchRow(
-    checked: Boolean,
-    title: String,
-    summary: String,
-    onInfoClick: () -> Unit,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressFeedbackColor = rememberPressFeedbackColor(pressed)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(pressFeedbackColor)
-                .responsiveTap(
-                    onClick = onInfoClick,
-                    onPressedChange = { pressed = it }
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                ClickHintTag()
-            }
-            Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = Modifier.padding(start = 12.dp)
-        )
-    }
-}
-
-@Composable
-internal fun ScriptPluginRow(
-    checked: Boolean,
-    title: String,
-    summary: String,
-    showSettings: Boolean,
-    onOpenReadme: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenManager: () -> Unit,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressFeedbackColor = rememberPressFeedbackColor(pressed)
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(pressFeedbackColor)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier.weight(1f)
-                .responsiveTap(
-                    onClick = onOpenReadme,
-                    onPressedChange = { pressed = it }
-                )
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                ClickHintTag()
-            }
-            Text(text = summary, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 12.sp)
-        }
-        if (showSettings) {
-            Image(
-                imageVector = NavIcons.Settings,
-                contentDescription = "插件设置",
-                colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantSummary),
-                modifier = Modifier
-                    .padding(start = 10.dp, end = 8.dp)
-                    .size(22.dp)
-                    .responsiveTap(onClick = onOpenSettings)
-            )
-        }
-        Image(
-            imageVector = NavIcons.More,
-            contentDescription = "管理插件",
-            colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSurfaceVariantSummary),
-            modifier = Modifier
-                .padding(start = if (showSettings) 0.dp else 10.dp, end = 8.dp)
-                .size(22.dp)
-                .responsiveTap(onClick = onOpenManager)
-        )
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
-    }
-}
-
-@Composable
-internal fun ScriptPluginPathDialog(
-    context: Context,
-    title: String,
-    path: String,
-    onClose: () -> Unit
-) {
-    WindowDialog(
-        show = true,
-        title = title,
-        onDismissRequest = onClose,
-        content = {
-            Column {
-                Text(
-                    text = path,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontSize = 13.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MiuixTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                )
-                TextButton(
-                    text = "复制路径",
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("HchatScriptDir", path))
-                        Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
-                        onClose()
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
-                )
-                TextButton(
-                    text = "关闭",
-                    onClick = onClose,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
-                )
-            }
-        }
-    )
-}
-
-@Composable
-fun FirstUseAgreementDialog(
++@Composable
+internal fun TermsAgreementDialog(
     context: Context,
     onCancel: () -> Unit,
     onAccepted: () -> Unit
@@ -2122,62 +609,6 @@ fun FirstUseAgreementDialog(
             }
         }
     )
-}
-
-@Composable
-fun ScriptPluginReadmeDialog(
-    context: Context,
-    plugin: ScriptPluginRuntime.ScriptPlugin,
-    onClose: () -> Unit
-) {
-    val readme = remember(plugin.id) {
-        runCatching {
-            val file = File(plugin.dir, "README.md")
-            if (file.isFile) file.readText(Charsets.UTF_8) else ""
-        }.getOrDefault("")
-    }
-    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val dialogMaxHeight = (screenHeight * 0.78f).coerceAtMost(640.dp)
-    val readmeMaxHeight = (screenHeight * 0.58f).coerceIn(240.dp, 520.dp)
-
-    WindowDialog(
-        show = true,
-        title = plugin.displayName ?: "未知",
-        onDismissRequest = onClose,
-        content = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = dialogMaxHeight)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = readmeMaxHeight)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    if (readme.isBlank()) {
-                        Text(
-                            text = "暂无说明",
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(vertical = 10.dp)
-                        )
-                    } else {
-                        MarkdownUi.Content(context, readme)
-                    }
-                }
-                TextButton(
-                    text = "关闭",
-                    onClick = onClose,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    colors = ButtonDefaults.textButtonColorsPrimary()
-                )
-            }
-        }
-    )
-}
-
 }
 
 internal object MarkdownUi {
@@ -2595,8 +1026,8 @@ internal fun AutoTransferMiuixPage(
     var keywords by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_KEYWORDS, "") ?: "") }
     var keywordMode by remember { mutableStateOf(sp.getInt(AutoTransferSettings.KEY_KEYWORD_MODE, 0)) }
     var quietEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_QUIET_ENABLE, false)) }
-    var quietStart by remember { mutableStateOf(formatRedPacketSecond(sp.getInt(AutoTransferSettings.KEY_QUIET_START_SECOND, 0))) }
-    var quietEnd by remember { mutableStateOf(formatRedPacketSecond(sp.getInt(AutoTransferSettings.KEY_QUIET_END_SECOND, 0))) }
+    var quietStart by remember { mutableStateOf(formatTimeOfDaySecond(sp.getInt(AutoTransferSettings.KEY_QUIET_START_SECOND, 0))) }
+    var quietEnd by remember { mutableStateOf(formatTimeOfDaySecond(sp.getInt(AutoTransferSettings.KEY_QUIET_END_SECOND, 0))) }
     var replySteps by remember { mutableStateOf(loadGlobalTransferReplySteps(sp)) }
     var groupReplySteps by remember { mutableStateOf(loadGlobalGroupTransferReplySteps(sp)) }
     var notifySystemEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_SYSTEM_ENABLE, false)) }
@@ -2791,7 +1222,7 @@ internal fun AutoTransferMiuixPage(
                     )
                 }
             )
-            is AutoTransferRoute.GlobalReplySteps -> RedPacketReplyStepsPage(
+            is AutoTransferRoute.GlobalReplySteps -> ReplyStepsPage(
                 context = context,
                 title = if (currentRoute.target == TransferReplyTarget.GROUP) "群聊收款回复" else "私聊收款回复",
                 initialSteps = if (currentRoute.target == TransferReplyTarget.GROUP) groupReplySteps else replySteps,
@@ -2817,8 +1248,8 @@ internal fun AutoTransferMiuixPage(
                             val normalizedTimeFormat = PaymentTemplateTimeFormatter.normalizePattern(timeFormat)
                             val minDelay = randomMinMs.toLongOrNull()?.coerceIn(0L, 600000L) ?: 0L
                             val maxDelay = randomMaxMs.toLongOrNull()?.coerceIn(minDelay, 600000L) ?: minDelay
-                            val cleanSteps = cleanRedPacketReplySteps(replySteps)
-                            val cleanGroupSteps = cleanRedPacketReplySteps(groupReplySteps)
+                            val cleanSteps = cleanReplySteps(replySteps)
+                            val cleanGroupSteps = cleanReplySteps(groupReplySteps)
                             sp.edit()
                                 .putString(AutoTransferSettings.KEY_WHITELIST, whitelist)
                                 .putString(AutoTransferSettings.KEY_BLACKLIST, blacklist)
@@ -2835,10 +1266,10 @@ internal fun AutoTransferMiuixPage(
                                 .putString(AutoTransferSettings.KEY_KEYWORDS, if (keywordMode == 0) "" else keywords)
                                 .putString(AutoTransferSettings.KEY_RECEIVE_ACCOUNT, receiveAccount)
                                 .putBoolean(AutoTransferSettings.KEY_QUIET_ENABLE, quietEnabled)
-                                .putInt(AutoTransferSettings.KEY_QUIET_START_SECOND, parseRedPacketSecond(quietStart, 0))
-                                .putInt(AutoTransferSettings.KEY_QUIET_END_SECOND, parseRedPacketSecond(quietEnd, 0))
-                                .putString(AutoTransferSettings.KEY_REPLY_ITEMS, RedPacketRuleConfig.encodeReplySteps(cleanSteps))
-                                .putString(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS, RedPacketRuleConfig.encodeReplySteps(cleanGroupSteps))
+                                .putInt(AutoTransferSettings.KEY_QUIET_START_SECOND, parseTimeOfDaySecond(quietStart, 0))
+                                .putInt(AutoTransferSettings.KEY_QUIET_END_SECOND, parseTimeOfDaySecond(quietEnd, 0))
+                                .putString(AutoTransferSettings.KEY_REPLY_ITEMS, ReplyStepConfig.encodeReplySteps(cleanSteps))
+                                .putString(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS, ReplyStepConfig.encodeReplySteps(cleanGroupSteps))
                                 .putBoolean(AutoTransferSettings.KEY_REPLY_ENABLE, cleanSteps.isNotEmpty())
                                 .putString(AutoTransferSettings.KEY_REPLY_TEXT, cleanSteps.firstOrNull()?.content.orEmpty())
                                 .putBoolean(AutoTransferSettings.KEY_NOTIFY_SYSTEM_ENABLE, notifySystemEnabled)
@@ -2916,7 +1347,7 @@ internal fun AutoTransferMiuixPage(
                             PopupOptionRow("收款范围", transferListModeLabel(listMode), optionItems("全部接收" to 0, "只接收白名单" to 1, "拒收黑名单" to 2), listMode, onValueChanged = { listMode = it; sp.edit().putInt(AutoTransferSettings.KEY_MODE, it).apply() })
                             if (listMode == 1 || listMode == 2) {
                                 InsetDivider()
-                                ActionRow(if (listMode == 1) "白名单" else "黑名单", autoReplySelectedIdSummary(if (listMode == 1) whitelist else blacklist)) {
+                                ActionRow(if (listMode == 1) "白名单" else "黑名单", selectedIdsSummary(if (listMode == 1) whitelist else blacklist)) {
                                     picker = ContactPickerRequest(if (listMode == 1) "选择白名单" else "选择黑名单", ContactPickerMode.BOTH, true, if (listMode == 1) whitelist else blacklist, {
                                         if (listMode == 1) whitelist = it else blacklist = it
                                     }, true)
@@ -2955,12 +1386,12 @@ internal fun AutoTransferMiuixPage(
                     item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "收款后回复") }
                     item {
                         SettingsCard {
-                            SelectRow("私聊收款回复", describeRedPacketReplySteps(replySteps)) {
+                            SelectRow("私聊收款回复", describeReplySteps(replySteps)) {
                                 replyTarget = TransferReplyTarget.PRIVATE
                                 showReplySteps = true
                             }
                             InsetDivider()
-                            SelectRow("群聊收款回复", describeRedPacketReplySteps(groupReplySteps)) {
+                            SelectRow("群聊收款回复", describeReplySteps(groupReplySteps)) {
                                 replyTarget = TransferReplyTarget.GROUP
                                 showReplySteps = true
                             }
@@ -3293,7 +1724,7 @@ internal fun TransferTemplateEditorPage(
     var picker by remember { mutableStateOf<ContactPickerRequest?>(null) }
     val accountOptions = remember { transferReceiveAccountOptions(context) }
     if (showReplySteps) {
-        RedPacketReplyStepsPage(
+        ReplyStepsPage(
             context = context,
             title = if (replyTarget == TransferReplyTarget.GROUP) "模板群聊收款回复" else "模板私聊收款回复",
             initialSteps = if (replyTarget == TransferReplyTarget.GROUP) groupReplySteps else value.replySteps,
@@ -3329,8 +1760,8 @@ internal fun TransferTemplateEditorPage(
                 {
                     onSave(value.copy(
                         name = value.name.ifBlank { "收款模板" },
-                        replySteps = cleanRedPacketReplySteps(value.replySteps),
-                        groupReplySteps = cleanRedPacketReplySteps(groupReplySteps)
+                        replySteps = cleanReplySteps(value.replySteps),
+                        groupReplySteps = cleanReplySteps(groupReplySteps)
                     ))
                     Toast.makeText(context, "收款模板已保存", Toast.LENGTH_SHORT).show()
                 },
@@ -3377,7 +1808,7 @@ internal fun TransferTemplateEditorPage(
                     if (value.listMode == 1 || value.listMode == 2) {
                         InsetDivider()
                         val listValue = if (value.listMode == 1) value.whitelist else value.blacklist
-                        ActionRow(if (value.listMode == 1) "白名单" else "黑名单", autoReplySelectedIdSummary(listValue)) {
+                        ActionRow(if (value.listMode == 1) "白名单" else "黑名单", selectedIdsSummary(listValue)) {
                             picker = ContactPickerRequest(
                                 if (value.listMode == 1) "选择白名单" else "选择黑名单",
                                 ContactPickerMode.BOTH,
@@ -3403,20 +1834,20 @@ internal fun TransferTemplateEditorPage(
                     InsetDivider()
                     SwitchRow(value.quietEnabled, "禁收时段", "指定时段内不自动收款") { value = value.copy(quietEnabled = it) }
                     if (value.quietEnabled) {
-                        InsetDivider(); TimeOfDayPickerRow("开始时间", formatRedPacketSecond(value.quietStartSecond)) { value = value.copy(quietStartSecond = parseRedPacketSecond(it, value.quietStartSecond)) }
-                        InsetDivider(); TimeOfDayPickerRow("结束时间", formatRedPacketSecond(value.quietEndSecond)) { value = value.copy(quietEndSecond = parseRedPacketSecond(it, value.quietEndSecond)) }
+                        InsetDivider(); TimeOfDayPickerRow("开始时间", formatTimeOfDaySecond(value.quietStartSecond)) { value = value.copy(quietStartSecond = parseTimeOfDaySecond(it, value.quietStartSecond)) }
+                        InsetDivider(); TimeOfDayPickerRow("结束时间", formatTimeOfDaySecond(value.quietEndSecond)) { value = value.copy(quietEndSecond = parseTimeOfDaySecond(it, value.quietEndSecond)) }
                     }
                 }
             }
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "收款后回复") }
             item {
                 SettingsCard {
-                    SelectRow("私聊收款回复", describeRedPacketReplySteps(value.replySteps)) {
+                    SelectRow("私聊收款回复", describeReplySteps(value.replySteps)) {
                         replyTarget = TransferReplyTarget.PRIVATE
                         showReplySteps = true
                     }
                     InsetDivider()
-                    SelectRow("群聊收款回复", describeRedPacketReplySteps(groupReplySteps)) {
+                    SelectRow("群聊收款回复", describeReplySteps(groupReplySteps)) {
                         replyTarget = TransferReplyTarget.GROUP
                         showReplySteps = true
                     }
@@ -4415,7 +2846,7 @@ internal fun ContactPickerPage(
                 contacts = if (request.preserveMissingSelections) {
                     // 已保存但本次未加载的会话仍可见、可取消；不能仅因缺席便将它从规则中移除。
                     val missing = initialSelectedIds - result.mapTo(hashSetOf()) { it.id }
-                    result + missing.map { id -> ContactOption(id, id, isAutoReplyGroupId(id), "", "") }
+                    result + missing.map { id -> ContactOption(id, id, id.endsWith("@chatroom"), "", "") }
                 } else result
             }
         }
@@ -5894,16 +4325,16 @@ internal fun VariableInputRow(
 }
 
 @Composable
-internal fun RedPacketReplyContentEditor(
+internal fun ReplyContentEditor(
     context: Context,
     replyMode: Int,
     value: String,
     onValueChange: (String) -> Unit,
     onFavoritePicker: (FavoritePickerRequest) -> Unit,
-    templateVariables: List<TemplateVariable> = redPacketReplyTemplateVariables
+    templateVariables: List<TemplateVariable> = replyTemplateVariables
 ) {
     when {
-        redPacketReplyUsesText(replyMode) -> {
+        replyUsesText(replyMode) -> {
             VariableInputRow(
                 title = "回复内容",
                 summary = "多个回复用 | 分隔随机选择",
@@ -5913,7 +4344,7 @@ internal fun RedPacketReplyContentEditor(
                 onValueChange = onValueChange
             )
         }
-        replyMode == RedPacketRuleConfig.REPLY_XML -> {
+        replyMode == ReplyStepConfig.REPLY_XML -> {
             VariableInputRow(
                 title = "XML 内容",
                 summary = "输入 <msg><appmsg>...</appmsg></msg>，支持变量",
@@ -5923,14 +4354,14 @@ internal fun RedPacketReplyContentEditor(
                 onValueChange = onValueChange
             )
         }
-        replyMode == RedPacketRuleConfig.REPLY_FAVORITE -> {
+        replyMode == ReplyStepConfig.REPLY_FAVORITE -> {
             ActionRow(
-                title = redPacketReplyPickerTitle(replyMode),
-                summary = redPacketReplyContentSummary(replyMode, value)
+                title = replyPickerTitle(replyMode),
+                summary = replyContentSummary(replyMode, value)
             ) {
                 onFavoritePicker(
                     FavoritePickerRequest(
-                        title = redPacketReplyPickerTitle(replyMode),
+                        title = replyPickerTitle(replyMode),
                         existingValue = value,
                         onValue = onValueChange,
                         multiSelect = true,
@@ -5947,14 +4378,14 @@ internal fun RedPacketReplyContentEditor(
         }
         else -> {
             ActionRow(
-                title = redPacketReplyPickerTitle(replyMode),
-                summary = redPacketReplyContentSummary(replyMode, value)
+                title = replyPickerTitle(replyMode),
+                summary = replyContentSummary(replyMode, value)
             ) {
                 val activity = context as? Activity
                 if (activity == null) {
                     Toast.makeText(context, "当前页面无法打开文件选择器", Toast.LENGTH_SHORT).show()
                 } else {
-                    RedPacketReplyFilePickerBridge.launch(activity, replyMode) { paths ->
+                    ReplyFilePickerBridge.launch(activity, replyMode) { paths ->
                         if (paths.isNotEmpty()) {
                             onValueChange(paths.joinToString("|"))
                             Toast.makeText(context, "已选择 ${paths.size} 个文件", Toast.LENGTH_SHORT).show()
@@ -5973,49 +4404,49 @@ internal fun RedPacketReplyContentEditor(
 }
 
 @Composable
-internal fun RedPacketReplyStepsPage(
+internal fun ReplyStepsPage(
     context: Context,
     title: String,
-    initialSteps: List<RedPacketReplyStep>,
+    initialSteps: List<ReplyStep>,
     onBack: () -> Unit,
-    onSave: (List<RedPacketReplyStep>) -> Unit,
-    templateVariables: List<TemplateVariable> = redPacketReplyTemplateVariables
+    onSave: (List<ReplyStep>) -> Unit,
+    templateVariables: List<TemplateVariable> = replyTemplateVariables
 ) {
     var steps by remember(initialSteps) {
-        mutableStateOf(initialSteps.map { normalizeRedPacketReplyStepForUi(it) })
+        mutableStateOf(initialSteps.map { normalizeReplyStepForUi(it) })
     }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
     var favoritePicker by remember { mutableStateOf<FavoritePickerRequest?>(null) }
     val listState = rememberLazyListState()
 
-    fun updateStep(index: Int, step: RedPacketReplyStep) {
+    fun updateStep(index: Int, step: ReplyStep) {
         if (index !in steps.indices) return
-        steps = steps.toMutableList().also { it[index] = normalizeRedPacketReplyStepForUi(step) }
+        steps = steps.toMutableList().also { it[index] = normalizeReplyStepForUi(step) }
     }
 
     val currentEditingIndex = editingIndex?.takeIf { it in steps.indices }
     val route = when {
-        favoritePicker != null -> RedPacketReplyStepsRoute.FavoritePicker(favoritePicker!!)
-        currentEditingIndex != null -> RedPacketReplyStepsRoute.StepEditor(currentEditingIndex)
-        else -> RedPacketReplyStepsRoute.Main
+        favoritePicker != null -> ReplyStepsRoute.FavoritePicker(favoritePicker!!)
+        currentEditingIndex != null -> ReplyStepsRoute.StepEditor(currentEditingIndex)
+        else -> ReplyStepsRoute.Main
     }
 
     SettingsRouteTransition(
         targetState = route,
-        label = "RedPacketReplyStepsRoute",
+        label = "ReplyStepsRoute",
         depthOf = { it.depth() }
     ) { currentRoute ->
         when (currentRoute) {
-            is RedPacketReplyStepsRoute.FavoritePicker -> {
+            is ReplyStepsRoute.FavoritePicker -> {
                 FavoritePickerPage(
                     request = currentRoute.request,
                     onBack = { favoritePicker = null }
                 )
             }
-            is RedPacketReplyStepsRoute.StepEditor -> {
+            is ReplyStepsRoute.StepEditor -> {
                 val index = currentRoute.index
                 val step = steps[index]
-                RedPacketReplyStepEditorPage(
+                ReplyStepEditorPage(
                     context = context,
                     title = "第 ${index + 1} 条回复",
                     step = step,
@@ -6049,16 +4480,16 @@ internal fun RedPacketReplyStepsPage(
                     }
                 )
             }
-            RedPacketReplyStepsRoute.Main -> RedPacketReplyStepsListPage(
+            ReplyStepsRoute.Main -> ReplyStepsListPage(
                 title = title,
                 steps = steps,
                 listState = listState,
                 onBack = onBack,
-                onSave = { onSave(cleanRedPacketReplySteps(steps)) },
+                onSave = { onSave(cleanReplySteps(steps)) },
                 onOpenStep = { editingIndex = it },
                 onAddStep = {
                     val index = steps.size
-                    steps = steps + newRedPacketReplyStep(index + 1)
+                    steps = steps + newReplyStep(index + 1)
                     editingIndex = index
                 },
                 onMoveUp = { index ->
@@ -6086,9 +4517,9 @@ internal fun RedPacketReplyStepsPage(
 }
 
 @Composable
-internal fun RedPacketReplyStepsListPage(
+internal fun ReplyStepsListPage(
     title: String,
-    steps: List<RedPacketReplyStep>,
+    steps: List<ReplyStep>,
     listState: LazyListState,
     onBack: () -> Unit,
     onSave: () -> Unit,
@@ -6133,12 +4564,12 @@ internal fun RedPacketReplyStepsListPage(
                     item {
                         SettingsCard {
                             SelectRow(
-                                title = redPacketReplyModeLabel(step.mode),
-                                summary = redPacketReplyStepSummary(step),
+                                title = replyModeLabel(step.mode),
+                                summary = replyStepSummary(step),
                                 onClick = { onOpenStep(index) }
                             )
                             InsetDivider()
-                            RedPacketReplyStepActions(
+                            ReplyStepActions(
                                 canMoveUp = index > 0,
                                 canMoveDown = index < steps.lastIndex,
                                 onMoveUp = { onMoveUp(index) },
@@ -6160,14 +4591,14 @@ internal fun RedPacketReplyStepsListPage(
 }
 
 @Composable
-internal fun RedPacketReplyStepEditorPage(
+internal fun ReplyStepEditorPage(
     context: Context,
     title: String,
-    step: RedPacketReplyStep,
+    step: ReplyStep,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onBack: () -> Unit,
-    onStepChange: (RedPacketReplyStep) -> Unit,
+    onStepChange: (ReplyStep) -> Unit,
     templateVariables: List<TemplateVariable>,
     onFavoritePicker: (FavoritePickerRequest) -> Unit,
     onMoveUp: () -> Unit,
@@ -6200,8 +4631,8 @@ internal fun RedPacketReplyStepEditorPage(
                 SettingsCard {
                     PopupOptionRow(
                         title = "回复类型",
-                        summary = redPacketReplyModeLabel(step.mode),
-                        options = redPacketReplyStepModeOptions(),
+                        summary = replyModeLabel(step.mode),
+                        options = replyStepModeOptions(),
                         currentValue = step.mode,
                         onValueChanged = { mode ->
                             onStepChange(
@@ -6210,14 +4641,14 @@ internal fun RedPacketReplyStepEditorPage(
                                     content = if (mode == step.mode) {
                                         step.content
                                     } else {
-                                        defaultRedPacketReplyContent(mode)
+                                        defaultReplyContent(mode)
                                     }
                                 )
                             )
                         }
                     )
                     InsetDivider()
-                    RedPacketReplyContentEditor(
+                    ReplyContentEditor(
                         context = context,
                         replyMode = step.mode,
                         value = step.content,
@@ -6246,7 +4677,7 @@ internal fun RedPacketReplyStepEditorPage(
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
             item {
                 SettingsCard {
-                    RedPacketReplyStepActions(
+                    ReplyStepActions(
                         canMoveUp = canMoveUp,
                         canMoveDown = canMoveDown,
                         onMoveUp = onMoveUp,
@@ -6260,7 +4691,7 @@ internal fun RedPacketReplyStepEditorPage(
 }
 
 @Composable
-internal fun RedPacketReplyStepActions(
+internal fun ReplyStepActions(
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onMoveUp: () -> Unit,
@@ -7326,7 +5757,6 @@ internal fun ContactRow(
 
 @Composable
 internal fun ContactAvatar(option: ContactOption) {
-    val context = LocalContext.current
     var bitmap by remember(option.id, option.avatarUrl, option.avatarBackupUrl) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(option.id, option.avatarUrl, option.avatarBackupUrl) {
         bitmap = loadAvatarBitmap(option.id, option.avatarUrl, option.avatarBackupUrl)
@@ -7334,14 +5764,9 @@ internal fun ContactAvatar(option: ContactOption) {
     val image = bitmap
     val avatarBg = if (image == null && option.group) Color(0xFF2E7DFF) else MiuixTheme.colorScheme.secondaryVariant
     val avatarTextColor = if (image == null && option.group) Color.White else MiuixTheme.colorScheme.onSecondaryVariant
-    val avatarShape = if (RoundAvatarSettings.enabled(context)) {
-        RoundedCornerShape((42f * RoundAvatarSettings.radiusFactor(context)).dp)
-    } else {
-        RoundedCornerShape(12.dp)
-    }
     Box(
         modifier = Modifier.size(42.dp)
-            .clip(avatarShape)
+            .clip(RoundedCornerShape(12.dp))
             .background(avatarBg),
         contentAlignment = Alignment.Center
     ) {
@@ -7512,19 +5937,6 @@ internal fun BottomBarButton(text: String, modifier: Modifier, filled: Boolean, 
     )
 }
 
-@Composable
-internal fun StatsCard(sp: SharedPreferences) {
-    SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "红包记录")
-    SettingsCard {
-        InfoRow("已抢红包", "${sp.getInt(RedPacketSettings.KEY_STATS_COUNT, 0)} 个")
-        InsetDivider()
-        InfoRow("累计金额", String.format("%.2f 元", sp.getInt(RedPacketSettings.KEY_STATS_AMOUNT, 0) / 100.0))
-        InsetDivider()
-        InfoRow("今日抢到", "${sp.getInt(RedPacketSettings.KEY_STATS_TODAY, 0)} 个")
-        InsetDivider()
-        InfoRow("失败次数", "${sp.getInt(RedPacketSettings.KEY_STATS_FAILED, 0)} 次")
-    }
-}
 
 internal const val MODULE_UPDATE_PREFS = "hchat_module_updates"
 internal const val MODULE_UPDATE_IGNORED_CODE = "ignored_version_code"
@@ -7548,8 +5960,8 @@ internal fun AboutCard(context: Context) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     ModuleUpdateInfo.fromJson(
-                        PluginMarketClient.moduleUpdate(context).getOrThrow(),
-                        PluginMarketSettings.serviceUrl(context)
+                        ModuleUpdateClient.moduleUpdate(context),
+                        ModuleUpdateSettings.serviceUrl(context)
                     )
                 }
             }
@@ -7572,8 +5984,8 @@ internal fun AboutCard(context: Context) {
         historyError = "正在加载历史版本…"
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                PluginMarketClient.moduleVersionHistory(context).map { values ->
-                    values.map { ModuleVersionHistory.fromJson(it, PluginMarketSettings.serviceUrl(context)) }
+                ModuleUpdateClient.moduleVersionHistory(context).map { values ->
+                    values.map { ModuleVersionHistory.fromJson(it, ModuleUpdateSettings.serviceUrl(context)) }
                 }
             }
             result.onSuccess {
@@ -7795,10 +6207,6 @@ internal fun ThanksCard(context: Context) {
         InsetDivider()
         InfoRow(label = "Miuix", value = "YuKongA", onClick = {
             openExternalLink(context, "https://github.com/compose-miuix-ui/miuix")
-        })
-        InsetDivider()
-        InfoRow(label = "BeanShell-Android", value = "CopyLibs", onClick = {
-            openExternalLink(context, "https://github.com/CopyLibs/BeanShell-Android")
         })
         InsetDivider()
         InfoRow(label = "Silk Codec", value = "YunJavaPro", onClick = {
@@ -8124,17 +6532,6 @@ internal data class GroupMemberPickerRequest(
     val allowedGroupIds: Set<String>? = null
 )
 
-internal data class RedPacketTemplateEditorRequest(
-    val index: Int,
-    val template: RedPacketRuleTemplate,
-    val canDelete: Boolean
-)
-
-internal data class RedPacketBindingEditorRequest(
-    val index: Int,
-    val binding: RedPacketRuleBinding,
-    val canDelete: Boolean
-)
 
 internal data class TransferTemplateEditorRequest(
     val index: Int,
@@ -8212,7 +6609,7 @@ internal fun ringtoneDisplayName(context: Context, uri: String, mode: Int): Stri
     } catch (_: Throwable) {
         null
     }
-    if (mode == RedPacketSettings.NOTIFY_SOUND_MODE_CUSTOM) {
+    if (mode == AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM) {
         queryDisplayName(context, parsed)?.let { return it }
     }
     return try {
@@ -8293,104 +6690,26 @@ internal data class MessageBlockInitialState(
     val shouldPersist: Boolean
 )
 
-internal fun newRedPacketTemplate(index: Int, sp: SharedPreferences): RedPacketRuleTemplate {
-    val replyEnabled = sp.getBoolean(RedPacketSettings.KEY_REPLY_ENABLE, false)
-    val storedReplyMode = if (replyEnabled) {
-        sp.getInt(RedPacketSettings.KEY_REPLY_TYPE, RedPacketRuleConfig.REPLY_TEXT)
-    } else {
-        RedPacketRuleConfig.REPLY_OFF
-    }
-    val replySteps = loadGlobalRedPacketReplySteps(sp)
-    val firstReply = replySteps.firstOrNull()
-    val legacyReplyText = if (redPacketReplyUsesText(storedReplyMode)) {
-        sp.getString(
-            RedPacketSettings.KEY_REPLY_TEMPLATES,
-            sp.getString(RedPacketSettings.KEY_REPLY_TEXT, "谢谢老板") ?: "谢谢老板"
-        ) ?: "谢谢老板"
-    } else {
-        sp.getString(RedPacketSettings.KEY_REPLY_MEDIA_PATHS, "") ?: ""
-    }
-    return RedPacketRuleTemplate(
-        id = System.currentTimeMillis().toString() + "_" + index,
-        name = "模板 $index",
-        enabled = false,
-        grabMode = sp.getInt(RedPacketSettings.KEY_GRAB_MODE, RedPacketSettings.DEFAULT_GRAB_MODE),
-        delayMode = redPacketDelayModeFromPrefs(sp),
-        delayMs = redPacketDelayMillisFromPrefs(sp),
-        randomMinMs = sp.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MIN, 500).coerceAtLeast(0).toLong(),
-        randomMaxMs = sp.getInt(RedPacketSettings.KEY_DELAY_RANDOM_MAX, 3000).coerceAtLeast(0).toLong(),
-        skipSelf = sp.getBoolean(RedPacketSettings.KEY_SKIP_SELF, false),
-        listMode = 0,
-        whitelist = "",
-        blacklist = "",
-        keywordMode = sp.getInt(RedPacketSettings.KEY_KW_MODE, 0),
-        keywords = sp.getString(RedPacketSettings.KEY_KEYWORDS, "") ?: "",
-        quietEnabled = false,
-        quietStartSecond = 0,
-        quietEndSecond = 0,
-        replyMode = firstReply?.mode ?: normalizeRedPacketReplyModeForUi(storedReplyMode),
-        replyText = firstReply?.content ?: normalizeRedPacketReplyTextForUi(storedReplyMode, legacyReplyText),
-        replyDelayMs = firstReply?.delayMs ?: redPacketReplyDelayMillisFromPrefs(sp),
-        replyRandom = firstReply?.random ?: sp.getBoolean(RedPacketSettings.KEY_REPLY_RANDOM, false),
-        replySteps = replySteps,
-        groupReplySteps = loadGlobalGroupRedPacketReplySteps(sp),
-        notificationConfigured = true,
-        notifySystemEnabled = sp.getBoolean(RedPacketSettings.KEY_NOTIFY_SYSTEM_ENABLE, false),
-        notifyToastEnabled = sp.getBoolean(RedPacketSettings.KEY_NOTIFY_TOAST_ENABLE, false),
-        notifySoundEnabled = sp.getBoolean(RedPacketSettings.KEY_NOTIFY_SOUND_ENABLE, false),
-        notifySoundMode = sp.getInt(RedPacketSettings.KEY_NOTIFY_SOUND_MODE, RedPacketSettings.NOTIFY_SOUND_MODE_SYSTEM),
-        notifyVibrateEnabled = sp.getBoolean(RedPacketSettings.KEY_NOTIFY_VIBRATE_ENABLE, false),
-        notifySoundUri = sp.getString(RedPacketSettings.KEY_NOTIFY_SOUND_URI, "") ?: "",
-        notifyText = sp.getString(RedPacketSettings.KEY_NOTIFY_TEXT, "抢到红包 {amount} 元") ?: "抢到红包 {amount} 元",
-        notifyToastText = sp.getString(
-            RedPacketSettings.KEY_NOTIFY_TOAST_TEXT,
-            sp.getString(RedPacketSettings.KEY_NOTIFY_TEXT, "抢到红包 {amount} 元") ?: "抢到红包 {amount} 元"
-        ) ?: "抢到红包 {amount} 元",
-        notifyFailedSystemEnabled = sp.getBoolean(RedPacketSettings.KEY_NOTIFY_FAILED_SYSTEM_ENABLE, false),
-        notifyFailedToastEnabled = sp.getBoolean(RedPacketSettings.KEY_NOTIFY_FAILED_TOAST_ENABLE, false),
-        notifyFailedText = sp.getString(RedPacketSettings.KEY_NOTIFY_FAILED_TEXT, "未抢到红包") ?: "未抢到红包",
-        notifyFailedToastText = sp.getString(
-            RedPacketSettings.KEY_NOTIFY_FAILED_TOAST_TEXT,
-            sp.getString(RedPacketSettings.KEY_NOTIFY_FAILED_TEXT, "未抢到红包") ?: "未抢到红包"
-        ) ?: "未抢到红包",
-        announceEnabled = sp.getBoolean(RedPacketSettings.KEY_ANNOUNCE_ENABLE, false),
-        announceText = sp.getString(RedPacketSettings.KEY_ANNOUNCE_TEXT, "抢到红包 {amount} 元") ?: "抢到红包 {amount} 元"
-    )
-}
 
-internal fun transferReceiveAccountOptions(context: Context): List<PopupChoice<String>> {
-    return listOf(
-        PopupChoice("零钱", TransferReceiveAccountStore.DEFAULT_KEY),
-        PopupChoice("零钱通", TransferReceiveAccountStore.LQT_KEY),
-        PopupChoice("经营账户", TransferReceiveAccountStore.BUSINESS_KEY)
-    ) + TransferReceiveAccountStore.list(context)
-        .filter { it.available }
-        .filterNot {
-            val name = it.name.replace(" ", "")
-            name == "零钱" || name.contains("零钱通") || name.contains("经营") || name.contains("商户")
-        }
-        .map { PopupChoice(it.name, it.key) }
-}
-
-internal fun loadGlobalTransferReplySteps(sp: SharedPreferences): List<RedPacketReplyStep> {
+internal fun loadGlobalTransferReplySteps(sp: SharedPreferences): List<ReplyStep> {
     val stored = sp.getString(AutoTransferSettings.KEY_REPLY_ITEMS, "").orEmpty()
-    if (stored.isNotBlank()) return RedPacketRuleConfig.parseReplySteps(stored).map(::normalizeRedPacketReplyStepForUi)
+    if (stored.isNotBlank()) return ReplyStepConfig.parseReplySteps(stored).map(::normalizeReplyStepForUi)
     if (!sp.getBoolean(AutoTransferSettings.KEY_REPLY_ENABLE, false)) return emptyList()
-    return RedPacketRuleConfig.legacyReplySteps(
-        RedPacketRuleConfig.REPLY_TEXT,
+    return ReplyStepConfig.legacyReplySteps(
+        ReplyStepConfig.REPLY_TEXT,
         sp.getString(AutoTransferSettings.KEY_REPLY_TEXT, "谢谢老板") ?: "谢谢老板",
         1000L,
         false
     )
 }
 
-internal fun loadGlobalGroupTransferReplySteps(sp: SharedPreferences): List<RedPacketReplyStep> {
+internal fun loadGlobalGroupTransferReplySteps(sp: SharedPreferences): List<ReplyStep> {
     if (!sp.contains(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS)) {
         return loadGlobalTransferReplySteps(sp)
     }
-    return RedPacketRuleConfig.parseReplySteps(
+    return ReplyStepConfig.parseReplySteps(
         sp.getString(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS, "") ?: ""
-    ).map(::normalizeRedPacketReplyStepForUi)
+    ).map(::normalizeReplyStepForUi)
 }
 
 internal fun newTransferTemplate(index: Int, sp: SharedPreferences): TransferRuleTemplate {
@@ -8451,7 +6770,7 @@ internal fun describeTransferTemplate(value: TransferRuleTemplate): String {
         "金额${transferAmountConditionLabel(value.amountCondition)}${value.amountValue}"
     } else null
     val quiet = if (value.quietEnabled) {
-        "禁收 ${formatRedPacketSecond(value.quietStartSecond)}-${formatRedPacketSecond(value.quietEndSecond)}"
+        "禁收 ${formatTimeOfDaySecond(value.quietStartSecond)}-${formatTimeOfDaySecond(value.quietEndSecond)}"
     } else null
     return listOfNotNull(
         state,
@@ -8459,8 +6778,8 @@ internal fun describeTransferTemplate(value: TransferRuleTemplate): String {
         transferKeywordModeLabel(value.keywordMode),
         amount,
         quiet,
-        "私聊 ${describeRedPacketReplySteps(value.replySteps)}",
-        "群聊 ${describeRedPacketReplySteps(value.groupReplySteps ?: value.replySteps)}"
+        "私聊 ${describeReplySteps(value.replySteps)}",
+        "群聊 ${describeReplySteps(value.groupReplySteps ?: value.replySteps)}"
     ).joinToString(" · ")
 }
 
@@ -8513,230 +6832,66 @@ internal fun transferKeywordModeLabel(value: Int): String = when (value) {
     else -> "不启用"
 }
 
-internal fun loadGlobalRedPacketReplySteps(sp: SharedPreferences): List<RedPacketReplyStep> {
-    val stored = sp.getString(RedPacketSettings.KEY_REPLY_ITEMS, "") ?: ""
-    if (stored.isNotBlank()) {
-        return RedPacketRuleConfig.parseReplySteps(stored).map { normalizeRedPacketReplyStepForUi(it) }
-    }
-    val replyEnabled = sp.getBoolean(RedPacketSettings.KEY_REPLY_ENABLE, false)
-    if (!replyEnabled) return emptyList()
-    val replyMode = sp.getInt(RedPacketSettings.KEY_REPLY_TYPE, RedPacketRuleConfig.REPLY_TEXT)
-    val content = if (redPacketReplyUsesText(replyMode)) {
-        sp.getString(
-            RedPacketSettings.KEY_REPLY_TEMPLATES,
-            sp.getString(RedPacketSettings.KEY_REPLY_TEXT, "谢谢老板") ?: "谢谢老板"
-        ) ?: "谢谢老板"
-    } else {
-        sp.getString(RedPacketSettings.KEY_REPLY_MEDIA_PATHS, "") ?: ""
-    }
-    return normalizeRedPacketReplyStepsForUi(
-        RedPacketRuleConfig.legacyReplySteps(
-            replyMode,
-            content,
-            redPacketReplyDelayMillisFromPrefs(sp),
-            sp.getBoolean(RedPacketSettings.KEY_REPLY_RANDOM, false)
-        ),
-        RedPacketRuleConfig.REPLY_OFF,
-        "",
-        0L,
-        false
-    )
-}
 
-internal fun loadGlobalGroupRedPacketReplySteps(sp: SharedPreferences): List<RedPacketReplyStep> {
-    if (!sp.contains(RedPacketSettings.KEY_REPLY_GROUP_ITEMS)) {
-        return loadGlobalRedPacketReplySteps(sp)
-    }
-    return RedPacketRuleConfig.parseReplySteps(
-        sp.getString(RedPacketSettings.KEY_REPLY_GROUP_ITEMS, "") ?: ""
-    ).map(::normalizeRedPacketReplyStepForUi)
-}
-
-internal fun redPacketDelayMillisFromPrefs(sp: SharedPreferences): Long {
-    val value = sp.getInt(RedPacketSettings.KEY_DELAY_VALUE, 0).coerceAtLeast(0)
-    return if (sp.getInt(RedPacketSettings.KEY_DELAY_UNIT, 0) == 1) value * 1000L else value.toLong()
-}
-
-internal fun redPacketDelayModeFromPrefs(sp: SharedPreferences): Int {
-    return when (val storedMode = sp.getInt(RedPacketSettings.KEY_DELAY_MODE, Int.MIN_VALUE)) {
-        RedPacketRuleConfig.DELAY_FIXED,
-        RedPacketRuleConfig.DELAY_CUSTOM,
-        RedPacketRuleConfig.DELAY_RANDOM -> storedMode
-        else -> if (redPacketDelayMillisFromPrefs(sp) > 0L) {
-            RedPacketRuleConfig.DELAY_CUSTOM
-        } else {
-            RedPacketRuleConfig.DELAY_FIXED
-        }
-    }
-}
-
-internal fun redPacketReplyDelayMillisFromPrefs(sp: SharedPreferences): Long {
-    if (!sp.getBoolean(RedPacketSettings.KEY_REPLY_CUSTOM_ENABLE, false)) return 0L
-    val value = sp.getInt(RedPacketSettings.KEY_REPLY_DELAY_VALUE, 1).coerceAtLeast(0)
-    return if (sp.getInt(RedPacketSettings.KEY_REPLY_DELAY_UNIT, 1) == 1) value * 1000L else value.toLong()
-}
-
-internal fun normalizeRedPacketDelayModeForUi(template: RedPacketRuleTemplate): Int {
-    return when (template.delayMode) {
-        RedPacketRuleConfig.DELAY_RANDOM -> RedPacketRuleConfig.DELAY_RANDOM
-        RedPacketRuleConfig.DELAY_CUSTOM -> RedPacketRuleConfig.DELAY_CUSTOM
-        else -> if (template.delayMs > 0L) RedPacketRuleConfig.DELAY_CUSTOM else RedPacketRuleConfig.DELAY_FIXED
-    }
-}
-
-internal fun redPacketDelayModeLabel(mode: Int): String {
-    return when (mode) {
-        RedPacketRuleConfig.DELAY_CUSTOM -> "自定义延迟"
-        RedPacketRuleConfig.DELAY_RANDOM -> "随机延迟"
-        else -> "无延迟"
-    }
-}
-
-internal fun redPacketDelayModeOptions(includeRandom: Boolean): List<OptionItem> {
-    val options = mutableListOf(
-        OptionItem("无延迟", RedPacketRuleConfig.DELAY_FIXED),
-        OptionItem("自定义延迟", RedPacketRuleConfig.DELAY_CUSTOM)
-    )
-    if (includeRandom) options += OptionItem("随机延迟", RedPacketRuleConfig.DELAY_RANDOM)
-    return options
-}
-
-internal fun describeRedPacketDefaultTemplate(
-    defaultTemplateId: String,
-    templates: List<RedPacketRuleTemplate>
-): String {
-    if (defaultTemplateId.isBlank()) return "旧版全局设置"
-    val template = templates.firstOrNull { it.id == defaultTemplateId } ?: return "模板不存在，当前会回到旧版全局设置"
-    return template.name.ifBlank { defaultTemplateId }
-}
-
-internal fun describeRedPacketTemplate(template: RedPacketRuleTemplate): String {
-    val state = if (template.enabled) "启用" else "关闭"
-    val mode = if (template.grabMode == 1) "静默" else "打开页面"
-    val delay = when (normalizeRedPacketDelayModeForUi(template)) {
-        RedPacketRuleConfig.DELAY_RANDOM -> {
-            val minDelay = template.randomMinMs.coerceAtLeast(0L)
-            val maxDelay = template.randomMaxMs.coerceAtLeast(minDelay)
-            "随机 $minDelay-${maxDelay}ms"
-        }
-        RedPacketRuleConfig.DELAY_CUSTOM -> "延迟 ${template.delayMs.coerceAtLeast(0L)}ms"
-        else -> "无延迟"
-    }
-    val keyword = when (template.keywordMode) {
-        1 -> "只抢关键词"
-        2 -> "屏蔽关键词"
-        else -> "不限关键词"
-    }
-    val quiet = if (template.quietEnabled) {
-        "禁抢 ${formatRedPacketSecond(template.quietStartSecond)}-${formatRedPacketSecond(template.quietEndSecond)}"
-    } else {
-        null
-    }
-    val privateReply = describeRedPacketReplySteps(
-        normalizeRedPacketReplyStepsForUi(
-            template.replySteps,
-            template.replyMode,
-            template.replyText,
-            template.replyDelayMs,
-            template.replyRandom
-        )
-    )
-    val groupReply = describeRedPacketReplySteps(
-        template.groupReplySteps
-            ?.map(::normalizeRedPacketReplyStepForUi)
-            ?: normalizeRedPacketReplyStepsForUi(
-                template.replySteps,
-                template.replyMode,
-                template.replyText,
-                template.replyDelayMs,
-                template.replyRandom
-            )
-    )
-    val notify = describeRedPacketTemplateNotify(template)
-    return listOfNotNull(
-        state,
-        mode,
-        delay,
-        keyword,
-        quiet,
-        "私聊 $privateReply",
-        "群聊 $groupReply",
-        notify
-    ).joinToString(" · ")
-}
-
-internal fun describeRedPacketTemplateNotify(template: RedPacketRuleTemplate): String? {
-    if (!template.notificationConfigured) return "通知沿用全局"
-    val items = buildList {
-        if (template.notifySystemEnabled) add("通知栏")
-        if (template.notifyToastEnabled) add("浮窗")
-        if (template.notifySoundEnabled) add("铃声")
-        if (template.notifyVibrateEnabled) add("震动")
-        if (template.announceEnabled) add("播报")
-        if (template.notifyFailedSystemEnabled || template.notifyFailedToastEnabled) add("未抢到提醒")
-    }
-    return if (items.isEmpty()) "通知关闭" else items.joinToString("/")
-}
-
-internal fun redPacketReplyModeOptions(): List<OptionItem> {
+internal fun replyModeOptions(): List<OptionItem> {
     return listOf(
-        OptionItem("不回复", RedPacketRuleConfig.REPLY_OFF, "只抢红包，不发送回复"),
-        OptionItem("发送文字", RedPacketRuleConfig.REPLY_TEXT, "抢到后发送文字"),
-        OptionItem("发送图片", RedPacketRuleConfig.REPLY_IMAGE, "从系统文件管理器选择图片"),
-        OptionItem("发送语音", RedPacketRuleConfig.REPLY_VOICE, "从系统文件管理器选择语音文件"),
-        OptionItem("发送视频", RedPacketRuleConfig.REPLY_VIDEO, "从系统文件管理器选择视频"),
-        OptionItem("发送表情", RedPacketRuleConfig.REPLY_EMOJI, "从系统文件管理器选择表情文件"),
-        OptionItem("发送文件", RedPacketRuleConfig.REPLY_FILE, "从系统文件管理器选择任意文件"),
-        OptionItem("发送收藏", RedPacketRuleConfig.REPLY_FAVORITE, "从最近收藏选择"),
-        OptionItem("发送 XML", RedPacketRuleConfig.REPLY_XML, "发送 AppMsg/XML 内容")
+        OptionItem("不回复", ReplyStepConfig.REPLY_OFF, "不发送回复"),
+        OptionItem("发送文字", ReplyStepConfig.REPLY_TEXT, "发送文字内容"),
+        OptionItem("发送图片", ReplyStepConfig.REPLY_IMAGE, "从系统文件管理器选择图片"),
+        OptionItem("发送语音", ReplyStepConfig.REPLY_VOICE, "从系统文件管理器选择语音文件"),
+        OptionItem("发送视频", ReplyStepConfig.REPLY_VIDEO, "从系统文件管理器选择视频"),
+        OptionItem("发送表情", ReplyStepConfig.REPLY_EMOJI, "从系统文件管理器选择表情文件"),
+        OptionItem("发送文件", ReplyStepConfig.REPLY_FILE, "从系统文件管理器选择任意文件"),
+        OptionItem("发送收藏", ReplyStepConfig.REPLY_FAVORITE, "从最近收藏选择"),
+        OptionItem("发送 XML", ReplyStepConfig.REPLY_XML, "发送 AppMsg/XML 内容")
     )
 }
 
-internal fun redPacketReplyStepModeOptions(): List<OptionItem> {
-    return redPacketReplyModeOptions().filter { it.value != RedPacketRuleConfig.REPLY_OFF }
+internal fun replyStepModeOptions(): List<OptionItem> {
+    return replyModeOptions().filter { it.value != ReplyStepConfig.REPLY_OFF }
 }
 
-internal fun redPacketReplyUsesText(replyMode: Int): Boolean {
-    return replyMode == RedPacketRuleConfig.REPLY_TEXT ||
-        replyMode == RedPacketRuleConfig.REPLY_AT_SENDER
+internal fun replyUsesText(replyMode: Int): Boolean {
+    return replyMode == ReplyStepConfig.REPLY_TEXT ||
+        replyMode == ReplyStepConfig.REPLY_AT_SENDER
 }
 
-internal fun normalizeRedPacketReplyModeForUi(replyMode: Int): Int {
-    return if (replyMode == RedPacketRuleConfig.REPLY_AT_SENDER) {
-        RedPacketRuleConfig.REPLY_TEXT
+internal fun normalizeReplyModeForUi(replyMode: Int): Int {
+    return if (replyMode == ReplyStepConfig.REPLY_AT_SENDER) {
+        ReplyStepConfig.REPLY_TEXT
     } else {
         replyMode
     }
 }
 
-internal fun normalizeRedPacketReplyTextForUi(replyMode: Int, text: String): String {
-    if (replyMode != RedPacketRuleConfig.REPLY_AT_SENDER) return text
-    if (redPacketReplyContainsAtSenderVariable(text)) return text
-    return REDPACKET_AT_SENDER_VARIABLE + text
+internal fun normalizeReplyTextForUi(replyMode: Int, text: String): String {
+    if (replyMode != ReplyStepConfig.REPLY_AT_SENDER) return text
+    if (replyContainsAtSenderVariable(text)) return text
+    return REPLY_AT_SENDER_VARIABLE + text
 }
 
-internal fun redPacketReplyContainsAtSenderVariable(text: String): Boolean {
-    return REDPACKET_AT_SENDER_VARIABLES.any { text.contains(it) }
+internal fun replyContainsAtSenderVariable(text: String): Boolean {
+    return REPLY_AT_SENDER_VARIABLES.any { text.contains(it) }
 }
 
-internal fun normalizeRedPacketReplyStepsForUi(
-    steps: List<RedPacketReplyStep>,
+internal fun normalizeReplyStepsForUi(
+    steps: List<ReplyStep>,
     legacyMode: Int,
     legacyText: String,
     legacyDelayMs: Long,
     legacyRandom: Boolean
-): List<RedPacketReplyStep> {
+): List<ReplyStep> {
     val source = if (steps.isNotEmpty()) {
         steps
     } else {
-        RedPacketRuleConfig.legacyReplySteps(legacyMode, legacyText, legacyDelayMs, legacyRandom)
+        ReplyStepConfig.legacyReplySteps(legacyMode, legacyText, legacyDelayMs, legacyRandom)
     }
-    return source.map { normalizeRedPacketReplyStepForUi(it) }
+    return source.map { normalizeReplyStepForUi(it) }
 }
 
-internal fun normalizeRedPacketReplyStepForUi(step: RedPacketReplyStep): RedPacketReplyStep {
-    val mode = normalizeRedPacketReplyModeForUi(step.mode)
-    val content = normalizeRedPacketReplyTextForUi(step.mode, step.content)
+internal fun normalizeReplyStepForUi(step: ReplyStep): ReplyStep {
+    val mode = normalizeReplyModeForUi(step.mode)
+    val content = normalizeReplyTextForUi(step.mode, step.content)
     return step.copy(
         id = step.id.ifBlank { System.currentTimeMillis().toString() },
         mode = mode,
@@ -8745,55 +6900,55 @@ internal fun normalizeRedPacketReplyStepForUi(step: RedPacketReplyStep): RedPack
     )
 }
 
-internal fun cleanRedPacketReplySteps(steps: List<RedPacketReplyStep>): List<RedPacketReplyStep> {
-    return steps.map { normalizeRedPacketReplyStepForUi(it) }
-        .filter { it.mode != RedPacketRuleConfig.REPLY_OFF && it.content.isNotBlank() }
+internal fun cleanReplySteps(steps: List<ReplyStep>): List<ReplyStep> {
+    return steps.map { normalizeReplyStepForUi(it) }
+        .filter { it.mode != ReplyStepConfig.REPLY_OFF && it.content.isNotBlank() }
 }
 
-internal fun newRedPacketReplyStep(index: Int): RedPacketReplyStep {
-    return RedPacketReplyStep(
+internal fun newReplyStep(index: Int): ReplyStep {
+    return ReplyStep(
         id = System.currentTimeMillis().toString() + "_$index",
-        mode = RedPacketRuleConfig.REPLY_TEXT,
+        mode = ReplyStepConfig.REPLY_TEXT,
         content = "谢谢老板",
         delayMs = 0L,
         random = false
     )
 }
 
-internal fun defaultRedPacketReplyContent(replyMode: Int): String {
+internal fun defaultReplyContent(replyMode: Int): String {
     return when {
-        redPacketReplyUsesText(replyMode) -> "谢谢老板"
-        replyMode == RedPacketRuleConfig.REPLY_XML -> "<msg><appmsg appid=\"\" sdkver=\"0\"><title>谢谢老板</title></appmsg></msg>"
+        replyUsesText(replyMode) -> "谢谢老板"
+        replyMode == ReplyStepConfig.REPLY_XML -> "<msg><appmsg appid=\"\" sdkver=\"0\"><title>谢谢老板</title></appmsg></msg>"
         else -> ""
     }
 }
 
-internal fun redPacketReplyModeLabel(replyMode: Int): String {
-    return when (normalizeRedPacketReplyModeForUi(replyMode)) {
-        RedPacketRuleConfig.REPLY_TEXT -> "发送文字"
-        RedPacketRuleConfig.REPLY_IMAGE -> "发送图片"
-        RedPacketRuleConfig.REPLY_VOICE -> "发送语音"
-        RedPacketRuleConfig.REPLY_VIDEO -> "发送视频"
-        RedPacketRuleConfig.REPLY_EMOJI -> "发送表情"
-        RedPacketRuleConfig.REPLY_FILE -> "发送文件"
-        RedPacketRuleConfig.REPLY_FAVORITE -> "发送收藏"
-        RedPacketRuleConfig.REPLY_XML -> "发送 XML"
+internal fun replyModeLabel(replyMode: Int): String {
+    return when (normalizeReplyModeForUi(replyMode)) {
+        ReplyStepConfig.REPLY_TEXT -> "发送文字"
+        ReplyStepConfig.REPLY_IMAGE -> "发送图片"
+        ReplyStepConfig.REPLY_VOICE -> "发送语音"
+        ReplyStepConfig.REPLY_VIDEO -> "发送视频"
+        ReplyStepConfig.REPLY_EMOJI -> "发送表情"
+        ReplyStepConfig.REPLY_FILE -> "发送文件"
+        ReplyStepConfig.REPLY_FAVORITE -> "发送收藏"
+        ReplyStepConfig.REPLY_XML -> "发送 XML"
         else -> "不回复"
     }
 }
 
-internal fun describeRedPacketReplySteps(steps: List<RedPacketReplyStep>): String {
+internal fun describeReplySteps(steps: List<ReplyStep>): String {
     if (steps.isEmpty()) return "不回复"
-    val types = steps.take(3).joinToString("/") { redPacketReplyModeShortLabel(it.mode) }
+    val types = steps.take(3).joinToString("/") { replyModeShortLabel(it.mode) }
     val suffix = if (steps.size > 3) "等" else ""
     return "${steps.size} 条回复 · $types$suffix · 顺序发送"
 }
 
-internal fun redPacketReplyStepSummary(step: RedPacketReplyStep): String {
-    val content = if (redPacketReplyUsesText(step.mode) || step.mode == RedPacketRuleConfig.REPLY_XML) {
+internal fun replyStepSummary(step: ReplyStep): String {
+    val content = if (replyUsesText(step.mode) || step.mode == ReplyStepConfig.REPLY_XML) {
         step.content.trim().replace('\n', ' ').ifBlank { "未填写内容" }.take(24)
     } else {
-        redPacketReplyContentSummary(step.mode, step.content, withHint = false).removePrefix("已选择：")
+        replyContentSummary(step.mode, step.content, withHint = false).removePrefix("已选择：")
     }
     val delay = step.delayMs.coerceAtLeast(0L)
     val delayText = if (delay > 0L) "延迟 ${delay}ms" else "无延迟"
@@ -8801,43 +6956,43 @@ internal fun redPacketReplyStepSummary(step: RedPacketReplyStep): String {
     return "$content · $delayText · $randomText"
 }
 
-internal fun redPacketReplyModeShortLabel(replyMode: Int): String {
-    return when (normalizeRedPacketReplyModeForUi(replyMode)) {
-        RedPacketRuleConfig.REPLY_TEXT -> "文字"
-        RedPacketRuleConfig.REPLY_IMAGE -> "图片"
-        RedPacketRuleConfig.REPLY_VOICE -> "语音"
-        RedPacketRuleConfig.REPLY_VIDEO -> "视频"
-        RedPacketRuleConfig.REPLY_EMOJI -> "表情"
-        RedPacketRuleConfig.REPLY_FILE -> "文件"
-        RedPacketRuleConfig.REPLY_FAVORITE -> "收藏"
-        RedPacketRuleConfig.REPLY_XML -> "XML"
+internal fun replyModeShortLabel(replyMode: Int): String {
+    return when (normalizeReplyModeForUi(replyMode)) {
+        ReplyStepConfig.REPLY_TEXT -> "文字"
+        ReplyStepConfig.REPLY_IMAGE -> "图片"
+        ReplyStepConfig.REPLY_VOICE -> "语音"
+        ReplyStepConfig.REPLY_VIDEO -> "视频"
+        ReplyStepConfig.REPLY_EMOJI -> "表情"
+        ReplyStepConfig.REPLY_FILE -> "文件"
+        ReplyStepConfig.REPLY_FAVORITE -> "收藏"
+        ReplyStepConfig.REPLY_XML -> "XML"
         else -> "关闭"
     }
 }
 
-internal fun redPacketReplyPickerTitle(replyMode: Int): String {
+internal fun replyPickerTitle(replyMode: Int): String {
     return when (replyMode) {
-        RedPacketRuleConfig.REPLY_IMAGE -> "选择图片"
-        RedPacketRuleConfig.REPLY_VOICE -> "选择语音文件"
-        RedPacketRuleConfig.REPLY_VIDEO -> "选择视频"
-        RedPacketRuleConfig.REPLY_EMOJI -> "选择表情文件"
-        RedPacketRuleConfig.REPLY_FILE -> "选择文件"
-        RedPacketRuleConfig.REPLY_FAVORITE -> "选择收藏"
+        ReplyStepConfig.REPLY_IMAGE -> "选择图片"
+        ReplyStepConfig.REPLY_VOICE -> "选择语音文件"
+        ReplyStepConfig.REPLY_VIDEO -> "选择视频"
+        ReplyStepConfig.REPLY_EMOJI -> "选择表情文件"
+        ReplyStepConfig.REPLY_FILE -> "选择文件"
+        ReplyStepConfig.REPLY_FAVORITE -> "选择收藏"
         else -> "选择文件"
     }
 }
 
-internal fun redPacketReplyContentSummary(replyMode: Int, value: String, withHint: Boolean = true): String {
-    return if (replyMode == RedPacketRuleConfig.REPLY_FAVORITE) {
+internal fun replyContentSummary(replyMode: Int, value: String, withHint: Boolean = true): String {
+    return if (replyMode == ReplyStepConfig.REPLY_FAVORITE) {
         favoriteSummary(value)
     } else {
-        redPacketReplyFileSummary(value, withHint)
+        replyFileSummary(value, withHint)
     }
 }
 
-internal fun redPacketReplyFileSummary(value: String, withHint: Boolean = true): String {
-    val names = RedPacketRuleConfig.splitTokens(value)
-        .map { redPacketReplyFileDisplayName(it) }
+internal fun replyFileSummary(value: String, withHint: Boolean = true): String {
+    val names = ReplyStepConfig.splitTokens(value)
+        .map { replyFileDisplayName(it) }
         .filter { it.isNotBlank() }
     if (names.isEmpty()) return "未选择文件"
     val preview = names.take(3).joinToString("、")
@@ -8850,7 +7005,7 @@ internal fun redPacketReplyFileSummary(value: String, withHint: Boolean = true):
     return if (withHint) "$summary，点击重新选择" else summary
 }
 
-internal fun redPacketReplyFileDisplayName(value: String): String {
+internal fun replyFileDisplayName(value: String): String {
     val raw = value.trim()
     if (raw.isBlank()) return ""
     val name = if (raw.startsWith("content://", ignoreCase = true) || raw.startsWith("file://", ignoreCase = true)) {
@@ -8868,101 +7023,8 @@ internal fun redPacketReplyFileDisplayName(value: String): String {
     return (cacheNameMatch?.groupValues?.getOrNull(1) ?: name).trim()
 }
 
-internal fun describeRedPacketBinding(
-    binding: RedPacketRuleBinding,
-    templates: List<RedPacketRuleTemplate>
-): String {
-    val state = if (binding.enabled) "启用" else "关闭"
-    val template = templates.firstOrNull { it.id == binding.templateId }
-        ?.name
-        ?.ifBlank { binding.templateId }
-        ?: "跟随默认规则"
-    return "$state · $template · ${binding.targetId}"
-}
 
-internal fun redPacketBindingMatchesQuery(
-    binding: RedPacketRuleBinding,
-    templates: List<RedPacketRuleTemplate>,
-    lowerQuery: String
-): Boolean {
-    if (binding.label.lowercase(Locale.US).contains(lowerQuery)) return true
-    if (binding.targetId.lowercase(Locale.US).contains(lowerQuery)) return true
-    val template = templates.firstOrNull { it.id == binding.templateId }
-    return template != null && (
-        template.name.lowercase(Locale.US).contains(lowerQuery) ||
-            describeRedPacketTemplate(template).lowercase(Locale.US).contains(lowerQuery)
-        )
-}
-
-internal fun redPacketBindingFromContact(
-    row: MessageBlockContactOption,
-    templates: List<RedPacketRuleTemplate>,
-    existing: RedPacketRuleBinding?
-): RedPacketRuleBinding {
-    val option = row.contact
-    val targetId = option.id.trim()
-    return RedPacketRuleBinding(
-        id = existing?.id ?: RedPacketRuleConfig.bindingKey(targetId),
-        targetId = targetId,
-        label = existing?.label?.takeIf { it.isNotBlank() } ?: option.label.ifBlank { targetId },
-        enabled = existing?.enabled ?: false,
-        templateId = existing?.templateId ?: if (templates.size == 1) templates.first().id else "",
-        customRules = false,
-        overrideRule = null
-    )
-}
-
-internal fun findRedPacketBinding(
-    bindings: List<RedPacketRuleBinding>,
-    targetId: String
-): RedPacketRuleBinding? {
-    val key = RedPacketRuleConfig.bindingKey(targetId)
-    return bindings.firstOrNull { RedPacketRuleConfig.bindingKey(it.targetId) == key }
-}
-
-internal fun normalizedRedPacketBinding(binding: RedPacketRuleBinding): RedPacketRuleBinding {
-    val targetId = binding.targetId.trim()
-    return binding.copy(
-        id = RedPacketRuleConfig.bindingKey(targetId),
-        targetId = targetId,
-        label = binding.label.ifBlank { targetId },
-        templateId = binding.templateId.trim(),
-        customRules = false,
-        overrideRule = null
-    )
-}
-
-internal fun upsertRedPacketBindings(
-    current: List<RedPacketRuleBinding>,
-    additions: List<RedPacketRuleBinding>
-): List<RedPacketRuleBinding> {
-    val result = linkedMapOf<String, RedPacketRuleBinding>()
-    current.forEach { binding ->
-        val normalized = normalizedRedPacketBinding(binding)
-        if (normalized.targetId.isNotBlank()) {
-            result[RedPacketRuleConfig.bindingKey(normalized.targetId)] = normalized
-        }
-    }
-    additions.forEach { binding ->
-        val normalized = normalizedRedPacketBinding(binding)
-        if (normalized.targetId.isBlank()) return@forEach
-        val key = RedPacketRuleConfig.bindingKey(normalized.targetId)
-        val old = result[key]
-        result[key] = if (old == null) {
-            normalized
-        } else {
-            normalized.copy(
-                id = old.id,
-                enabled = old.enabled,
-                label = old.label.ifBlank { normalized.label },
-                templateId = old.templateId.ifBlank { normalized.templateId }
-            )
-        }
-    }
-    return result.values.toList()
-}
-
-internal fun formatRedPacketSecond(value: Int): String {
+internal fun formatTimeOfDaySecond(value: Int): String {
     val second = value.coerceIn(0, 86399)
     return String.format(
         Locale.US,
@@ -8973,7 +7035,7 @@ internal fun formatRedPacketSecond(value: Int): String {
     )
 }
 
-internal fun parseRedPacketSecond(value: String, fallback: Int): Int {
+internal fun parseTimeOfDaySecond(value: String, fallback: Int): Int {
     return parseTimeOfDaySeconds(value).takeIf { it >= 0 } ?: fallback.coerceIn(0, 86399)
 }
 

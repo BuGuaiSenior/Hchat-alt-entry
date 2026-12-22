@@ -157,7 +157,6 @@ object ConversationGroupStore {
                     conversationOrderIds = conversationOrder,
                     pinnedConversationIds = pinnedConversations,
                     bottomConversationIds = bottomConversations,
-                    avatarPath = source.avatarPath.trim(),
                     automaticGroupIds = automaticGroups,
                     automaticGroupLabelIds = automaticLabels,
                     automaticOfficialIncludeIds = automaticOfficialIncludes
@@ -938,13 +937,11 @@ object ConversationGroupStore {
                         pinnedConversationIds = pinnedConversations,
                         bottomConversationIds = bottomConversations,
                         pinned = item.booleanOrDefault("pinned", false),
-                        avatarPath = item.stringOrDefault("avatarPath", ""),
                         unreadCountMode = unreadCountMode(item),
                         previewLatestMessage = item.booleanOrDefault(
                             "previewLatestMessage",
                             true
                         ),
-                        roundAvatar = item.booleanOrDefault("roundAvatar", true),
                         showEmpty = item.booleanOrDefault("showEmpty", false),
                         automaticGroupingEnabled = item.booleanOrDefault(
                             "automaticGroupingEnabled",
@@ -1009,14 +1006,12 @@ object ConversationGroupStore {
                     group.bottomConversationIds.forEach { put(it) }
                 })
                 put("pinned", group.pinned)
-                put("avatarPath", group.avatarPath)
                 put("unreadCountMode", group.unreadCountMode.value)
                 put(
                     "showUnreadCount",
                     group.unreadCountMode != ConversationGroupUnreadMode.HIDDEN
                 )
                 put("previewLatestMessage", group.previewLatestMessage)
-                put("roundAvatar", group.roundAvatar)
                 put("showEmpty", group.showEmpty)
                 put("automaticGroupingEnabled", group.automaticGroupingEnabled)
                 put("automaticAllGroups", group.automaticAllGroups)
@@ -1105,7 +1100,6 @@ object ConversationGroupStore {
                     require(item.opt("order") is Number) { "分组 $name 的排序字段格式错误" }
                 }
                 requireOptionalType<Boolean>(item, "pinned", name, "主页置顶")
-                requireOptionalType<String>(item, "avatarPath", name, "头像路径")
                 requireOptionalType<Boolean>(item, "showUnreadCount", name, "未读数字")
                 if (item.has("unreadCountMode")) {
                     require(item.opt("unreadCountMode") is String &&
@@ -1120,7 +1114,6 @@ object ConversationGroupStore {
                     name,
                     "最新消息预览"
                 )
-                requireOptionalType<Boolean>(item, "roundAvatar", name, "圆形头像")
                 requireOptionalType<Boolean>(item, "showEmpty", name, "空分组显示")
                 requireOptionalType<Boolean>(
                     item,
@@ -1193,13 +1186,11 @@ object ConversationGroupStore {
                         pinnedConversationIds = pinnedConversations,
                         bottomConversationIds = bottomConversations,
                         pinned = item.booleanOrDefault("pinned", false),
-                        avatarPath = item.stringOrDefault("avatarPath", ""),
                         unreadCountMode = unreadCountMode(item),
                         previewLatestMessage = item.booleanOrDefault(
                             "previewLatestMessage",
                             true
                         ),
-                        roundAvatar = item.booleanOrDefault("roundAvatar", true),
                         showEmpty = item.booleanOrDefault("showEmpty", false),
                         automaticGroupingEnabled = item.booleanOrDefault(
                             "automaticGroupingEnabled",

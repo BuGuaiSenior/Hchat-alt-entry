@@ -587,7 +587,7 @@ class GroupLeaveMonitorRuntime(
                 )
                 executeReplyChain(type, groupId, variables, template)
             }.onFailure {
-                logger("进退群自动回复异常: $groupId/$memberId/$type", it)
+                logger("进退群事件回复异常: $groupId/$memberId/$type", it)
             }
         }, "Hchat-GroupMemberReply").start()
     }
@@ -626,7 +626,7 @@ class GroupLeaveMonitorRuntime(
         for (task in tasks) {
             sleepQuietly(task.delayMs)
             runCatching { task.action() }
-                .onFailure { logger("进退群自动回复发送失败: $groupId/${task.type}", it) }
+                .onFailure { logger("进退群事件回复发送失败: $groupId/${task.type}", it) }
             sleepQuietly(300L)
         }
     }
@@ -740,7 +740,7 @@ class GroupLeaveMonitorRuntime(
         if (text.isBlank()) return
         val sender = WeChatApis.message().sender() ?: WeChatApis.messages()
         if (sender == null) {
-            logger("进退群自动回复发送失败: 消息发送 API 未就绪", null)
+            logger("进退群事件回复发送失败: 消息发送 API 未就绪", null)
             return
         }
         val parsed = parseAtContent(groupId, text)

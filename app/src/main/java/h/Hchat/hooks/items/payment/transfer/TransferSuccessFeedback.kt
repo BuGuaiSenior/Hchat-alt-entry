@@ -6,10 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import h.Hchat.hooks.api.core.WeChatApis
-import h.Hchat.hooks.items.payment.core.PaymentTemplateTimeFormatter
-import h.Hchat.hooks.items.payment.core.RedPacketReplyStep
-import h.Hchat.hooks.items.payment.core.RedPacketRuleConfig
-import h.Hchat.hooks.items.payment.notify.RedPacketNotifier
+import h.Hchat.hooks.items.payment.transfer.TransferNotifier
+import h.Hchat.hooks.items.reply.ReplyStep
+import h.Hchat.hooks.items.reply.ReplyStepConfig
 import java.util.ArrayDeque
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -20,7 +19,7 @@ class TransferSuccessFeedback(
     private val logger: (String, Throwable?) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val notifier = RedPacketNotifier(
+    private val notifier = TransferNotifier(
         context,
         "[Hchat:TransferNotifier]",
         "Hchat_transfer_notify_manual_v1",
@@ -75,7 +74,7 @@ class TransferSuccessFeedback(
         sender: String,
         message: h.Hchat.hooks.api.message.WeChatMessageObserveApi.ObservedMessage,
         info: TransferMessageInfo,
-        steps: List<RedPacketReplyStep>,
+        steps: List<ReplyStep>,
         receivedAt: Long,
         index: Int
     ) {
@@ -94,30 +93,30 @@ class TransferSuccessFeedback(
         sender: String,
         message: h.Hchat.hooks.api.message.WeChatMessageObserveApi.ObservedMessage,
         info: TransferMessageInfo,
-        step: RedPacketReplyStep,
+        step: ReplyStep,
         receivedAt: Long
     ): Boolean {
         val selected = pick(step.content)
-        val formatted = if (step.mode == RedPacketRuleConfig.REPLY_TEXT ||
-            step.mode == RedPacketRuleConfig.REPLY_AT_SENDER ||
-            step.mode == RedPacketRuleConfig.REPLY_XML
+        val formatted = if (step.mode == ReplyStepConfig.REPLY_TEXT ||
+            step.mode == ReplyStepConfig.REPLY_AT_SENDER ||
+            step.mode == ReplyStepConfig.REPLY_XML
         ) format(selected, message, info, receivedAt) else selected
-        val atSender = step.mode == RedPacketRuleConfig.REPLY_AT_SENDER || AT_TOKENS.any { selected.contains(it) }
+        val atSender = step.mode == ReplyStepConfig.REPLY_AT_SENDER || AT_TOKENS.any { selected.contains(it) }
         val cleanText = AT_TOKENS.fold(formatted) { value, token -> value.replace(token, "") }.trim()
         val messageApi = WeChatApis.message().sender()
         val mediaApi = WeChatApis.media()
         return when (step.mode) {
-            RedPacketRuleConfig.REPLY_TEXT,
-            RedPacketRuleConfig.REPLY_AT_SENDER -> if (atSender && sender.isNotBlank()) {
+            ReplyStepConfig.REPLY_TEXT,
+            ReplyStepConfig.REPLY_AT_SENDER -> if (atSender && sender.isNotBlank()) {
                 messageApi?.sendTextWithAtList(talker, cleanText, listOf(sender)) == true
             } else messageApi?.sendText(talker, cleanText) == true
-            RedPacketRuleConfig.REPLY_IMAGE -> mediaApi?.sendImage(talker, selected) == true
-            RedPacketRuleConfig.REPLY_VOICE -> mediaApi?.sendVoice(talker, selected) == true
-            RedPacketRuleConfig.REPLY_VIDEO -> mediaApi?.videos()?.send(talker, selected) == true
-            RedPacketRuleConfig.REPLY_EMOJI -> mediaApi?.sendEmoji(talker, selected) == true
-            RedPacketRuleConfig.REPLY_FILE -> mediaApi?.sendFile(talker, selected) == true
-            RedPacketRuleConfig.REPLY_XML -> messageApi?.sendXml(talker, formatted) == true
-            RedPacketRuleConfig.REPLY_FAVORITE -> mediaApi?.favorites()?.send(talker, selected) == true
+            ReplyStepConfig.REPLY_IMAGE -> mediaApi?.sendImage(talker, selected) == true
+            ReplyStepConfig.REPLY_VOICE -> mediaApi?.sendVoice(talker, selected) == true
+            ReplyStepConfig.REPLY_VIDEO -> mediaApi?.videos()?.send(talker, selected) == true
+            ReplyStepConfig.REPLY_EMOJI -> mediaApi?.sendEmoji(talker, selected) == true
+            ReplyStepConfig.REPLY_FILE -> mediaApi?.sendFile(talker, selected) == true
+            ReplyStepConfig.REPLY_XML -> messageApi?.sendXml(talker, formatted) == true
+            ReplyStepConfig.REPLY_FAVORITE -> mediaApi?.favorites()?.send(talker, selected) == true
             else -> false
         }
     }
@@ -132,7 +131,7 @@ class TransferSuccessFeedback(
         val talkerName = displayName(message.talker)
         val senderName = displayMemberName(message.talker, senderId)
         val amount = String.format(Locale.US, "%.2f", info.amount)
-        val timeText = PaymentTemplateTimeFormatter.format(
+        val timeText = TransferTemplateTimeFormatter.format(
             settings.getString(AutoTransferSettings.KEY_TIME_FORMAT, AutoTransferSettings.DEFAULT_TIME_FORMAT),
             receivedAt
         )

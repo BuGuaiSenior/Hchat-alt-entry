@@ -6,8 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import h.Hchat.hooks.api.core.WeChatApis
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarPicker
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
 import h.Hchat.hooks.items.messageblock.MessageBlockSettings
 import h.Hchat.hooks.items.quickread.QuickMarkReadRuntime
 import h.Hchat.ui.SettingsUI
@@ -656,10 +654,6 @@ internal object ConversationGroupMenu {
 
     private fun showSettings(activity: Activity, groupId: String, onChanged: () -> Unit) {
         val current = group(activity, groupId) ?: return
-        val hasCustomAvatar = CustomFriendAvatarStore.hasAvatar(
-            activity,
-            ConversationGroupRuntime.virtualTalker(groupId)
-        )
         fun state(value: Boolean) = if (value) "已开启" else "已关闭"
         VoiceForwardMiuixDialog.showListChoices(
             activity = activity,
@@ -667,7 +661,6 @@ internal object ConversationGroupMenu {
             summary = current.name,
             choices = listOf(
                 "主页置顶" to state(current.pinned),
-                "自定义头像" to if (hasCustomAvatar) "已设置" else "未设置",
                 "命名" to current.name,
                 "分组排序" to if (current.conversationOrderIds.isEmpty()) {
                     "当前跟随微信默认顺序"
@@ -682,23 +675,22 @@ internal object ConversationGroupMenu {
             onSelected = { index ->
                 when (index) {
                     0 -> updateSetting(activity, current.copy(pinned = !current.pinned), onChanged)
-                    1 -> showAvatarSettings(activity, groupId, onChanged)
-                    2 -> renameGroup(activity, groupId, onChanged)
-                    3 -> showConversationOrderSettings(activity, groupId, onChanged)
-                    4 -> showGroupPositionSettings(activity, groupId, onChanged)
-                    5 -> showUnreadCountSettings(activity, groupId, onChanged)
-                    6 -> updateSetting(
+                    1 -> renameGroup(activity, groupId, onChanged)
+                    2 -> showConversationOrderSettings(activity, groupId, onChanged)
+                    3 -> showGroupPositionSettings(activity, groupId, onChanged)
+                    4 -> showUnreadCountSettings(activity, groupId, onChanged)
+                    5 -> updateSetting(
                         activity,
                         current.copy(previewLatestMessage = !current.previewLatestMessage),
                         onChanged
                     )
-                    7 -> updateSetting(
+                    6 -> updateSetting(
                         activity,
                         current.copy(showEmpty = !current.showEmpty),
                         onChanged
                     )
                 }
-                if (index !in setOf(1, 2, 3, 4, 5)) main.post {
+                if (index !in setOf(1, 2, 3, 4)) main.post {
                     showSettings(activity, groupId, onChanged)
                 }
             },
@@ -972,53 +964,6 @@ internal object ConversationGroupMenu {
                 toast(activity, if (success) "分组位置已更新" else "调整分组位置失败")
                 if (success) onChanged()
                 main.post { showSettings(activity, groupId, onChanged) }
-            },
-            onDismiss = {}
-        )
-    }
-
-    private fun showAvatarSettings(activity: Activity, groupId: String, onChanged: () -> Unit) {
-        val current = group(activity, groupId) ?: return
-        val talker = ConversationGroupRuntime.virtualTalker(groupId)
-        val hasCustomAvatar = CustomFriendAvatarStore.hasAvatar(activity, talker)
-        VoiceForwardMiuixDialog.showChoices(
-            activity = activity,
-            title = "自定义头像",
-            summary = current.name,
-            choices = buildList {
-                add((if (hasCustomAvatar) "更换头像" else "选择头像") to "从系统相册或文件中选择")
-                if (hasCustomAvatar) add("恢复默认" to "移除当前分组头像")
-            },
-            onSelected = { index ->
-                if (index == 0) {
-                    CustomFriendAvatarPicker.launchGroup(activity, talker) { success ->
-                        if (success) {
-                            val latest = group(activity, groupId) ?: return@launchGroup
-                            updateSetting(
-                                activity,
-                                latest.copy(
-                                    avatarPath = CustomFriendAvatarStore.avatarPath(activity, talker)
-                                ),
-                                onChanged
-                            )
-                        } else {
-                            toast(activity, "头像设置失败")
-                        }
-                    }
-                } else {
-                    val removed = CustomFriendAvatarStore.remove(activity, talker)
-                    if (!removed) {
-                        toast(activity, "恢复默认头像失败")
-                        return@showChoices
-                    }
-                    val latest = group(activity, groupId) ?: return@showChoices
-                    val saved = ConversationGroupStore.updateGroup(
-                        activity,
-                        latest.copy(avatarPath = "")
-                    )
-                    if (saved) onChanged()
-                    toast(activity, if (saved) "已恢复默认头像" else "恢复默认头像失败")
-                }
             },
             onDismiss = {}
         )

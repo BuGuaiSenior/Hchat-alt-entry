@@ -1,7 +1,7 @@
 package h.Hchat.hooks.items.payment.transfer
 
-import h.Hchat.hooks.items.payment.core.RedPacketReplyStep
-import h.Hchat.hooks.items.payment.core.RedPacketRuleConfig
+import h.Hchat.hooks.items.reply.ReplyStep
+import h.Hchat.hooks.items.reply.ReplyStepConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
@@ -29,8 +29,8 @@ data class TransferRuleTemplate(
     val quietStartSecond: Int,
     val quietEndSecond: Int,
     val refundRejected: Boolean,
-    val replySteps: List<RedPacketReplyStep>,
-    val groupReplySteps: List<RedPacketReplyStep>?,
+    val replySteps: List<ReplyStep>,
+    val groupReplySteps: List<ReplyStep>?,
     val notificationConfigured: Boolean,
     val notifySystemEnabled: Boolean,
     val notifyToastEnabled: Boolean,
@@ -73,8 +73,8 @@ data class TransferEffectiveRule(
     val quietStartSecond: Int,
     val quietEndSecond: Int,
     val refundRejected: Boolean,
-    val replySteps: List<RedPacketReplyStep>,
-    val groupReplySteps: List<RedPacketReplyStep>,
+    val replySteps: List<ReplyStep>,
+    val groupReplySteps: List<ReplyStep>,
     val notifySystemEnabled: Boolean,
     val notifyToastEnabled: Boolean,
     val notifySoundEnabled: Boolean,
@@ -102,7 +102,7 @@ data class TransferEffectiveRule(
         return if (start <= end) current in start..end else current >= start || current <= end
     }
 
-    fun replyStepsFor(group: Boolean): List<RedPacketReplyStep> {
+    fun replyStepsFor(group: Boolean): List<ReplyStep> {
         return if (group) groupReplySteps else replySteps
     }
 }
@@ -138,17 +138,17 @@ class TransferRuleResolver(private val settings: AutoTransferSettings) {
         fun legacyRule(settings: AutoTransferSettings): TransferEffectiveRule {
             val replySteps = settings.getString(AutoTransferSettings.KEY_REPLY_ITEMS, "")
                 .takeIf { it.isNotBlank() }
-                ?.let(RedPacketRuleConfig::parseReplySteps)
+                ?.let(ReplyStepConfig::parseReplySteps)
                 ?: if (settings.getBoolean(AutoTransferSettings.KEY_REPLY_ENABLE, false)) {
-                    RedPacketRuleConfig.legacyReplySteps(
-                        RedPacketRuleConfig.REPLY_TEXT,
+                    ReplyStepConfig.legacyReplySteps(
+                        ReplyStepConfig.REPLY_TEXT,
                         settings.getString(AutoTransferSettings.KEY_REPLY_TEXT, "谢谢老板"),
                         1000L,
                         false
                     )
                 } else emptyList()
             val groupReplySteps = if (settings.contains(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS)) {
-                RedPacketRuleConfig.parseReplySteps(
+                ReplyStepConfig.parseReplySteps(
                     settings.getString(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS, "")
                 )
             } else {
@@ -277,9 +277,9 @@ object TransferRuleConfig {
             quietStartSecond = obj.optInt("quietStartSecond", 0),
             quietEndSecond = obj.optInt("quietEndSecond", 0),
             refundRejected = obj.optBoolean("refundRejected", false),
-            replySteps = RedPacketRuleConfig.parseReplySteps(obj.optJSONArray("replySteps")?.toString()),
+            replySteps = ReplyStepConfig.parseReplySteps(obj.optJSONArray("replySteps")?.toString()),
             groupReplySteps = if (obj.has("groupReplySteps")) {
-                RedPacketRuleConfig.parseReplySteps(obj.optJSONArray("groupReplySteps")?.toString())
+                ReplyStepConfig.parseReplySteps(obj.optJSONArray("groupReplySteps")?.toString())
             } else {
                 null
             },
@@ -308,9 +308,9 @@ object TransferRuleConfig {
         put("keywordMode", value.keywordMode); put("keywords", value.keywords)
         put("quietEnabled", value.quietEnabled); put("quietStartSecond", value.quietStartSecond)
         put("quietEndSecond", value.quietEndSecond); put("refundRejected", value.refundRejected)
-        put("replySteps", JSONArray(RedPacketRuleConfig.encodeReplySteps(value.replySteps)))
+        put("replySteps", JSONArray(ReplyStepConfig.encodeReplySteps(value.replySteps)))
         value.groupReplySteps?.let {
-            put("groupReplySteps", JSONArray(RedPacketRuleConfig.encodeReplySteps(it)))
+            put("groupReplySteps", JSONArray(ReplyStepConfig.encodeReplySteps(it)))
         }
         put("notificationConfigured", true); put("notifySystemEnabled", value.notifySystemEnabled)
         put("notifyToastEnabled", value.notifyToastEnabled); put("notifySoundEnabled", value.notifySoundEnabled)

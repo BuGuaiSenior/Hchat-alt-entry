@@ -5,9 +5,6 @@ import h.Hchat.hooks.api.message.OutgoingTextDecoratorRegistry
 import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.DexInstallScheduler
 import h.Hchat.hooks.core.FeatureContext
-import h.Hchat.hooks.items.inputhint.InputHintStats
-import h.Hchat.hooks.items.inputhint.OutgoingMessageStatsRepository
-import h.Hchat.hooks.items.script.ScriptSendButtonHook
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,7 +72,7 @@ class MessageAffixFeature : BaseFeature() {
         part: String,
         sendTime: String,
         sendDuration: String,
-        stats: InputHintStats
+        stats: MessageStats
     ): String {
         return part
             .replace(MessageAffixSettings.VAR_LINE, "\n")
@@ -119,7 +116,7 @@ class MessageAffixFeature : BaseFeature() {
             "聊天发送按钮",
             stage = DexInstallScheduler.Stage.WARMUP
         ) {
-            ScriptSendButtonHook.install(context)
+            SendButtonHook.install(context)
         }
     }
 
