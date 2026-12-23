@@ -50,23 +50,27 @@ jobs:
           sed -i 's/isMinifyEnabled = true/isMinifyEnabled = false/' app/build.gradle.kts
           sed -i 's/isShrinkResources = true/isShrinkResources = false/' app/build.gradle.kts
 
-      - name: 还原签名证书
-        env:
-          HCAT_KEYSTORE_BASE64: ${{ secrets.HCAT_KEYSTORE_BASE64 }}
+      - name: 生成临时测试签名证书
         run: |
           set -e
-          if [ -z "$HCAT_KEYSTORE_BASE64" ]; then
-            echo "Missing secret: HCAT_KEYSTORE_BASE64"
-            exit 1
-          fi
           mkdir -p app/keystore
-          echo "$HCAT_KEYSTORE_BASE64" | base64 -d > app/keystore/。。.jks
+          store_password="$(openssl rand -hex 24)"
+          key_password="$(openssl rand -hex 24)"
+          key_alias="hcat-test"
+          keytool -genkeypair \
+            -keystore app/keystore/。。.jks \
+            -storepass "$store_password" \
+            -keypass "$key_password" \
+            -alias "$key_alias" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Hchat-alt-entry"
+          echo "HCAT_STORE_PASSWORD=$store_password" >> "$GITHUB_ENV"
+          echo "HCAT_KEY_ALIAS=$key_alias" >> "$GITHUB_ENV"
+          echo "HCAT_KEY_PASSWORD=$key_password" >> "$GITHUB_ENV"
 
       - name: 构建无 R8 测试 APK
-        env:
-          HCAT_STORE_PASSWORD: ${{ secrets.HCAT_STORE_PASSWORD }}
-          HCAT_KEY_ALIAS: ${{ secrets.HCAT_KEY_ALIAS }}
-          HCAT_KEY_PASSWORD: ${{ secrets.HCAT_KEY_PASSWORD }}
         run: sh ./gradlew :app:assembleRelease --build-cache --parallel --no-watch-fs -x lintVitalRelease
 
       - name: 上传测试 APK
