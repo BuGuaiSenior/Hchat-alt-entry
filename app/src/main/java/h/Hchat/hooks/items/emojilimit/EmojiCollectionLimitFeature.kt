@@ -26,9 +26,7 @@ class EmojiCollectionLimitFeature : BaseFeature() {
 
     override fun onFeatureInstall(context: FeatureContext) {
         val version = WeChatApis.version()?.current() ?: return
-        if (version.packageName != "com.tencent.mm" || version.versionName != "8.0.80" ||
-            version.versionCode != 3220L
-        ) return
+        if (version.packageName != "com.tencent.mm") return
 
         // Install the hook on supported hosts so the switch can take effect during this process.
         DexInstallScheduler.schedule(ID, name()) { installLimitHook(context) }
@@ -43,7 +41,7 @@ class EmojiCollectionLimitFeature : BaseFeature() {
         // The storage full check, collection manager and album picker share this getter.
         val method = cached ?: context.dexKitBridge().findMethod(
             FindMethod().matcher(
-                MethodMatcher().declaredClass("tr.a0").name("a").paramCount(0)
+                MethodMatcher().paramCount(0)
                     .returnType("int").usingEqStrings("CustomEmojiMaxSize")
             )
         ).singleOrNull()?.getMethodInstance(loader)?.takeIf(::isLimitGetter)
@@ -64,7 +62,7 @@ class EmojiCollectionLimitFeature : BaseFeature() {
     }
 
     private fun isLimitGetter(method: Method): Boolean =
-        method.declaringClass.name == "tr.a0" && method.name == "a" && method.parameterCount == 0 &&
+        method.parameterCount == 0 &&
             method.returnType == Int::class.javaPrimitiveType && Modifier.isPublic(method.modifiers) &&
             Modifier.isStatic(method.modifiers)
 

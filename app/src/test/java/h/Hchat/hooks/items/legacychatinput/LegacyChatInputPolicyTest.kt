@@ -11,7 +11,7 @@ class LegacyChatInputPolicyTest {
         assertFalse(
             LegacyChatInputPolicy.shouldForceLegacy(
                 enabled = LegacyChatInputSettings.DEFAULT_ENABLE,
-                versionCode = LegacyChatInputPolicy.TARGET_VERSION_CODE,
+                versionCode = 3220,
                 configClassName = LegacyChatInputPolicy.INPUT_BAR_CONFIG_CLASS_NAME
             )
         )
@@ -22,29 +22,40 @@ class LegacyChatInputPolicyTest {
         assertTrue(
             LegacyChatInputPolicy.shouldForceLegacy(
                 enabled = true,
-                versionCode = LegacyChatInputPolicy.TARGET_VERSION_CODE,
+                versionCode = 3220,
                 configClassName = LegacyChatInputPolicy.INPUT_BAR_CONFIG_CLASS_NAME
             )
         )
         assertFalse(
             LegacyChatInputPolicy.shouldForceLegacy(
                 enabled = false,
-                versionCode = LegacyChatInputPolicy.TARGET_VERSION_CODE,
+                versionCode = 3220,
                 configClassName = LegacyChatInputPolicy.INPUT_BAR_CONFIG_CLASS_NAME
             )
         )
         assertFalse(
             LegacyChatInputPolicy.shouldForceLegacy(
                 enabled = true,
-                versionCode = LegacyChatInputPolicy.TARGET_VERSION_CODE - 20,
+                versionCode = 3200,
                 configClassName = LegacyChatInputPolicy.INPUT_BAR_CONFIG_CLASS_NAME
             )
         )
         assertFalse(
             LegacyChatInputPolicy.shouldForceLegacy(
                 enabled = true,
-                versionCode = LegacyChatInputPolicy.TARGET_VERSION_CODE,
+                versionCode = 3240,
                 configClassName = "com.tencent.mm.repairer.config.chatting.RepairerConfigUseNewVoice2TxtComponent"
+            )
+        )
+    }
+
+    @Test
+    fun supportsTheWeChat081ConfigLayout() {
+        assertTrue(
+            LegacyChatInputPolicy.shouldForceLegacy(
+                enabled = true,
+                versionCode = 3240,
+                configClassName = LegacyChatInputPolicy.INPUT_BAR_CONFIG_CLASS_NAME
             )
         )
     }
