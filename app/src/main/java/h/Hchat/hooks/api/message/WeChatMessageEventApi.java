@@ -93,11 +93,6 @@ public final class WeChatMessageEventApi {
                 : null;
     }
 
-    public EventBus.Subscription subscribeRedPacket(EventHandler<Events.RedPacketDetected> handler) {
-        return eventBus != null ? eventBus.subscribe(Events.RedPacketDetected.class, handler)
-                : null;
-    }
-
     public EventBus.Subscription subscribePat(EventHandler<Events.PatDetected> handler) {
         return eventBus != null ? eventBus.subscribe(Events.PatDetected.class, handler)
                 : null;
@@ -116,15 +111,6 @@ public final class WeChatMessageEventApi {
                     parsed.xml, parsed.sender, parsed.talker, parsed.content,
                     String.valueOf(parsed.type), parsed.createTimeSeconds, parsed.msgSvrId,
                     parsed.msgSource, parsed.selfWxId));
-            if (parsed.redPacketMessage) {
-                eventBus.post(new Events.RedPacketDetected(
-                        "WeChatMessageEventApi",
-                        parsed.xml,
-                        parsed.sender,
-                        parsed.talker,
-                        parsed.nativeUrl,
-                        parsed.exclusiveRecvUser));
-            }
         } catch (Throwable e) {
             log("派发消息事件失败: " + e.getMessage());
         }

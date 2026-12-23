@@ -3,8 +3,6 @@ package h.Hchat.hooks.items.realtail
 object RealNameTailSettings {
     const val PREFS_NAME = "Hchat_real_name_tail_config"
     const val KEY_ENABLE = "enable"
-    const val KEY_MESSAGE_QUERY = "message_query"
-    const val KEY_VISIBLE_QUERY = "visible_query"
     const val KEY_GLOBAL_PREFIX_ENABLE = "global_prefix_enable"
     const val KEY_GLOBAL_PREFIX = "global_prefix"
     const val KEY_SHOW_GENDER = "show_gender"
@@ -23,8 +21,6 @@ object RealNameTailSettings {
 
     const val CACHE_PREFIX = "tail_"
     const val DEFAULT_ENABLE = false
-    const val DEFAULT_MESSAGE_QUERY = true
-    const val DEFAULT_VISIBLE_QUERY = true
     const val DEFAULT_SHOW_GENDER = false
     const val DEFAULT_SHOW_REGION = false
     const val DEFAULT_GENDER_MALE_TEXT = "男"

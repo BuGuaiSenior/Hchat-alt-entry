@@ -281,11 +281,6 @@ import h.Hchat.hooks.items.keywordnotify.KeywordNotificationFeature
 import h.Hchat.hooks.items.keywordnotify.KeywordNotificationRuntime
 import h.Hchat.hooks.items.keywordnotify.KeywordNotificationSettings
 import h.Hchat.hooks.items.keywordnotify.KeywordRule
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckController
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckActionResult
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckFeature
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckResultType
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleFeature
 import h.Hchat.hooks.items.membertitle.MemberTitleSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleStore
@@ -338,16 +333,6 @@ import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionRuntimeRegistry
 import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionSettings
 import h.Hchat.hooks.items.multirecall.MultiRecallFeature
 import h.Hchat.hooks.items.multirecall.MultiRecallSettings
-import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceFeature
-import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceSettings
-import h.Hchat.hooks.items.payment.gift.AutoGiftFeature
-import h.Hchat.hooks.items.payment.gift.GiftSettings
-import h.Hchat.hooks.items.payment.transfer.AutoTransferFeature
-import h.Hchat.hooks.items.payment.transfer.AutoTransferSettings
-import h.Hchat.hooks.items.payment.transfer.TransferReceiveAccountStore
-import h.Hchat.hooks.items.payment.transfer.TransferRuleBinding
-import h.Hchat.hooks.items.payment.transfer.TransferRuleConfig
-import h.Hchat.hooks.items.payment.transfer.TransferRuleTemplate
 import h.Hchat.hooks.items.patblock.PatBlockFeature
 import h.Hchat.hooks.items.patblock.PatBlockSettings
 import h.Hchat.hooks.items.profileid.ProfileIdFeature
@@ -401,7 +386,6 @@ import h.Hchat.hooks.items.voiceforward.VoiceForwardFeature
 import h.Hchat.hooks.items.voiceforward.VoiceForwardSettings
 import h.Hchat.hooks.items.hchatextra.GroupMemberHistorySettingsProvider
 import h.Hchat.hooks.items.hchatextra.MessageDetailsSettingsProvider
-import h.Hchat.hooks.items.hchatextra.RedPacketDetailsSettingsProvider
 import h.Hchat.hooks.items.hchatextra.SkipWebRiskSettingsProvider
 import h.Hchat.hooks.items.hchatextra.HchatExtraSettings
 import h.Hchat.hooks.items.voicepreview.VoicePreviewFeature
@@ -500,14 +484,14 @@ internal val MARKDOWN_LINK_REGEX = Regex("""\[([^\]]+)]\(([^)\s]+)\)""")
 internal val NAVIGATION_BUTTON_MIN_INSET = 24.dp
 internal val NAVIGATION_BUTTON_EXTRA_GAP = 8.dp
 internal fun isLiquidGlassSupported(): Boolean = Build.VERSION.SDK_INT >= 33
-internal val transferTemplateVariables = listOf(
+internal val replyTemplateVariables = listOf(
     TemplateVariable("{amount}", "金额"),
     TemplateVariable("{talker}", "会话"),
-    TemplateVariable("{sender}", "转账人"),
-    TemplateVariable("{@转账的人}", "@转账人"),
+    TemplateVariable("{sender}", "发送者"),
+    TemplateVariable("{@发送者}", "@发送者"),
     TemplateVariable("{time}", "时间")
 )
-internal const val REPLY_AT_SENDER_VARIABLE = "{@转账的人}"
+internal const val REPLY_AT_SENDER_VARIABLE = "{@发送者}"
 internal val REPLY_AT_SENDER_VARIABLES = listOf(
     REPLY_AT_SENDER_VARIABLE,
     "{@sender}",
@@ -1932,7 +1916,6 @@ internal object HchatConfigBackup {
         KeywordNotificationSettings.PREFS_NAME,
         TextSpeechSettings.PREFS_NAME,
         TextVoiceSettings.PREFS_NAME,
-        ZombieCheckSettings.PREFS_NAME,
         WeChatKeepAliveSettings.PREFS_NAME,
         QuoteDeleteClearSettings.PREFS_NAME,
         EmojiSaveSettings.PREFS_NAME,
@@ -1950,8 +1933,6 @@ internal object HchatConfigBackup {
         AntiRecallSettings.PREFS_NAME,
         ProtobufPacketSettings.PREFS_NAME,
         WeChatTabletSettings.PREFS_NAME,
-        AutoTransferSettings.PREFS_NAME,
-        FakeWalletBalanceSettings.PREFS_NAME,
         MemberTitleSettings.PREFS_NAME,
         RealNameTailSettings.PREFS_NAME,
         GroupNicknameColorSettings.PREFS_NAME
@@ -2266,35 +2247,6 @@ internal fun MainSettingsPage(
                     }
                     MainTab.SETTINGS -> {
                         item { SmallTitle(text = "设置") }
-                        item {
-                            SettingsCard {
-                                SwitchRow(
-                                    checked = floatingNav,
-                                    title = "悬浮底栏",
-                                    summary = "使用悬浮样式的底部导航栏",
-                                    onCheckedChange = {
-                                        floatingNav = it
-                                        uiPrefs.edit().putBoolean(KEY_FLOATING_NAV, it).apply()
-                                    }
-                                )
-                                InsetDivider()
-                                SwitchRow(
-                                    checked = glassSupported && glassNav,
-                                    title = "液态玻璃",
-                                    summary = if (glassSupported) {
-                                        "启用悬浮底栏的液态玻璃效果"
-                                    } else {
-                                        "Android 13 以下不支持液态玻璃效果"
-                                    },
-                                    enabled = glassSupported,
-                                    onCheckedChange = {
-                                        if (!glassSupported) return@SwitchRow
-                                        glassNav = it
-                                        uiPrefs.edit().putBoolean(KEY_GLASS_NAV, it).apply()
-                                    }
-                                )
-                            }
-                        }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "关于") }
                         item { AboutCard(context) }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "配置") }
@@ -2368,15 +2320,6 @@ internal fun practicalFeatureGroups(
                 FakeVoiceDurationFeature.ID,
                 VoicePreviewFeature.ID,
                 VoiceForwardFeature.ID
-            )
-        ),
-        FeatureGroupEntry(
-            title = "红包转账",
-            providers = practicalProviders.filterByIds(
-                AutoGiftFeature.ID,
-                AutoTransferFeature.ID,
-                FakeWalletBalanceFeature.ID,
-                RedPacketDetailsSettingsProvider.FEATURE_ID
             )
         ),
         FeatureGroupEntry(title = "增强", providers = enhanceProviders),
@@ -2991,12 +2934,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         GameEmojiFeature.ID -> listOf("指定骰子猜拳", "自定义骰子", "骰子点数", "猜拳结果", "剪刀", "石头", "布", "发送时选择")
         VoiceForwardFeature.ID -> listOf("语音转发", "语音保存", "合并语音", "合并MP3", "转发弹窗", "好友列表", "群聊列表", "语音列表", "批量转发")
         ScheduledTaskFeature.ID -> listOf("定时任务", "定时发送", "群发任务", "计划发送", "循环发送", "每日发送", "每周发送", "朋友圈", "图文", "视文")
-        AutoTransferFeature.ID -> listOf(
-            "自动收款", "转账关键词", "转账规则", "延迟到账", "自动领取转账", "自动收转账", "收款回复",
-            "收款模板", "适用聊天", "批量套用", "随机延迟", "禁收时段", "收款通知", "收款播报", "媒体回复"
-        )
-        FakeWalletBalanceFeature.ID -> listOf("伪造零钱", "钱包余额", "零钱余额", "零钱通", "经营账户", "金额显示")
-        RedPacketDetailsSettingsProvider.FEATURE_ID -> listOf("红包显示详情", "红包详情", "红包金额", "领取时间")
         CustomNotificationFeature.ID -> listOf(
             "自定义通知", "通知规则", "通知模板", "私聊通知", "群聊通知", "公众号通知", "艾特我", "@我", "艾特全体", "@所有人", "免打扰通知", "微信消息免打扰"
         )
@@ -3006,7 +2943,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         TextSpeechFeature.ID -> listOf(
             "文字转语音播报", "文字转语音", "语音播报", "TTS引擎", "语音引擎", "播报角色", "TTS角色", "声音角色", "音色", "Voice", "自动播放语音", "播放语音消息", "原语音", "音键控制", "音量键控制", "播报发送人", "免打扰", "开始时间", "结束时间", "设置允许名单", "允许名单"
         )
-        ZombieCheckFeature.ID -> listOf("僵尸粉检测", "好友关系检测", "单向好友", "删除好友", "异常好友", "好友标签")
         GroupChatLabelFeature.ID -> listOf("群聊标签", "群组分类", "群聊分类", "标签群聊", "批量选择群聊")
         QuickGroupChatLabelFeature.ID -> listOf("快捷设置群聊标签", "群聊标签", "会话长按菜单", "聊天分组", "群聊分类")
         GroupLeaveMonitorFeature.ID -> listOf("进退群监控", "进群邀请", "退群提醒", "监听群", "批量保护", "新群保护", "群成员变化")
@@ -3028,9 +2964,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         MomentsFakeCommentSettingsProvider.ID -> listOf("朋友圈伪评论", "伪评论[H]", "使用非好友", "群成员", "多选好友", "全选好友", "随机评论", "添加新评论", "评论池", "评论时间", "评论顺序", "隐藏长按菜单", "自定义文本", "清除伪评论")
         MomentsFakeForwardSettingsProvider.ID -> listOf("朋友圈伪转发", "伪转发[H]", "本地朋友圈", "日期", "时间", "重复转发", "隐藏长按菜单", "自定义文本", "清空伪转发", "调试日志")
         RemoveMomentsAdsFeature.ID -> listOf("去除朋友圈广告", "朋友圈广告", "广告屏蔽")
-        FloatingBottomBarSettings.FEATURE_ID -> listOf(
-            "悬浮底栏", "底部导航", "微信首页", "液态玻璃", "模糊半径", "隐藏标签", "显示角标", "振动反馈", "振动强度"
-        )
         SettingsFeature.ID -> listOf(
             "设置入口",
             "微信设置入口",
@@ -3137,22 +3070,6 @@ internal sealed class MomentsPostNotificationRoute {
     data class ContactPicker(val request: ContactPickerRequest) : MomentsPostNotificationRoute()
 }
 
-
-internal sealed class AutoTransferRoute {
-    object Main : AutoTransferRoute()
-    object TemplateManager : AutoTransferRoute()
-    object BindingManager : AutoTransferRoute()
-    object BatchApply : AutoTransferRoute()
-    data class GlobalReplySteps(val target: TransferReplyTarget) : AutoTransferRoute()
-    data class TemplateEditor(val request: TransferTemplateEditorRequest) : AutoTransferRoute()
-    data class BindingEditor(val request: TransferBindingEditorRequest) : AutoTransferRoute()
-    data class ContactPicker(val request: ContactPickerRequest) : AutoTransferRoute()
-}
-
-internal enum class TransferReplyTarget {
-    PRIVATE,
-    GROUP
-}
 
 internal sealed class MessageBlockRoute {
     object Main : MessageBlockRoute()
@@ -3294,17 +3211,6 @@ internal fun FeatureSubRoute.depth(): Int = when (this) {
     is FeatureSubRoute.OptionPicker -> 1
 }
 
-
-internal fun AutoTransferRoute.depth(): Int = when (this) {
-    AutoTransferRoute.Main -> 0
-    AutoTransferRoute.TemplateManager,
-    AutoTransferRoute.BindingManager,
-    AutoTransferRoute.BatchApply,
-    is AutoTransferRoute.GlobalReplySteps,
-    is AutoTransferRoute.ContactPicker -> 1
-    is AutoTransferRoute.TemplateEditor,
-    is AutoTransferRoute.BindingEditor -> 2
-}
 
 internal fun MessageBlockRoute.depth(): Int = when (this) {
     MessageBlockRoute.Main -> 0
@@ -3496,101 +3402,12 @@ internal fun MainNavigationBar(
 }
 
 @Composable
-internal fun GiftMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val sp = remember { HchatStorage.preferences(context, GiftSettings.PREFS_NAME) }
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-    val timeFormat = remember { SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault()) }
-    var successCount by remember { mutableStateOf(sp.getInt(GiftSettings.KEY_SUCCESS, 0)) }
-    var failedCount by remember { mutableStateOf(sp.getInt(GiftSettings.KEY_FAILED, 0)) }
-    var lastOrder by remember { mutableStateOf(sp.getString(GiftSettings.KEY_LAST_ORDER, "").orEmpty()) }
-    var lastTime by remember { mutableStateOf(sp.getLong(GiftSettings.KEY_LAST_TIME, 0L)) }
-    var delayText by remember { mutableStateOf(sp.getInt(GiftSettings.KEY_DELAY_VALUE, 0).toString()) }
-
-    PageScaffold(
-        title = provider.title(),
-        largeTitle = provider.title(),
-        scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "自动领取") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        sp,
-                        GiftSettings.KEY_ENABLE,
-                        "自动抢礼物",
-                        "收到礼物消息时自动静默领取",
-                        false
-                    )
-                    SwitchRow(
-                        sp,
-                        GiftSettings.KEY_LOG_ENABLE,
-                        "记录日志",
-                        "在 LSPosed 日志中输出领取过程，便于排查问题",
-                        false
-                    )
-                }
-            }
-            item { SmallTitle(text = "领取设置") }
-            item {
-                SettingsCard {
-                    InputRow(
-                        title = "延迟领取",
-                        summary = "收到礼物后延迟多少毫秒再领取，0 为立即领取",
-                        value = delayText,
-                        onValueChange = { raw ->
-                            val text = raw.filter { it.isDigit() }.take(6)
-                            delayText = text
-                            sp.edit()
-                                .putInt(GiftSettings.KEY_DELAY_VALUE, text.toIntOrNull() ?: 0)
-                                .putInt(GiftSettings.KEY_DELAY_UNIT, 0)
-                                .apply()
-                        }
-                    )
-                }
-            }
-            item { SmallTitle(text = "领取统计") }
-            item {
-                SettingsCard {
-                    InfoRow("成功", successCount.toString())
-                    InfoRow("失败", failedCount.toString())
-                    InfoRow("最近订单", lastOrder.ifEmpty { "无" })
-                    InfoRow("最近时间", if (lastTime > 0L) timeFormat.format(Date(lastTime)) else "无")
-                    InfoRow("刷新统计", "") {
-                        successCount = sp.getInt(GiftSettings.KEY_SUCCESS, 0)
-                        failedCount = sp.getInt(GiftSettings.KEY_FAILED, 0)
-                        lastOrder = sp.getString(GiftSettings.KEY_LAST_ORDER, "").orEmpty()
-                        lastTime = sp.getLong(GiftSettings.KEY_LAST_TIME, 0L)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun FeatureSettingsPage(
     context: Context,
     provider: FeatureSettingsProvider,
     onBack: () -> Unit
 ) {
     when (provider.featureId()) {
-        AutoGiftFeature.ID -> GiftMiuixPage(context, provider, onBack)
-        AutoTransferFeature.ID -> AutoTransferMiuixPage(context, provider, onBack)
-        FakeWalletBalanceFeature.ID -> FakeWalletBalanceMiuixPage(context, provider, onBack)
         RealNameTailFeature.ID -> RealNameTailMiuixPage(context, provider, onBack)
         GroupNicknameColorSettings.FEATURE_ID -> GroupNicknameColorMiuixPage(context, provider, onBack)
         MemberTitleFeature.ID -> MemberTitleMiuixPage(context, provider, onBack)
@@ -3629,14 +3446,6 @@ internal fun FeatureSettingsPage(
             summary = "在群成员资料页添加历史发言记录入口",
             onBack = onBack
         )
-        RedPacketDetailsSettingsProvider.FEATURE_ID -> HchatExtraToggleMiuixPage(
-            context = context,
-            provider = provider,
-            key = HchatExtraSettings.KEY_RED_PACKET_DETAILS,
-            defaultValue = HchatExtraSettings.DEFAULT_RED_PACKET_DETAILS,
-            summary = "红包详情页显示金额、个数和领取时间",
-            onBack = onBack
-        )
         SkipWebRiskSettingsProvider.FEATURE_ID -> HchatExtraToggleMiuixPage(
             context = context,
             provider = provider,
@@ -3652,7 +3461,6 @@ internal fun FeatureSettingsPage(
         CustomNotificationFeature.ID -> CustomNotificationMiuixPage(context, provider, onBack)
         KeywordNotificationFeature.ID -> KeywordNotificationMiuixPage(context, provider, onBack)
         TextSpeechFeature.ID -> TextSpeechMiuixPage(context, provider, onBack)
-        ZombieCheckFeature.ID -> ZombieCheckMiuixPage(context, provider, onBack)
         WeChatKeepAliveFeature.ID -> WeChatKeepAliveMiuixPage(context, provider, onBack)
         QuoteDeleteClearFeature.ID -> QuoteDeleteClearMiuixPage(context, provider, onBack)
         EmojiSaveFeature.ID -> EmojiSaveMiuixPage(context, provider, onBack)
@@ -10459,7 +10267,7 @@ internal fun CustomNotificationRuleEditorPage(
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "铃声") }
             item {
                 SettingsCard {
-                    ActionRow("选择系统铃声", ringtoneDisplayName(context, ringtone, AutoTransferSettings.NOTIFY_SOUND_MODE_SYSTEM)) {
+                    ActionRow("选择系统铃声", ringtoneDisplayName(context, ringtone, custom = false)) {
                         val activity = context as? Activity
                         if (activity == null) {
                             Toast.makeText(context, "当前页面无法打开铃声选择器", Toast.LENGTH_SHORT).show()
@@ -10471,7 +10279,7 @@ internal fun CustomNotificationRuleEditorPage(
                         }
                     }
                     InsetDivider()
-                    ActionRow("从文件选择铃声", if (ringtone.isBlank()) "未选择" else ringtoneDisplayName(context, ringtone, AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM)) {
+                    ActionRow("从文件选择铃声", if (ringtone.isBlank()) "未选择" else ringtoneDisplayName(context, ringtone, custom = true)) {
                         val activity = context as? Activity
                         if (activity == null) {
                             Toast.makeText(context, "当前页面无法打开文件选择器", Toast.LENGTH_SHORT).show()
@@ -10561,7 +10369,7 @@ internal fun customNotificationRuleSummary(context: Context, rule: CustomNotific
     val items = ArrayList<String>()
     if (!rule.enabled) items += "未启用"
     if (rule.mode == CustomNotificationSettings.MODE_DND) items += "免打扰"
-    if (rule.sound) items += if (rule.ringtone.isBlank()) "铃声" else ringtoneDisplayName(context, rule.ringtone, AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM)
+    if (rule.sound) items += if (rule.ringtone.isBlank()) "铃声" else ringtoneDisplayName(context, rule.ringtone, custom = true)
     if (rule.vibrate) items += "震动"
     if (rule.markRead) items += "已读按钮"
     if (rule.quickReply) items += if (rule.quoteQuickReply) "引用快捷回复" else "快捷回复"
@@ -11198,180 +11006,268 @@ internal fun TextSpeechMainPage(
     }
 }
 
-internal enum class ZombieCheckSelection {
-    TARGETS,
-    EXCLUDED,
-    DELETE
-}
-
-internal data class ZombieCheckDeleteTarget(val wxid: String, val name: String)
-
-internal sealed class ZombieCheckRoute {
-    object Main : ZombieCheckRoute()
-    data class ContactPicker(
-        val selection: ZombieCheckSelection,
-        val request: ContactPickerRequest
-    ) : ZombieCheckRoute()
-}
-
 @Composable
-internal fun ZombieCheckMiuixPage(
+internal fun AutoMessageForwardMiuixPage(
     context: Context,
     provider: FeatureSettingsProvider,
     onBack: () -> Unit
 ) {
-    val settings = remember { ZombieCheckSettings(context) }
-    var route by remember { mutableStateOf<ZombieCheckRoute>(ZombieCheckRoute.Main) }
-    var targetIds by remember { mutableStateOf(settings.targetIds()) }
-    var excludedIds by remember { mutableStateOf(settings.excludedIds()) }
-    var pendingDeleteTargets by remember { mutableStateOf(emptyList<ZombieCheckDeleteTarget>()) }
+    AutoMessageForwardSettingsUi.Page(context, provider, onBack)
+}
+
+internal object AutoMessageForwardSettingsUi {
+@Composable
+fun Page(
+    context: Context,
+    provider: FeatureSettingsProvider,
+    onBack: () -> Unit
+) {
+    val settings = remember { AutoMessageForwardSettings }
+    var enabled by remember { mutableStateOf(settings.isEnabled(context)) }
+    var rules by remember { mutableStateOf(settings.rules(context)) }
+    var route by remember { mutableStateOf(AutoMessageForwardRoute.MAIN) }
+    var draft by remember { mutableStateOf<AutoMessageForwardRule?>(null) }
+    var pickerField by remember { mutableStateOf<AutoMessageForwardContactField?>(null) }
+    var ruleQuery by remember { mutableStateOf("") }
+    val ruleListState = rememberLazyListState()
+    val editorListState = rememberLazyListState()
+
+    fun saveRules(next: List<AutoMessageForwardRule>) {
+        rules = next
+        settings.saveRules(context, next)
+    }
 
     SettingsRouteTransition(
         targetState = route,
-        label = "ZombieCheckRoute",
-        depthOf = { if (it is ZombieCheckRoute.Main) 0 else 1 }
+        label = "AutoMessageForwardRoute",
+        depthOf = {
+            when (it) {
+                AutoMessageForwardRoute.MAIN -> 0
+                AutoMessageForwardRoute.RULES -> 1
+                AutoMessageForwardRoute.EDITOR -> 2
+                AutoMessageForwardRoute.CONTACTS,
+                AutoMessageForwardRoute.MEMBERS,
+                AutoMessageForwardRoute.TYPES,
+                AutoMessageForwardRoute.REPLACEMENTS -> 3
+            }
+        }
     ) { currentRoute ->
         when (currentRoute) {
-            ZombieCheckRoute.Main -> ZombieCheckMainPage(
-                context = context,
+            AutoMessageForwardRoute.MAIN -> AutoMessageForwardMainPage(
                 provider = provider,
-                targetIds = targetIds,
-                excludedIds = excludedIds,
-                pendingDeleteTargets = pendingDeleteTargets,
+                enabled = enabled,
+                rules = rules,
                 onBack = onBack,
-                onPickTargets = {
-                    route = ZombieCheckRoute.ContactPicker(
-                        ZombieCheckSelection.TARGETS,
-                        ContactPickerRequest(
-                            title = "选择检测好友",
-                            mode = ContactPickerMode.FRIENDS,
-                            multiSelect = true,
-                            existingValue = targetIds.joinToString("|"),
-                            onValue = {},
-                            enableLabels = true
-                        )
-                    )
+                onEnabledChange = {
+                    enabled = it
+                    settings.setEnabled(context, it)
                 },
-                onPickExcluded = {
-                    route = ZombieCheckRoute.ContactPicker(
-                        ZombieCheckSelection.EXCLUDED,
-                        ContactPickerRequest(
-                            title = "选择排除好友",
-                            mode = ContactPickerMode.FRIENDS,
-                            multiSelect = true,
-                            existingValue = excludedIds.joinToString("|"),
-                            onValue = {},
-                            enableLabels = true
-                        )
-                    )
+                onOpenRules = { route = AutoMessageForwardRoute.RULES }
+            )
+            AutoMessageForwardRoute.RULES -> AutoMessageForwardRuleListPage(
+                rules = rules,
+                listState = ruleListState,
+                query = ruleQuery,
+                onQueryChange = { ruleQuery = it },
+                onBack = { route = AutoMessageForwardRoute.MAIN },
+                onAdd = {
+                    draft = settings.newRule(rules.size + 1)
+                    route = AutoMessageForwardRoute.EDITOR
                 },
-                onPickDelete = {
-                    val detectedIds = ZombieCheckController.snapshot().results
-                        .filter { it.type == ZombieCheckResultType.DEAD }
-                        .map { it.wxid }
-                        .toSet()
-                    route = ZombieCheckRoute.ContactPicker(
-                        ZombieCheckSelection.DELETE,
-                        ContactPickerRequest(
-                            title = "批量删除好友",
-                            mode = ContactPickerMode.FRIENDS,
-                            multiSelect = true,
-                            existingValue = detectedIds.joinToString("|"),
-                            onValue = {},
-                            enableLabels = true
-                        )
-                    )
+                onEdit = {
+                    draft = it
+                    route = AutoMessageForwardRoute.EDITOR
                 },
-                onDismissDelete = { pendingDeleteTargets = emptyList() },
-                onConfirmDelete = { clearRecord, delaySeconds ->
-                    val result = ZombieCheckController.deleteFriends(
-                        pendingDeleteTargets.map { it.wxid },
-                        clearRecord,
-                        delaySeconds
-                    )
-                    pendingDeleteTargets = emptyList()
-                    result
+                onToggle = { rule, checked ->
+                    saveRules(rules.map { if (it.id == rule.id) rule.copy(enabled = checked) else it })
+                },
+                onDelete = { rule ->
+                    saveRules(rules.filterNot { it.id == rule.id })
+                    Toast.makeText(context, "规则已删除", Toast.LENGTH_SHORT).show()
+                },
+                onBatchDelete = { selected ->
+                    val ids = selected.mapTo(HashSet()) { it.id }
+                    saveRules(rules.filterNot { it.id in ids })
+                    Toast.makeText(context, "已删除 ${selected.size} 条规则", Toast.LENGTH_SHORT).show()
                 }
             )
-            is ZombieCheckRoute.ContactPicker -> ContactPickerPage(
-                context = context,
-                request = currentRoute.request,
-                onBack = { route = ZombieCheckRoute.Main },
-                onConfirm = { picked ->
-                    val ids = picked.map { it.id }.filter { it.isNotBlank() }.toSet()
-                    when (currentRoute.selection) {
-                        ZombieCheckSelection.TARGETS -> {
-                            targetIds = ids
-                            settings.saveTargetIds(ids)
-                        }
-                        ZombieCheckSelection.EXCLUDED -> {
-                            excludedIds = ids
-                            settings.saveExcludedIds(ids)
-                        }
-                        ZombieCheckSelection.DELETE -> {
-                            pendingDeleteTargets = picked.map {
-                                ZombieCheckDeleteTarget(it.id, it.label.ifBlank { it.id })
+            AutoMessageForwardRoute.EDITOR -> {
+                val current = draft
+                if (current == null) {
+                    route = AutoMessageForwardRoute.RULES
+                } else {
+                    AutoMessageForwardRuleEditorPage(
+                        rule = current,
+                        listState = editorListState,
+                        onBack = { route = AutoMessageForwardRoute.RULES },
+                        onDraftChange = { draft = it },
+                        onPickContacts = { next, field ->
+                            draft = next
+                            pickerField = field
+                            route = AutoMessageForwardRoute.CONTACTS
+                        },
+                        onPickMembers = { next ->
+                            draft = next
+                            route = AutoMessageForwardRoute.MEMBERS
+                        },
+                        onPickTypes = { next ->
+                            draft = next
+                            route = AutoMessageForwardRoute.TYPES
+                        },
+                        onPickReplacementRules = { next ->
+                            draft = next
+                            route = AutoMessageForwardRoute.REPLACEMENTS
+                        },
+                        onSave = { saved ->
+                            val clean = saved.copy(
+                                name = saved.name.trim(),
+                                sourceMemberIds = retainAutoMessageForwardSourceMembers(
+                                    saved.sourceMemberIds,
+                                    saved.sourceIds
+                                )
+                            )
+                            when {
+                                clean.name.isBlank() -> Toast.makeText(context, "请输入规则名称", Toast.LENGTH_SHORT).show()
+                                clean.sourceIds.isEmpty() -> Toast.makeText(context, "请选择监听会话", Toast.LENGTH_SHORT).show()
+                                clean.targetIds.isEmpty() -> Toast.makeText(context, "请选择转发会话", Toast.LENGTH_SHORT).show()
+                                clean.messageKinds.isEmpty() -> Toast.makeText(context, "至少选择一种消息类型", Toast.LENGTH_SHORT).show()
+                                else -> {
+                                    saveRules(
+                                        if (rules.any { it.id == clean.id }) {
+                                            rules.map { if (it.id == clean.id) clean else it }
+                                        } else {
+                                            rules + clean
+                                        }
+                                    )
+                                    draft = null
+                                    Toast.makeText(context, "规则已保存", Toast.LENGTH_SHORT).show()
+                                    route = AutoMessageForwardRoute.RULES
+                                }
                             }
                         }
-                    }
-                    route = ZombieCheckRoute.Main
+                    )
                 }
-            )
+            }
+            AutoMessageForwardRoute.CONTACTS -> {
+                val current = draft
+                val field = pickerField
+                if (current == null || field == null) {
+                    route = AutoMessageForwardRoute.EDITOR
+                } else {
+                    val sources = field == AutoMessageForwardContactField.SOURCES
+                    val contactRequest = remember(current.id, field, current.sourceIds, current.targetIds) {
+                        ContactPickerRequest(
+                            title = if (sources) "选择监听会话" else "选择转发会话",
+                            mode = if (sources) ContactPickerMode.ALL_CHATS else ContactPickerMode.BOTH,
+                            multiSelect = true,
+                            existingValue = formatIds(if (sources) current.sourceIds else current.targetIds),
+                            onValue = { value ->
+                                val selected = parseIds(value)
+                                draft = if (sources) current.copy(
+                                    sourceIds = selected,
+                                    sourceMemberIds = retainAutoMessageForwardSourceMembers(current.sourceMemberIds, selected)
+                                )
+                                else current.copy(targetIds = selected)
+                                pickerField = null
+                                route = AutoMessageForwardRoute.EDITOR
+                            },
+                            enableLabels = true
+                        )
+                    }
+                    ContactPickerPage(
+                        context = context,
+                        request = contactRequest,
+                        onBack = {
+                            pickerField = null
+                            route = AutoMessageForwardRoute.EDITOR
+                        },
+                        onConfirm = { selected ->
+                            val value = formatIds(selected.map { it.id })
+                            val ids = parseIds(value)
+                            draft = if (sources) current.copy(
+                                sourceIds = ids,
+                                sourceMemberIds = retainAutoMessageForwardSourceMembers(current.sourceMemberIds, ids)
+                            )
+                            else current.copy(targetIds = ids)
+                            pickerField = null
+                            route = AutoMessageForwardRoute.EDITOR
+                        }
+                    )
+                }
+            }
+            AutoMessageForwardRoute.MEMBERS -> {
+                val current = draft
+                val sourceGroups = current?.sourceIds.orEmpty().filterTo(linkedSetOf(), ::isAutoMessageForwardGroupId)
+                if (current == null || sourceGroups.isEmpty()) {
+                    route = AutoMessageForwardRoute.EDITOR
+                } else {
+                    val request = remember(current.id, current.sourceMemberIds, sourceGroups) {
+                        GroupMemberPickerRequest(
+                            title = "选择监听群成员",
+                            existingValue = formatGroupMemberEntries(current.sourceMemberIds),
+                            onValue = {},
+                            allowedGroupIds = sourceGroups
+                        )
+                    }
+                    GroupMemberPickerPage(
+                        context = context,
+                        request = request,
+                        onBack = { route = AutoMessageForwardRoute.EDITOR },
+                        onConfirm = { entries ->
+                            draft = current.copy(sourceMemberIds = entries.toSet())
+                            Toast.makeText(context, "已选择 ${entries.size} 个群成员", Toast.LENGTH_SHORT).show()
+                            route = AutoMessageForwardRoute.EDITOR
+                        }
+                    )
+                }
+            }
+            AutoMessageForwardRoute.TYPES -> {
+                val current = draft
+                if (current == null) {
+                    route = AutoMessageForwardRoute.EDITOR
+                } else {
+                    AutoMessageForwardTypePickerPage(
+                        selectedKinds = current.messageKinds,
+                        onBack = { route = AutoMessageForwardRoute.EDITOR },
+                        onConfirm = {
+                            draft = current.copy(messageKinds = it)
+                            route = AutoMessageForwardRoute.EDITOR
+                        }
+                    )
+                }
+            }
+            AutoMessageForwardRoute.REPLACEMENTS -> {
+                val current = draft
+                if (current == null) {
+                    route = AutoMessageForwardRoute.EDITOR
+                } else {
+                    KeywordReplacementRulesPage(
+                        context = context,
+                        initialRules = current.keywordReplacements,
+                        onBack = { route = AutoMessageForwardRoute.EDITOR },
+                        onSave = { updated ->
+                            draft = current.copy(keywordReplacements = updated)
+                            Toast.makeText(context, "替换规则已保存", Toast.LENGTH_SHORT).show()
+                            route = AutoMessageForwardRoute.EDITOR
+                        }
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-internal fun ZombieCheckMainPage(
-    context: Context,
+internal fun AutoMessageForwardMainPage(
     provider: FeatureSettingsProvider,
-    targetIds: Set<String>,
-    excludedIds: Set<String>,
-    pendingDeleteTargets: List<ZombieCheckDeleteTarget>,
+    enabled: Boolean,
+    rules: List<AutoMessageForwardRule>,
     onBack: () -> Unit,
-    onPickTargets: () -> Unit,
-    onPickExcluded: () -> Unit,
-    onPickDelete: () -> Unit,
-    onDismissDelete: () -> Unit,
-    onConfirmDelete: (Boolean, Int) -> ZombieCheckActionResult
+    onEnabledChange: (Boolean) -> Unit,
+    onOpenRules: () -> Unit
 ) {
-    val sp = remember { HchatStorage.preferences(context, ZombieCheckSettings.PREFS_NAME) }
-    var snapshot by remember { mutableStateOf(ZombieCheckController.snapshot()) }
-    var enabled by remember { mutableStateOf(sp.getBoolean(ZombieCheckSettings.KEY_ENABLE, ZombieCheckSettings.DEFAULT_ENABLE)) }
-    var autoTag by remember { mutableStateOf(sp.getBoolean(ZombieCheckSettings.KEY_AUTO_TAG, ZombieCheckSettings.DEFAULT_AUTO_TAG)) }
-    var labelName by remember { mutableStateOf(sp.getString(ZombieCheckSettings.KEY_LABEL_NAME, ZombieCheckSettings.DEFAULT_LABEL_NAME).orEmpty()) }
-    var autoDelete by remember { mutableStateOf(sp.getBoolean(ZombieCheckSettings.KEY_AUTO_DELETE, ZombieCheckSettings.DEFAULT_AUTO_DELETE)) }
-    var clearRecord by remember { mutableStateOf(sp.getBoolean(ZombieCheckSettings.KEY_CLEAR_RECORD, ZombieCheckSettings.DEFAULT_CLEAR_RECORD)) }
-    var keepAwake by remember { mutableStateOf(sp.getBoolean(ZombieCheckSettings.KEY_KEEP_AWAKE, ZombieCheckSettings.DEFAULT_KEEP_AWAKE)) }
-    var minDelay by remember { mutableStateOf(sp.getInt(ZombieCheckSettings.KEY_MIN_DELAY_SECONDS, ZombieCheckSettings.DEFAULT_MIN_DELAY_SECONDS).toString()) }
-    var maxDelay by remember { mutableStateOf(sp.getInt(ZombieCheckSettings.KEY_MAX_DELAY_SECONDS, ZombieCheckSettings.DEFAULT_MAX_DELAY_SECONDS).toString()) }
-    var timeout by remember { mutableStateOf(sp.getInt(ZombieCheckSettings.KEY_TIMEOUT_SECONDS, ZombieCheckSettings.DEFAULT_TIMEOUT_SECONDS).toString()) }
-    var retries by remember { mutableStateOf(sp.getInt(ZombieCheckSettings.KEY_MAX_RETRIES, ZombieCheckSettings.DEFAULT_MAX_RETRIES).toString()) }
-    var deleteDelay by remember { mutableStateOf(sp.getInt(ZombieCheckSettings.KEY_DELETE_DELAY_SECONDS, ZombieCheckSettings.DEFAULT_DELETE_DELAY_SECONDS).toString()) }
-    var confirmAutoDelete by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            snapshot = ZombieCheckController.snapshot()
-            delay(500L)
-        }
-    }
-
-    fun saveInt(key: String, value: String, range: IntRange) {
-        value.toIntOrNull()?.coerceIn(range.first, range.last)?.let {
-            sp.edit().putInt(key, it).apply()
-        }
-    }
-
-    fun toastResult(result: ZombieCheckActionResult) {
-        Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
-        snapshot = ZombieCheckController.snapshot()
-    }
-
-    val notableResults = snapshot.results.filter { it.type != ZombieCheckResultType.NORMAL }.asReversed()
-
     PageScaffold(
         title = provider.title(),
         largeTitle = provider.title(),
@@ -11386,274 +11282,397 @@ internal fun ZombieCheckMainPage(
                 bottom = padding.calculateBottomPadding() + 84.dp
             )
         ) {
-            item { SmallTitle(text = "检测") }
+            item { SmallTitle(text = "消息自动转发") }
             item {
                 SettingsCard {
                     SwitchRow(
                         checked = enabled,
-                        title = "启用僵尸粉检测",
-                        summary = "使用微信转账下单接口核验好友关系，不会确认付款",
-                        onCheckedChange = {
-                            enabled = it
-                            sp.edit().putBoolean(ZombieCheckSettings.KEY_ENABLE, it).apply()
-                            if (!it && (snapshot.running || snapshot.deleting)) {
-                                toastResult(ZombieCheckController.pause())
-                            }
-                        }
+                        title = "启用消息自动转发",
+                        summary = "默认不转发自己发送的消息，可在每条规则中单独开启",
+                        onCheckedChange = onEnabledChange
                     )
-                    InsetDivider()
-                    InfoRow("状态", if (snapshot.ready) snapshot.status else "检测接口定位中")
-                    InsetDivider()
-                    InfoRow(
-                        "进度",
-                        "已检测 ${snapshot.checkedCount}/${snapshot.totalCount}，异常 ${snapshot.deadCount}，失败 ${snapshot.unknownCount}"
-                    )
-                    if (snapshot.deleting || snapshot.deleteTotalCount > 0) {
-                        InsetDivider()
-                        InfoRow(
-                            "删除进度",
-                            "已处理 ${snapshot.deleteCompletedCount}/${snapshot.deleteTotalCount}，已提交 ${snapshot.deleteSuccessCount}，失败 ${snapshot.deleteFailureCount}"
-                        )
-                    }
-                    if (snapshot.currentName.isNotBlank()) {
-                        InsetDivider()
-                        InfoRow("当前好友", snapshot.currentName)
-                    }
-                    InsetDivider()
-                    ActionRow("检测范围", if (targetIds.isEmpty()) "全部好友" else "已选择 ${targetIds.size} 位好友", onPickTargets)
-                    InsetDivider()
-                    ActionRow("排除好友", if (excludedIds.isEmpty()) "未排除" else "已排除 ${excludedIds.size} 位好友", onPickExcluded)
                     InsetDivider()
                     ActionRow(
-                        if (snapshot.running || snapshot.deleting) "停止当前任务" else "开始 / 继续检测",
-                        when {
-                            snapshot.deleting -> "停止后不再删除剩余好友"
-                            snapshot.running -> "暂停后保留当前队列"
-                            else -> "按当前范围继续未完成进度"
+                        title = "转发规则",
+                        summary = if (rules.isEmpty()) "暂无规则" else "${rules.size} 条规则，${rules.count { it.enabled }} 条启用",
+                        onClick = onOpenRules
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AutoMessageForwardRuleListPage(
+    rules: List<AutoMessageForwardRule>,
+    listState: LazyListState,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onEdit: (AutoMessageForwardRule) -> Unit,
+    onToggle: (AutoMessageForwardRule, Boolean) -> Unit,
+    onDelete: (AutoMessageForwardRule) -> Unit,
+    onBatchDelete: (List<AutoMessageForwardRule>) -> Unit
+) {
+    val context = LocalContext.current
+    var batchDeleteMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    val visible = rules.filter { rule ->
+        val lower = query.trim().lowercase(Locale.US)
+        lower.isBlank() ||
+            rule.name.lowercase(Locale.US).contains(lower) ||
+            rule.sourceIds.any { it.lowercase(Locale.US).contains(lower) } ||
+            rule.sourceMemberIds.any { it.lowercase(Locale.US).contains(lower) } ||
+            rule.targetIds.any { it.lowercase(Locale.US).contains(lower) } ||
+            autoMessageForwardRuleSummary(rule).lowercase(Locale.US).contains(lower)
+    }
+    val visibleIds = visible.mapTo(LinkedHashSet()) { it.id }
+    val selected = rules.filter { it.id in selectedIds }
+    val allVisibleSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
+    val scrollBehavior = MiuixScrollBehavior()
+    PageScaffold(
+        title = "转发规则",
+        largeTitle = "转发规则",
+        scrollBehavior = scrollBehavior,
+        bottomBar = {
+            if (batchDeleteMode) {
+                BottomActionBar(
+                    primaryText = "删除所选（${selected.size}）",
+                    onPrimaryClick = {
+                        if (selected.isEmpty()) Toast.makeText(context, "请先选择规则", Toast.LENGTH_SHORT).show()
+                        else showDeleteConfirm = true
+                    },
+                    secondaryText = "取消",
+                    onSecondaryClick = {
+                        batchDeleteMode = false
+                        selectedIds = emptySet()
+                    },
+                    middleText = if (visibleIds.isEmpty()) null else if (allVisibleSelected) "取消全选" else "全选",
+                    onMiddleClick = if (visibleIds.isEmpty()) null else {
+                        {
+                            selectedIds = if (allVisibleSelected) selectedIds - visibleIds else selectedIds + visibleIds
                         }
-                    ) {
-                        toastResult(
-                            if (snapshot.running || snapshot.deleting) {
-                                ZombieCheckController.pause()
-                            } else {
-                                ZombieCheckController.start()
-                            }
+                    }
+                )
+            } else {
+                BottomActionBar(
+                    primaryText = "新增规则",
+                    onPrimaryClick = onAdd,
+                    secondaryText = "返回",
+                    onSecondaryClick = onBack,
+                    middleText = if (rules.isEmpty()) null else "批量删除",
+                    onMiddleClick = if (rules.isEmpty()) null else {
+                        {
+                            batchDeleteMode = true
+                            selectedIds = emptySet()
+                        }
+                    }
+                )
+            }
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 84.dp)
+        ) {
+            item {
+                SettingsCard {
+                    InputRow("搜索", "按规则名、会话、群成员或消息类型筛选", query, onValueChange = onQueryChange)
+                }
+            }
+            if (visible.isEmpty()) {
+                item { SettingsCard { EmptyText("暂无规则") } }
+            } else {
+                visible.forEachIndexed { index, rule ->
+                    item {
+                        SmallTitle(
+                            modifier = Modifier.padding(top = if (index == 0) 10.dp else 18.dp),
+                            text = "规则 ${index + 1}"
                         )
                     }
-                    InsetDivider()
-                    ActionRow("重置检测进度", "清空断点、结果和运行日志") {
-                        toastResult(ZombieCheckController.reset())
-                    }
-                }
-            }
-
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "异常处理") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        checked = autoTag,
-                        title = "自动追加标签",
-                        summary = "保留好友现有标签后追加指定标签",
-                        onCheckedChange = {
-                            autoTag = it
-                            sp.edit().putBoolean(ZombieCheckSettings.KEY_AUTO_TAG, it).apply()
-                        }
-                    )
-                    if (autoTag) {
-                        InsetDivider()
-                        InputRow("标签名称", "检测到好友关系异常时追加", labelName) {
-                            labelName = it
-                            sp.edit().putString(ZombieCheckSettings.KEY_LABEL_NAME, it.trim()).apply()
-                        }
-                    }
-                    InsetDivider()
-                    SwitchRow(
-                        checked = autoDelete,
-                        title = "自动删除异常好友",
-                        summary = "高风险操作，默认关闭；暂停检测会取消尚未执行的删除",
-                        onCheckedChange = {
-                            if (it) {
-                                confirmAutoDelete = true
+                    item {
+                        SettingsCard {
+                            if (batchDeleteMode) {
+                                OptionChoiceRow(
+                                    item = OptionItem(rule.name.ifBlank { "未命名规则" }, index, autoMessageForwardRuleSummary(rule)),
+                                    selected = rule.id in selectedIds,
+                                    onClick = {
+                                        selectedIds = if (rule.id in selectedIds) selectedIds - rule.id else selectedIds + rule.id
+                                    }
+                                )
                             } else {
-                                autoDelete = false
-                                sp.edit().putBoolean(ZombieCheckSettings.KEY_AUTO_DELETE, false).apply()
+                                SwitchRow(
+                                    checked = rule.enabled,
+                                    title = rule.name.ifBlank { "未命名规则" },
+                                    summary = autoMessageForwardRuleSummary(rule),
+                                    onCheckedChange = { onToggle(rule, it) }
+                                )
+                                InsetDivider()
+                                ActionRow("编辑", "修改监听会话、转发会话和消息类型") { onEdit(rule) }
+                                InsetDivider()
+                                ActionRow("删除", "移除此规则") { onDelete(rule) }
                             }
-                        }
-                    )
-                    InsetDivider()
-                    SwitchRow(
-                        checked = clearRecord,
-                        title = "同时清理聊天记录",
-                        summary = "同时用于自动删除和批量删除",
-                        onCheckedChange = {
-                            clearRecord = it
-                            sp.edit().putBoolean(ZombieCheckSettings.KEY_CLEAR_RECORD, it).apply()
-                        }
-                    )
-                    InsetDivider()
-                    NumberInputRow("删除间隔", "自动删除和批量删除的等待秒数，0-300", deleteDelay) {
-                        deleteDelay = it
-                        saveInt(ZombieCheckSettings.KEY_DELETE_DELAY_SECONDS, it, 0..300)
-                    }
-                    InsetDivider()
-                    ActionRow(
-                        "批量删除好友",
-                        when {
-                            snapshot.deleting -> "正在处理 ${snapshot.deleteCompletedCount}/${snapshot.deleteTotalCount}"
-                            snapshot.deadCount > 0 -> "可按标签筛选，默认选中 ${snapshot.deadCount} 位异常好友"
-                            else -> "从好友或微信标签中多选后删除"
-                        }
-                    ) {
-                        if (snapshot.running || snapshot.deleting) {
-                            Toast.makeText(context, "请先停止当前任务", Toast.LENGTH_SHORT).show()
-                        } else {
-                            onPickDelete()
-                        }
-                    }
-                    InsetDivider()
-                    SwitchRow(
-                        checked = keepAwake,
-                        title = "检测期间保持 CPU 运行",
-                        summary = "使用 WakeLock，长时间检测会增加耗电",
-                        onCheckedChange = {
-                            keepAwake = it
-                            sp.edit().putBoolean(ZombieCheckSettings.KEY_KEEP_AWAKE, it).apply()
-                        }
-                    )
-                }
-            }
-
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "请求参数") }
-            item {
-                SettingsCard {
-                    NumberInputRow("最小间隔", "单位秒，0-60", minDelay) {
-                        minDelay = it
-                        saveInt(ZombieCheckSettings.KEY_MIN_DELAY_SECONDS, it, 0..60)
-                    }
-                    InsetDivider()
-                    NumberInputRow("最大间隔", "单位秒，0-120", maxDelay) {
-                        maxDelay = it
-                        saveInt(ZombieCheckSettings.KEY_MAX_DELAY_SECONDS, it, 0..120)
-                    }
-                    InsetDivider()
-                    NumberInputRow("请求超时", "单位秒，5-60", timeout) {
-                        timeout = it
-                        saveInt(ZombieCheckSettings.KEY_TIMEOUT_SECONDS, it, 5..60)
-                    }
-                    InsetDivider()
-                    NumberInputRow("超时重试", "每位好友最多重试 0-5 次", retries) {
-                        retries = it
-                        saveInt(ZombieCheckSettings.KEY_MAX_RETRIES, it, 0..5)
-                    }
-                }
-            }
-
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "异常结果 · ${notableResults.size}") }
-            item {
-                SettingsCard {
-                    if (notableResults.isEmpty()) {
-                        InfoRow("暂无异常结果", "正常好友不会逐项显示")
-                    } else {
-                        notableResults.take(50).forEachIndexed { index, result ->
-                            if (index > 0) InsetDivider()
-                            val resultType = if (result.type == ZombieCheckResultType.DEAD) "好友关系异常" else "检测失败"
-                            val resultSummary = if (result.message.isBlank()) resultType else "$resultType · ${result.message}"
-                            ZombieCheckResultRow(
-                                result.name,
-                                resultSummary
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (snapshot.logs.isNotEmpty()) {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "运行日志") }
-                item {
-                    SettingsCard {
-                        snapshot.logs.takeLast(12).asReversed().forEachIndexed { index, log ->
-                            if (index > 0) InsetDivider()
-                            InfoRow("记录", log)
                         }
                     }
                 }
             }
         }
     }
+    BatchDeleteConfirmDialog(
+        show = showDeleteConfirm,
+        message = "将删除已选的 ${selected.size} 条转发规则，此操作不可撤销。",
+        labels = selected.map { it.name.ifBlank { "未命名规则" } },
+        onDismiss = { showDeleteConfirm = false },
+        onConfirm = {
+            val targets = selected
+            showDeleteConfirm = false
+            batchDeleteMode = false
+            selectedIds = emptySet()
+            onBatchDelete(targets)
+        }
+    )
+}
 
-    if (confirmAutoDelete) {
-        WindowDialog(
-            show = true,
-            title = "启用自动删除",
-            onDismissRequest = { confirmAutoDelete = false },
-            content = {
-                Column {
-                    Text(
-                        text = "检测依据来自微信支付接口返回文案。支付风控或服务端文案变化可能产生检测失败，请先小范围验证结果。",
-                        color = MiuixTheme.colorScheme.onSurface,
-                        fontSize = 14.sp
-                    )
-                    TextButton(
-                        text = "确认启用",
-                        onClick = {
-                            autoDelete = true
-                            sp.edit().putBoolean(ZombieCheckSettings.KEY_AUTO_DELETE, true).apply()
-                            confirmAutoDelete = false
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                    TextButton(
-                        text = "取消",
-                        onClick = { confirmAutoDelete = false },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
+@Composable
+internal fun AutoMessageForwardRuleEditorPage(
+    rule: AutoMessageForwardRule,
+    listState: LazyListState,
+    onBack: () -> Unit,
+    onDraftChange: (AutoMessageForwardRule) -> Unit,
+    onPickContacts: (AutoMessageForwardRule, AutoMessageForwardContactField) -> Unit,
+    onPickMembers: (AutoMessageForwardRule) -> Unit,
+    onPickTypes: (AutoMessageForwardRule) -> Unit,
+    onPickReplacementRules: (AutoMessageForwardRule) -> Unit,
+    onSave: (AutoMessageForwardRule) -> Unit
+) {
+    val context = LocalContext.current
+    val current = rule
+    val scrollBehavior = MiuixScrollBehavior()
+    PageScaffold(
+        title = "编辑转发规则",
+        largeTitle = "编辑转发规则",
+        scrollBehavior = scrollBehavior,
+        bottomBar = {
+            BottomActionBar(
+                primaryText = "保存",
+                onPrimaryClick = { onSave(current) },
+                secondaryText = "返回",
+                onSecondaryClick = onBack
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 84.dp)
+        ) {
+            item { SmallTitle(text = "基础") }
+            item {
+                SettingsCard {
+                    SwitchRow(current.enabled, "启用规则", "关闭后保留配置但不触发") { onDraftChange(current.copy(enabled = it)) }
+                    InsetDivider()
+                    SwitchRow(current.forwardOwnMessages, "转发自己发送的消息", "默认关闭；模块自动转发的消息不会再次触发") {
+                        onDraftChange(current.copy(forwardOwnMessages = it))
+                    }
+                    InsetDivider()
+                    SwitchRow(current.followSourceRecall, "跟随原消息撤回", "原消息撤回后，撤回该规则自动转发的消息") {
+                        onDraftChange(current.copy(followSourceRecall = it))
+                    }
+                    InsetDivider()
+                    InputRow("规则名称", "用于列表里识别规则", current.name) { onDraftChange(current.copy(name = it)) }
+                    InsetDivider()
+                    SwitchRow(current.delayEnabled, "延迟发送", "开启后按设置时间等待再转发") {
+                        onDraftChange(current.copy(delayEnabled = it))
+                    }
+                    if (current.delayEnabled) {
+                        InsetDivider()
+                        NumberInputRow("延迟时间", "单位秒，0 表示立即发送", current.delaySeconds.toString()) {
+                            onDraftChange(current.copy(delaySeconds = it.toLongOrNull()?.coerceAtLeast(0L) ?: 0L))
+                        }
+                    }
                 }
             }
-        )
-    }
-
-    if (pendingDeleteTargets.isNotEmpty()) {
-        WindowDialog(
-            show = true,
-            title = "确认批量删除",
-            onDismissRequest = onDismissDelete,
-            content = {
-                Column {
-                    Text(
-                        text = buildString {
-                            append("将删除已选的 ${pendingDeleteTargets.size} 位好友")
-                            if (clearRecord) append("，并同时清理聊天记录")
-                            append("。此操作不可撤销。")
-                            val names = pendingDeleteTargets.take(6).joinToString("、") { it.name }
-                            if (names.isNotBlank()) append("\n\n$names")
-                            if (pendingDeleteTargets.size > 6) append(" 等")
-                        },
-                        color = MiuixTheme.colorScheme.onSurface,
-                        fontSize = 14.sp
-                    )
-                    TextButton(
-                        text = "确认删除",
-                        onClick = {
-                            val result = onConfirmDelete(
-                                clearRecord,
-                                deleteDelay.toIntOrNull()?.coerceIn(0, 300)
-                                    ?: ZombieCheckSettings.DEFAULT_DELETE_DELAY_SECONDS
-                            )
-                            toastResult(result)
-                        },
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
-                    TextButton(
-                        text = "取消",
-                        onClick = onDismissDelete,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        colors = ButtonDefaults.textButtonColorsPrimary()
-                    )
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "会话") }
+            item {
+                SettingsCard {
+                    ActionRow("监听会话", autoMessageForwardIdSummary(current.sourceIds, "未选择")) {
+                        onPickContacts(current, AutoMessageForwardContactField.SOURCES)
+                    }
+                    InsetDivider()
+                    ActionRow(
+                        "群成员范围",
+                        if (current.sourceMemberIds.isEmpty()) "不限群成员" else "已选择 ${current.sourceMemberIds.size} 个群成员"
+                    ) {
+                        if (current.sourceIds.none(::isAutoMessageForwardGroupId)) {
+                            Toast.makeText(context, "请先选择监听群聊", Toast.LENGTH_SHORT).show()
+                        } else {
+                            onPickMembers(current)
+                        }
+                    }
+                    InsetDivider()
+                    ActionRow("转发会话", autoMessageForwardIdSummary(current.targetIds, "未选择")) {
+                        onPickContacts(current, AutoMessageForwardContactField.TARGETS)
+                    }
                 }
             }
-        )
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "消息类型") }
+            item {
+                SettingsCard {
+                    ActionRow("选择消息类型", autoMessageForwardTypeSummary(current.messageKinds)) {
+                        onPickTypes(current)
+                    }
+                    InsetDivider()
+                    SwitchRow(current.includeKeywordsEnabled, "包含关键词", "开启后仅转发命中关键词的消息") {
+                        onDraftChange(current.copy(includeKeywordsEnabled = it))
+                    }
+                    if (current.includeKeywordsEnabled) {
+                        InsetDivider()
+                        InputRow("包含关键词内容", "多个关键词用 |、逗号或换行分隔", current.includeKeywords, minLines = 2) {
+                            onDraftChange(current.copy(includeKeywords = it))
+                        }
+                    }
+                    InsetDivider()
+                    SwitchRow(current.excludeKeywordsEnabled, "排除关键词", "开启后不转发命中关键词的消息") {
+                        onDraftChange(current.copy(excludeKeywordsEnabled = it))
+                    }
+                    if (current.excludeKeywordsEnabled) {
+                        InsetDivider()
+                        InputRow("排除关键词内容", "多个关键词用 |、逗号或换行分隔", current.excludeKeywords, minLines = 2) {
+                            onDraftChange(current.copy(excludeKeywords = it))
+                        }
+                    }
+                    InsetDivider()
+                    SwitchRow(current.replaceKeywordsEnabled, "替换关键词", "转发普通文字前按多条规则替换正文") {
+                        onDraftChange(current.copy(replaceKeywordsEnabled = it))
+                    }
+                    if (current.replaceKeywordsEnabled) {
+                        InsetDivider()
+                        ActionRow(
+                            "替换规则",
+                            if (current.keywordReplacements.isEmpty()) {
+                                "暂无规则"
+                            } else {
+                                "已设置 ${current.keywordReplacements.size} 条规则"
+                            }
+                        ) {
+                            onPickReplacementRules(current)
+                        }
+                    }
+                }
+            }
+        }
     }
+}
+
+@Composable
+internal fun AutoMessageForwardTypePickerPage(
+    selectedKinds: Set<String>,
+    onBack: () -> Unit,
+    onConfirm: (Set<String>) -> Unit
+) {
+    var selected by remember(selectedKinds) { mutableStateOf(selectedKinds) }
+    val options = autoMessageForwardTypeOptions()
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
+    PageScaffold(
+        title = "选择消息类型",
+        largeTitle = "选择消息类型",
+        scrollBehavior = scrollBehavior,
+        bottomBar = {
+            BottomActionBar(
+                primaryText = "保存",
+                onPrimaryClick = { onConfirm(selected) },
+                secondaryText = "返回",
+                onSecondaryClick = onBack,
+                middleText = if (selected.size == options.size) "取消全选" else "全选",
+                onMiddleClick = {
+                    selected = if (selected.size == options.size) emptySet() else options.mapTo(LinkedHashSet()) { it.first }
+                }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 84.dp)
+        ) {
+            item {
+                SettingsCard {
+                    options.forEachIndexed { index, option ->
+                        if (index > 0) InsetDivider()
+                        SwitchRow(
+                            checked = option.first in selected,
+                            title = option.second,
+                            summary = option.third
+                        ) {
+                            selected = if (it) selected + option.first else selected - option.first
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun autoMessageForwardRuleSummary(rule: AutoMessageForwardRule): String {
+    return buildString {
+        append("监听 ${rule.sourceIds.size} 个会话 → 转发到 ${rule.targetIds.size} 个会话 · ${autoMessageForwardTypeSummary(rule.messageKinds)}")
+        if (rule.sourceMemberIds.isNotEmpty()) append(" · 指定 ${rule.sourceMemberIds.size} 个群成员")
+        if (rule.forwardOwnMessages) append(" · 含自己发送")
+        if (rule.followSourceRecall) append(" · 跟随撤回")
+        if (rule.delayEnabled && rule.delaySeconds > 0L) append(" · 延迟 ${rule.delaySeconds} 秒")
+        if ((rule.includeKeywordsEnabled && rule.includeKeywords.isNotBlank()) ||
+            (rule.excludeKeywordsEnabled && rule.excludeKeywords.isNotBlank()) ||
+            (rule.replaceKeywordsEnabled && rule.keywordReplacements.isNotEmpty())
+        ) {
+            append(" · 已设置关键词")
+        }
+    }
+}
+
+internal fun autoMessageForwardIdSummary(ids: Set<String>, empty: String): String {
+    return if (ids.isEmpty()) empty else "已选择 ${ids.size} 个会话"
+}
+
+internal fun retainAutoMessageForwardSourceMembers(
+    memberIds: Set<String>,
+    sourceIds: Set<String>
+): Set<String> = memberIds.filterTo(linkedSetOf()) { it.substringBefore('/') in sourceIds }
+
+internal fun isAutoMessageForwardGroupId(value: String): Boolean =
+    value.endsWith("@chatroom") || value.endsWith("@im.chatroom")
+
+internal fun autoMessageForwardTypeSummary(kinds: Set<String>): String {
+    val options = autoMessageForwardTypeOptions().associate { it.first to it.second }
+    val labels = kinds.mapNotNull { options[it] }
+    return when {
+        labels.isEmpty() -> "未选择"
+        labels.size == options.size -> "全部支持类型"
+        labels.size <= 3 -> labels.joinToString("、")
+        else -> "${labels.take(3).joinToString("、")}等 ${labels.size} 类"
+    }
+}
+
+internal fun autoMessageForwardTypeOptions(): List<Triple<String, String, String>> {
+    return listOf(
+        Triple(WeChatMessageObserveApi.Kind.TEXT, "文字", "普通文字消息"),
+        Triple(WeChatMessageObserveApi.Kind.IMAGE, "图片", "图片消息"),
+        Triple(WeChatMessageObserveApi.Kind.VOICE, "语音", "语音消息"),
+        Triple(WeChatMessageObserveApi.Kind.VIDEO, "视频", "视频消息"),
+        Triple(WeChatMessageObserveApi.Kind.EMOJI, "表情", "动画表情消息"),
+        Triple(WeChatMessageObserveApi.Kind.QUOTE, "引用", "引用消息"),
+        Triple(WeChatMessageObserveApi.Kind.FILE, "文件", "已下载到本地的文件"),
+        Triple(WeChatMessageObserveApi.Kind.LINK, "链接", "网页链接卡片"),
+        Triple(WeChatMessageObserveApi.Kind.MUSIC, "音乐", "音乐卡片"),
+        Triple(WeChatMessageObserveApi.Kind.APP, "小程序及卡片", "其它可转发的应用消息"),
+        Triple(WeChatMessageObserveApi.Kind.LOCATION, "位置", "位置消息"),
+        Triple(WeChatMessageObserveApi.Kind.SHARE_CARD, "名片", "联系人名片"),
+        Triple(WeChatMessageObserveApi.Kind.NOTE, "聊天记录", "聊天记录等笔记消息"),
+        Triple(WeChatMessageObserveApi.Kind.VIDEO_NUMBER_VIDEO, "视频号", "视频号消息")
+    )
+}
 }

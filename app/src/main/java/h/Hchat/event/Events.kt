@@ -57,15 +57,6 @@ object Events {
         @JvmField val lookupSvrIds: Set<Long>
     )
 
-    class RedPacketDetected(
-        @JvmField val source: String?,
-        @JvmField val xml: String?,
-        @JvmField val sender: String?,
-        @JvmField val talker: String?,
-        @JvmField val nativeUrl: String?,
-        @JvmField val exclusiveRecvUser: String?
-    )
-
     class PatDetected(
         @JvmField val fromUser: String?,
         @JvmField val pattedUser: String?,

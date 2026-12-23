@@ -462,21 +462,6 @@ public final class WeChatMessageObserveApi {
                 transientMessage));
     }
 
-    private void onRedPacketDetected(Events.RedPacketDetected event) {
-        if (event == null) return;
-        dispatch(new ObservedMessage(
-                "red_packet",
-                Kind.RED_PACKET,
-                event.talker,
-                event.sender,
-                "",
-                event.xml,
-                event.nativeUrl,
-                isGroup(event.talker),
-                isSelf(event.sender),
-                null));
-    }
-
     private void onPatDetected(Events.PatDetected event) {
         if (event == null) return;
         boolean outgoing = isSelf(event.fromUser);

@@ -17,8 +17,8 @@ private fun expect(expected: Boolean, message: WeChatParsedMessage, reason: Stri
     checks++
 }
 private fun message(type: Int, content: String, source: String = "") = WeChatParsedMessage(
-    "member:\n$content", content, "room@chatroom", "self", "member", "room@chatroom", "", "",
-    true, false, type, 1L, 10L, source, "self"
+    "member:\n$content", content, "room@chatroom", "self", "member", "room@chatroom",
+    "", true, type, 1L, 10L, source, "self"
 )
 private fun configure(
     bindings: List<MessageBlockBinding>, templates: List<MessageBlockTemplate> = emptyList(),
@@ -93,7 +93,7 @@ fun main() {
     configure(listOf(binding.copy(customRules = false)), defaultRule = defaultRule)
     expect(false, image, "无效模板绑定不能回落到默认屏蔽")
     configure(listOf(binding.copy(typeAll = true)))
-    expect(false, WeChatParsedMessage("自己消息", "", "self", "room@chatroom", "self", "room@chatroom", "", "", true, false, 1, 1L, 11L, "", "self"), "不能屏蔽自己的消息")
+    expect(false, WeChatParsedMessage("自己消息", "", "self", "room@chatroom", "self", "room@chatroom", "", true, 1, 1L, 11L, "", "self"), "不能屏蔽自己的消息")
     // Reselecting a previously configured contact/member must not reset its independent rule.
     val saved = binding.copy(
         enabled = false, action = MessageBlockSettings.ACTION_EXCLUDE, typeAll = true,

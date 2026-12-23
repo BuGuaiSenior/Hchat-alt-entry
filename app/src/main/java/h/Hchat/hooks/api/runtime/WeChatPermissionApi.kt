@@ -31,8 +31,6 @@ class WeChatPermissionApi {
 
     fun supportsNetwork(): Boolean = WeChatApis.runtime().hasNetwork()
 
-    fun supportsTransfers(): Boolean = WeChatApis.payment().hasTransfers()
-
     fun supportsSilentMediaSend(): Boolean {
         val mediaApi = WeChatApis.interaction().media()
         return mediaApi != null &&

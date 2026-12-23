@@ -43,21 +43,17 @@ public class DexFinder {
     private static final String CACHE_COMPLETE = "cache.complete";
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_SNAPSHOT_VERSION_KEY = "cache.snapshot.version";
-    private static final String CACHE_SNAPSHOT_VERSION = "3";
+    private static final String CACHE_SNAPSHOT_VERSION = "4";
     private static final String SEND_TEXT_LOCATOR_VERSION_KEY = "send.text.locator.version";
     private static final String SEND_TEXT_LOCATOR_VERSION = "1";
     private static final String CACHE_SEND_TEXT_LOCATOR_RESOLVED = "locator.send.text.resolved";
     private static final String SNS_VIDEO_LOCATOR_VERSION_KEY = "sns.video.locator.version";
     private static final String SNS_VIDEO_LOCATOR_VERSION = "1";
-    private static final String LOCATOR_WISH_COMPLETE = "locator.wish.complete";
-    private static final String LOCATOR_PACKET_COMPLETE = "locator.packet.complete";
-    private static final String LOCATOR_ECS_COMPLETE = "locator.ecs.complete";
+    private static final String LOCATOR_PACKET_BASE_COMPLETE = "locator.packet.base.complete";
     private static final String LOCATOR_MSG_DESC_COMPLETE = "locator.msg.desc.complete";
     private static final String LOCATOR_PROTOBUF_COMPLETE = "locator.protobuf.complete";
-    private static final String RED_PACKET_UNION_LOCATOR_VERSION_KEY = "redpacket.union.locator.version";
-    private static final String RED_PACKET_UNION_LOCATOR_VERSION = "1";
     private static final String NETWORK_QUEUE_LOCATOR_VERSION_KEY = "network.queue.locator.version";
-    private static final String NETWORK_QUEUE_LOCATOR_VERSION = "2";
+    private static final String NETWORK_QUEUE_LOCATOR_VERSION = "3";
     private static final boolean VERBOSE = false;
     private final DexKitBridge dexKit;
     private final ClassLoader classLoader;
@@ -69,25 +65,10 @@ public class DexFinder {
 
     // AddMsg 处理类
     public List<Class<?>> addMsgClasses = new ArrayList<>();
-    // 静默收红包
-    public Class<?> receiveLuckyMoneyClass;
-    public Class<?> receiveLuckyMoneyUnionClass;
-    public Constructor<?> receiveCtor;
-    public Constructor<?> unionReceiveCtor;
-    // 静默拆红包
-    public Class<?> openLuckyMoneyClass;
-    public Class<?> openLuckyMoneyUnionClass;
-    public Constructor<?> openCtor10;
-    public Constructor<?> openCtor9;
-    public Constructor<?> openCtor8;
-    public Constructor<?> unionOpenCtor10;
-    public Constructor<?> unionOpenCtor9;
     // 网络请求队列
     public Class<?> netQueueClass;
     public List<Class<?>> netQueueCandidateClasses = new ArrayList<>();
     public List<Class<?>> packetBaseClasses = new ArrayList<>();
-    public List<Class<?>> packetQueueClasses = new ArrayList<>();
-    public List<Class<?>> fakePacketClasses = new ArrayList<>();
     private Class<?> protobufBaseClass;
     public Class<?> protobufRawReqClass;
     public Class<?> protobufGenericRespClass;
@@ -100,19 +81,12 @@ public class DexFinder {
     public Class<?> protobufNetSceneBaseClass;
     public Method protobufStaticDispatchMethod;
     public List<Method> protobufSceneEndMethods = new ArrayList<>();
-    // 祝福语
-    public Class<?> wishWxHbClass;
-    public Constructor<?> wishWxHbCtor;
     // 文本消息发送
     public Class<?> sendTextMsgClass;
     public Constructor<?> sendTextMsgCtorLong;
     public Constructor<?> sendTextMsgCtorObject;
     // 微信服务容器
     public Method serviceGetterMethod;
-    // ECS 礼物静默处理
-    public Class<?> ecsGiftTaskClass;
-    public Class<?> ecsGiftServiceClass;
-    public Class<?> ecsGiftMsgClass;
     public List<Method> getContactAddMethods = new ArrayList<>();
     public List<Method> getContactServiceGetters = new ArrayList<>();
     // 图片发送高层入口
@@ -156,11 +130,6 @@ public class DexFinder {
     public Method videoPathOwnerGetterMethod;
     private Class<?> videoInfoClass;
     public Method videoInfoByFileNameMethod;
-    // 转账领取/退回
-    public Class<?> transferOperationClass;
-    // 转账详情查询
-    public Class<?> transferQueryClass;
-    public Method transferQueryResponseMethod;
     // 通过好友申请
     public Class<?> verifyUserClass;
     // 发送联系人名片
@@ -262,13 +231,9 @@ public class DexFinder {
     // 脚本发送按钮 hook
     public Method chatFooterSendClickMethod;
 
-    private boolean receiveUnionLocatorResolved;
-    private boolean openUnionLocatorResolved;
     private boolean networkQueueLocatorResolved;
     private boolean snsVideoLocatorResolved;
-    private boolean wishLocatorResolved;
-    private boolean packetCompatLocatorResolved;
-    private boolean ecsGiftLocatorResolved;
+    private boolean packetBaseLocatorResolved;
     private boolean msgDescLocatorResolved;
     private boolean protobufLocatorResolved;
     private boolean sendTextMsgLocatorResolved;
@@ -291,8 +256,6 @@ public class DexFinder {
             logDetail("resolveAll 已完成，跳过重复解析");
             return;
         }
-        receiveUnionLocatorResolved = false;
-        openUnionLocatorResolved = false;
         networkQueueLocatorResolved = false;
         if (loadCache()) {
             resolvedAll = true;
@@ -305,8 +268,6 @@ public class DexFinder {
         }
         cacheDescriptorInvalid = false;
         resolveAddMsgClasses();
-        resolveReceiveLuckyMoney();
-        resolveOpenLuckyMoney();
         resolveNetworkQueue();
         resolveServiceManagerApi();
         resolveSendTextMsg();
@@ -323,8 +284,6 @@ public class DexFinder {
         resolveSendVoiceApi();
         resolveSendEmojiApi();
         resolveFavoriteApi();
-        resolveTransferOperationApi();
-        resolveTransferQueryApi();
         resolveVerifyUserApi();
         resolveContactCardApi();
         resolvePatMessageApi();
@@ -342,10 +301,8 @@ public class DexFinder {
         resolveSnsUploadApi();
         resolveChatPageApi();
         resolveSendButtonApi();
-        resolveWishWxHb();
         resolvePacketCompatClasses();
         resolveProtobufPacketApi();
-        resolveEcsGiftApi();
         logMissingCritical();
         resolvedAll = true;
         saveCache();
@@ -420,168 +377,6 @@ public class DexFinder {
         }
     }
 
-    // ============ 收红包 ============
-    private void resolveReceiveLuckyMoney() {
-        try {
-            // 策略1: 用真实的 CGI URL 字符串定位
-            List<ClassData> classes = dexKit.findClass(
-                    mkClassUsingStrings("cgi-bin/mmpay-bin/receivewxhb"));
-            for (ClassData cd : classes) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    Constructor<?> ctor = findFirstCtorByArgCounts(cl, 7, 10, 8);
-                    if (ctor != null) {
-                        receiveLuckyMoneyClass = cl;
-                        receiveCtor = ctor;
-                        break;
-                    }
-                } catch (Throwable ignored) {}
-            }
-
-            // 策略2: 回退到旧锚点
-            if (receiveLuckyMoneyClass == null) {
-                List<ClassData> classes2 = dexKit.findClass(
-                        mkClassUsingStrings("receivehongbao"));
-                for (ClassData cd : classes2) {
-                    try {
-                        Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                        Constructor<?> ctor = findCtorByArgCount(cl, 7);
-                        if (ctor != null) {
-                            receiveLuckyMoneyClass = cl;
-                            receiveCtor = ctor;
-                            break;
-                        }
-                    } catch (Throwable ignored) {}
-                }
-            }
-
-            resolveReceiveLuckyMoneyUnion();
-
-            logDetail("收红包类: " +
-                    (receiveLuckyMoneyClass != null ? receiveLuckyMoneyClass.getName() : "null")
-                    + " Union=" + (receiveLuckyMoneyUnionClass != null
-                    ? receiveLuckyMoneyUnionClass.getName() : "null"));
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveReceive 失败: " + e.getMessage(), e);
-        }
-    }
-
-    private boolean resolveReceiveLuckyMoneyUnion() {
-        receiveLuckyMoneyUnionClass = null;
-        unionReceiveCtor = null;
-        receiveUnionLocatorResolved = false;
-        try {
-            List<ClassData> classes = dexKit.findClass(mkClassUsingStrings(
-                    "MicroMsg.NetSceneReceiveLuckyMoneyUnion", "union_source"));
-            for (ClassData cd : classes) {
-                try {
-                    Class<?> clazz = KavaReflector.loadClass(cd.getName(), classLoader);
-                    Constructor<?> ctor = findCtorByArgCount(clazz, 6);
-                    if (ctor == null) continue;
-                    receiveLuckyMoneyUnionClass = clazz;
-                    unionReceiveCtor = ctor;
-                    break;
-                } catch (Throwable ignored) {}
-            }
-            receiveUnionLocatorResolved = receiveLuckyMoneyUnionClass != null
-                    && unionReceiveCtor != null;
-            logDetail("Union收红包类: " + (receiveLuckyMoneyUnionClass != null
-                    ? receiveLuckyMoneyUnionClass.getName() : "null")
-                    + " ctor6=" + (unionReceiveCtor != null));
-            return receiveUnionLocatorResolved;
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveReceiveUnion 失败: " + e.getMessage(), e);
-            return false;
-        }
-    }
-
-    // ============ 拆红包 ============
-    private void resolveOpenLuckyMoney() {
-        try {
-            // 策略1: 用真实的 CGI URL 字符串定位
-            List<ClassData> classes = dexKit.findClass(
-                    mkClassUsingStrings("cgi-bin/mmpay-bin/openwxhb"));
-            for (ClassData cd : classes) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    Constructor<?> c10 = findCtorByArgCount(cl, 10);
-                    Constructor<?> c9 = findCtorByArgCount(cl, 9);
-                    Constructor<?> c8 = findCtorByArgCount(cl, 8);
-                    if (c10 != null || c9 != null || c8 != null) {
-                        openLuckyMoneyClass = cl;
-                        openCtor10 = c10;
-                        openCtor9 = c9;
-                        openCtor8 = c8;
-                        break;
-                    }
-                } catch (Throwable ignored) {}
-            }
-
-            // 策略2: 回退到旧锚点
-            if (openLuckyMoneyClass == null) {
-                List<ClassData> classes2 = dexKit.findClass(
-                        mkClassUsingStrings("open lucky"));
-                for (ClassData cd : classes2) {
-                    try {
-                        Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                        Constructor<?> c10 = findCtorByArgCount(cl, 10);
-                        Constructor<?> c9 = findCtorByArgCount(cl, 9);
-                        Constructor<?> c8 = findCtorByArgCount(cl, 8);
-                        if (c10 != null || c9 != null || c8 != null) {
-                            openLuckyMoneyClass = cl;
-                            openCtor10 = c10;
-                            openCtor9 = c9;
-                            openCtor8 = c8;
-                            break;
-                        }
-                    } catch (Throwable ignored) {}
-                }
-            }
-
-            resolveOpenLuckyMoneyUnion();
-
-            logDetail("拆红包类: " +
-                    (openLuckyMoneyClass != null ? openLuckyMoneyClass.getName() : "null")
-                    + " Union=" + (openLuckyMoneyUnionClass != null
-                    ? openLuckyMoneyUnionClass.getName() : "null"));
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveOpen 失败: " + e.getMessage(), e);
-        }
-    }
-
-    private boolean resolveOpenLuckyMoneyUnion() {
-        openLuckyMoneyUnionClass = null;
-        unionOpenCtor10 = null;
-        unionOpenCtor9 = null;
-        openUnionLocatorResolved = false;
-        try {
-            List<ClassData> classes = dexKit.findClass(mkClassUsingStrings(
-                    "MicroMsg.NetSceneOpenLuckyMoneyUnion", "union_source"));
-            for (ClassData cd : classes) {
-                try {
-                    Class<?> clazz = KavaReflector.loadClass(cd.getName(), classLoader);
-                    Constructor<?> ctor10 = findCtorByArgCount(clazz, 10);
-                    Constructor<?> ctor9 = findCtorByArgCount(clazz, 9);
-                    if (ctor10 == null && ctor9 == null) continue;
-                    openLuckyMoneyUnionClass = clazz;
-                    unionOpenCtor10 = ctor10;
-                    unionOpenCtor9 = ctor9;
-                    break;
-                } catch (Throwable ignored) {}
-            }
-            openUnionLocatorResolved = openLuckyMoneyUnionClass != null
-                    && (unionOpenCtor10 != null || unionOpenCtor9 != null);
-            logDetail("Union拆红包类: " + (openLuckyMoneyUnionClass != null
-                    ? openLuckyMoneyUnionClass.getName() : "null")
-                    + " ctor10=" + (unionOpenCtor10 != null)
-                    + " ctor9=" + (unionOpenCtor9 != null));
-            return openUnionLocatorResolved;
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveOpenUnion 失败: " + e.getMessage(), e);
-            return false;
-        }
-    }
-
     // ============ 网络队列 ============
     private void resolveNetworkQueue() {
         netQueueClass = null;
@@ -590,10 +385,10 @@ public class DexFinder {
         try {
             collectKnownNetworkQueueClasses();
 
-            // 先按真实红包请求类型筛选，避免 doSceneImp 的普通业务类抢到首位。
+            // 先按网络发送方法签名筛选，避免普通业务类抢到首位。
             collectNetworkQueueClassesByAnchors();
             for (Class<?> candidate : netQueueCandidateClasses) {
-                if (hasQueueSendMethodForRequests(candidate)) {
+                if (hasLikelyQueueSendMethod(candidate)) {
                     netQueueClass = candidate;
                     break;
                 }
@@ -607,7 +402,7 @@ public class DexFinder {
                     try {
                         Class<?> cl = KavaReflector.loadClass(m.getClassName(), classLoader);
                         addNetQueueCandidate(cl);
-                        if (hasQueueSendMethodForRequests(cl)) {
+                        if (hasLikelyQueueSendMethod(cl)) {
                             netQueueClass = cl;
                             break;
                         }
@@ -625,13 +420,13 @@ public class DexFinder {
                 }
             }
 
-            if (netQueueClass == null || !hasQueueSendMethodForRequests(netQueueClass)) {
+            if (netQueueClass == null || !hasLikelyQueueSendMethod(netQueueClass)) {
                 Class<?> sendClass = findFirstLikelyQueueClass();
                 if (sendClass != null) netQueueClass = sendClass;
             }
 
             networkQueueLocatorResolved = netQueueClass != null
-                    && hasQueueSendMethodForRequests(netQueueClass);
+                    && hasLikelyQueueSendMethod(netQueueClass);
 
             logDetail("网络队列类: " +
                     (netQueueClass != null ? netQueueClass.getName() : "null")
@@ -642,42 +437,6 @@ public class DexFinder {
     }
 
     // ============ 祝福语 ============
-    private void resolveWishWxHb() {
-        if (wishLocatorResolved) return;
-        if (wishWxHbClass != null) {
-            wishLocatorResolved = true;
-            return;
-        }
-        try {
-            String[][] anchors = {
-                    {"/cgi-bin/mmpay-bin/wishwxhb"},
-                    {"wishwxhb"},
-                    {"NetSceneWishWxHb"}
-            };
-            for (String[] anchor : anchors) {
-                List<ClassData> classes = dexKit.findClass(mkClassUsingStrings(anchor));
-                for (ClassData cd : classes) {
-                    try {
-                        Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                        Constructor<?> ctor = findCtorByArgCount(cl, 4);
-                        if (ctor != null) {
-                            wishWxHbClass = cl;
-                            wishWxHbCtor = ctor;
-                            break;
-                        }
-                    } catch (Throwable ignored) {}
-                }
-                if (wishWxHbClass != null) break;
-            }
-            logDetail("祝福语类: " +
-                    (wishWxHbClass != null ? wishWxHbClass.getName() : "null"));
-            wishLocatorResolved = true;
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveWish 失败: " + e.getMessage(), e);
-        }
-    }
-
-    // ============ 文本消息发送 ============
     public void resolveServiceManagerApi() {
         if (ensureSnapshotLoaded()) return;
         try {
@@ -2268,80 +2027,6 @@ public class DexFinder {
                 && Runnable.class.isAssignableFrom(params[4]);
     }
 
-    public void resolveTransferOperationApi() {
-        if (ensureSnapshotLoaded()) return;
-        try {
-            if (isTransferOperationClass(transferOperationClass)) return;
-
-            try {
-                Class<?> direct = KavaReflector.loadClass(
-                        "com.tencent.mm.plugin.remittance.model.n0", classLoader);
-                if (isTransferOperationClass(direct)) {
-                    transferOperationClass = direct;
-                    logDetail("转账操作类: " + transferOperationClass.getName());
-                    return;
-                }
-            } catch (Throwable ignored) {}
-
-            List<ClassData> classes = dexKit.findClass(
-                    mkClassUsingStrings("Micromsg.NetSceneTenpayRemittanceConfirm",
-                            "recv_account_type"));
-            for (ClassData cd : classes) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    if (!isTransferOperationClass(cl)) continue;
-                    transferOperationClass = cl;
-                    break;
-                } catch (Throwable ignored) {}
-            }
-
-            if (transferOperationClass == null) {
-                List<MethodData> methods = dexKit.findMethod(
-                        mkMethodUsingStrings("/cgi-bin/mmpay-bin/transferoperation"));
-                for (MethodData methodData : methods) {
-                    try {
-                        Class<?> cl = KavaReflector.loadClass(methodData.getClassName(), classLoader);
-                        if (!isTransferOperationClass(cl)) continue;
-                        transferOperationClass = cl;
-                        break;
-                    } catch (Throwable ignored) {}
-                }
-            }
-
-            logDetail("转账操作类: "
-                    + (transferOperationClass != null ? transferOperationClass.getName() : "null"));
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveTransferOperationApi 失败: " + e.getMessage(), e);
-        }
-    }
-
-    public void resolveTransferQueryApi() {
-        if (ensureSnapshotLoaded()) return;
-        try {
-            if (isTransferQueryClass(transferQueryClass)
-                    && isTransferQueryResponseMethod(transferQueryResponseMethod, transferQueryClass)) return;
-
-            List<ClassData> classes = dexKit.findClass(
-                    mkClassUsingStrings("Micromsg.NetSceneTenpayRemittanceQuery",
-                            "recv_account_info", "recv_channel"));
-            for (ClassData cd : classes) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    Method response = findTransferQueryResponseMethod(cl);
-                    if (!isTransferQueryClass(cl) || response == null) continue;
-                    transferQueryClass = cl;
-                    transferQueryResponseMethod = response;
-                    break;
-                } catch (Throwable ignored) {}
-            }
-            logDetail("转账查询类: "
-                    + (transferQueryClass != null ? transferQueryClass.getName() : "null")
-                    + " response=" + methodName(transferQueryResponseMethod));
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveTransferQueryApi 失败: " + e.getMessage(), e);
-        }
-    }
-
     public void resolveVerifyUserApi() {
         if (ensureSnapshotLoaded()) return;
         try {
@@ -3579,28 +3264,12 @@ public class DexFinder {
             if (!cachePrefs.getBoolean(CACHE_COMPLETE, false)) return false;
 
             addMsgClasses = loadClassList("addMsgClasses");
-            receiveLuckyMoneyClass = loadClass("receiveLuckyMoneyClass");
-            receiveLuckyMoneyUnionClass = loadClass("receiveLuckyMoneyUnionClass");
-            openLuckyMoneyClass = loadClass("openLuckyMoneyClass");
-            openLuckyMoneyUnionClass = loadClass("openLuckyMoneyUnionClass");
-            String savedUnionLocatorVersion = cachePrefs.getString(
-                    RED_PACKET_UNION_LOCATOR_VERSION_KEY, "");
-            unionReceiveCtor = findCtorByArgCount(receiveLuckyMoneyUnionClass, 6);
-            unionOpenCtor10 = findCtorByArgCount(openLuckyMoneyUnionClass, 10);
-            unionOpenCtor9 = findCtorByArgCount(openLuckyMoneyUnionClass, 9);
-            receiveUnionLocatorResolved = RED_PACKET_UNION_LOCATOR_VERSION.equals(savedUnionLocatorVersion)
-                    && receiveLuckyMoneyUnionClass != null && unionReceiveCtor != null;
-            openUnionLocatorResolved = RED_PACKET_UNION_LOCATOR_VERSION.equals(savedUnionLocatorVersion)
-                    && openLuckyMoneyUnionClass != null
-                    && (unionOpenCtor10 != null || unionOpenCtor9 != null);
             netQueueClass = loadClass("netQueueClass");
             netQueueCandidateClasses = loadClassList("netQueueCandidateClasses");
             networkQueueLocatorResolved = NETWORK_QUEUE_LOCATOR_VERSION.equals(
                     cachePrefs.getString(NETWORK_QUEUE_LOCATOR_VERSION_KEY, ""))
                     && netQueueClass != null;
             packetBaseClasses = loadClassList("packetBaseClasses");
-            packetQueueClasses = loadClassList("packetQueueClasses");
-            fakePacketClasses = loadClassList("fakePacketClasses");
             protobufBaseClass = loadClass("protobufBaseClass");
             protobufRawReqClass = loadClass("protobufRawReqClass");
             protobufGenericRespClass = loadClass("protobufGenericRespClass");
@@ -3613,14 +3282,8 @@ public class DexFinder {
             protobufNetSceneBaseClass = loadClass("protobufNetSceneBaseClass");
             protobufStaticDispatchMethod = loadMethod("protobufStaticDispatchMethod");
             protobufSceneEndMethods = loadMethodList("protobufSceneEndMethods");
-            wishWxHbClass = loadClass("wishWxHbClass");
-            ecsGiftTaskClass = loadClass("ecsGiftTaskClass");
-            ecsGiftServiceClass = loadClass("ecsGiftServiceClass");
-            ecsGiftMsgClass = loadClass("ecsGiftMsgClass");
             msgDescTextMethods = loadMethodList("msgDescTextMethods");
-            wishLocatorResolved = cachePrefs.getBoolean(LOCATOR_WISH_COMPLETE, false);
-            packetCompatLocatorResolved = cachePrefs.getBoolean(LOCATOR_PACKET_COMPLETE, false);
-            ecsGiftLocatorResolved = cachePrefs.getBoolean(LOCATOR_ECS_COMPLETE, false);
+            packetBaseLocatorResolved = cachePrefs.getBoolean(LOCATOR_PACKET_BASE_COMPLETE, false);
             msgDescLocatorResolved = cachePrefs.getBoolean(LOCATOR_MSG_DESC_COMPLETE, false);
             protobufLocatorResolved = cachePrefs.getBoolean(LOCATOR_PROTOBUF_COMPLETE, false);
             sendTextMsgClass = loadClass("sendTextMsgClass");
@@ -3659,9 +3322,6 @@ public class DexFinder {
             videoPathOwnerGetterMethod = loadMethod("videoPathOwnerGetterMethod");
             videoInfoClass = loadClass("videoInfoClass");
             videoInfoByFileNameMethod = loadMethod("videoInfoByFileNameMethod");
-            transferOperationClass = loadClass("transferOperationClass");
-            transferQueryClass = loadClass("transferQueryClass");
-            transferQueryResponseMethod = loadMethod("transferQueryResponseMethod");
             verifyUserClass = loadClass("verifyUserClass");
             contactCardXmlMethod = loadMethod("contactCardXmlMethod");
             patDisplayTemplateMethod = loadMethod("patDisplayTemplateMethod");
@@ -3722,14 +3382,6 @@ public class DexFinder {
             chatroomMuteBuildMethod = loadMethod("chatroomMuteBuildMethod");
             chatroomMuteSubmitMethod = loadMethod("chatroomMuteSubmitMethod");
 
-            receiveCtor = findFirstCtorByArgCounts(receiveLuckyMoneyClass, 7, 10, 8);
-            unionReceiveCtor = findCtorByArgCount(receiveLuckyMoneyUnionClass, 6);
-            openCtor10 = findCtorByArgCount(openLuckyMoneyClass, 10);
-            openCtor9 = findCtorByArgCount(openLuckyMoneyClass, 9);
-            openCtor8 = findCtorByArgCount(openLuckyMoneyClass, 8);
-            unionOpenCtor10 = findCtorByArgCount(openLuckyMoneyUnionClass, 10);
-            unionOpenCtor9 = findCtorByArgCount(openLuckyMoneyUnionClass, 9);
-            wishWxHbCtor = findCtorByArgCount(wishWxHbClass, 4);
             sendTextMsgCtorLong = findSendTextConstructor(sendTextMsgClass, long.class);
             sendTextMsgCtorObject = findSendTextConstructor(sendTextMsgClass, Object.class);
             restoreSendTextLocatorCacheState();
@@ -4353,50 +4005,6 @@ public class DexFinder {
         return clazz != null && "com.tencent.mm.storage.emotion.EmojiInfo".equals(clazz.getName());
     }
 
-    private boolean isTransferOperationClass(Class<?> clazz) {
-        if (clazz == null) return false;
-        if (!hasTransferOperationCtor(clazz)) return false;
-        try {
-            Object instance = newTransferProbe(clazz);
-            if (instance == null) return false;
-            Method uri = KavaReflector.findDeclaredMethod(clazz, "getUri");
-            if (uri == null) throw new NoSuchMethodException("getUri");
-            Object value = KavaReflector.invoke(uri, instance);
-            return "/cgi-bin/mmpay-bin/transferoperation".equals(value);
-        } catch (Throwable ignored) {
-            return "com.tencent.mm.plugin.remittance.model.n0".equals(clazz.getName());
-        }
-    }
-
-    private boolean isTransferQueryClass(Class<?> clazz) {
-        if (clazz == null) return false;
-        for (Constructor<?> ctor : KavaReflector.declaredConstructors(clazz)) {
-            Class<?>[] p = ctor.getParameterTypes();
-            if ((p.length == 5 || p.length == 6)
-                    && p[0] == int.class && p[1] == String.class && p[2] == String.class
-                    && p[3] == int.class && p[4] == String.class
-                    && (p.length == 5 || p[5] == String.class)) return true;
-        }
-        return false;
-    }
-
-    private Method findTransferQueryResponseMethod(Class<?> clazz) {
-        if (clazz == null) return null;
-        for (Method method : KavaReflector.declaredMethods(clazz)) {
-            if (isTransferQueryResponseMethod(method, clazz)) return method;
-        }
-        return null;
-    }
-
-    private boolean isTransferQueryResponseMethod(Method method, Class<?> owner) {
-        if (method == null || owner == null || method.getDeclaringClass() != owner
-                || java.lang.reflect.Modifier.isStatic(method.getModifiers())
-                || method.getReturnType() != void.class) return false;
-        Class<?>[] p = method.getParameterTypes();
-        return p.length == 3 && p[0] == int.class && p[1] == String.class
-                && "org.json.JSONObject".equals(p[2].getName());
-    }
-
     private boolean isVerifyUserClass(Class<?> clazz) {
         if (clazz == null) return false;
         if (!hasVerifyUserCtor(clazz)) return false;
@@ -4445,93 +4053,8 @@ public class DexFinder {
         return false;
     }
 
-    private boolean hasTransferOperationCtor(Class<?> clazz) {
-        if (clazz == null) return false;
-        for (Constructor<?> ctor : KavaReflector.declaredConstructors(clazz)) {
-            if (isTransferOperationCtorTypes(ctor.getParameterTypes())) return true;
-        }
-        return false;
-    }
-
-    private boolean isTransferOperationCtorTypes(Class<?>[] params) {
-        if (params == null || params.length < 6
-                || params[0] != String.class
-                || params[1] != String.class
-                || !isIntClass(params[2])
-                || params[3] != String.class
-                || params[4] != String.class
-                || !isIntClass(params[5])) {
-            return false;
-        }
-        if (params.length == 9) {
-            return params[6] == String.class
-                    && isIntClass(params[7])
-                    && Map.class.isAssignableFrom(params[8]);
-        }
-        if (params.length == 10) {
-            return params[6] == String.class
-                    && params[7] == String.class
-                    && isIntClass(params[8])
-                    && Map.class.isAssignableFrom(params[9]);
-        }
-        if (params.length == 11) {
-            return params[6] == String.class
-                    && isIntClass(params[7])
-                    && Map.class.isAssignableFrom(params[8])
-                    && isLongClass(params[9])
-                    && params[10] == String.class;
-        }
-        if (params.length == 12) {
-            boolean full58 = params[6] == String.class
-                    && params[7] == String.class
-                    && isIntClass(params[8])
-                    && Map.class.isAssignableFrom(params[9])
-                    && isLongClass(params[10])
-                    && params[11] == String.class;
-            boolean short66 = params[6] == String.class
-                    && isIntClass(params[7])
-                    && Map.class.isAssignableFrom(params[8])
-                    && isLongClass(params[9])
-                    && params[10] == String.class
-                    && params[11] == String.class;
-            return full58 || short66;
-        }
-        if (params.length == 13) {
-            boolean full66 = params[6] == String.class
-                    && params[7] == String.class
-                    && isIntClass(params[8])
-                    && Map.class.isAssignableFrom(params[9])
-                    && isLongClass(params[10])
-                    && params[11] == String.class
-                    && params[12] == String.class;
-            boolean short68 = params[6] == String.class
-                    && isIntClass(params[7])
-                    && params[8] == String.class
-                    && Map.class.isAssignableFrom(params[9])
-                    && isLongClass(params[10])
-                    && params[11] == String.class
-                    && params[12] == String.class;
-            return full66 || short68;
-        }
-        if (params.length == 14) {
-            return params[6] == String.class
-                    && params[7] == String.class
-                    && isIntClass(params[8])
-                    && params[9] == String.class
-                    && Map.class.isAssignableFrom(params[10])
-                    && isLongClass(params[11])
-                    && params[12] == String.class
-                    && params[13] == String.class;
-        }
-        return false;
-    }
-
     private boolean isIntClass(Class<?> clazz) {
         return clazz == int.class || clazz == Integer.class;
-    }
-
-    private boolean isLongClass(Class<?> clazz) {
-        return clazz == long.class || clazz == Long.class;
     }
 
     private boolean isSnsUploadPackHelperClass(Class<?> clazz) {
@@ -4758,42 +4281,6 @@ public class DexFinder {
                 && params[1] == String.class;
     }
 
-    private Object newTransferProbe(Class<?> clazz) {
-        if (clazz == null) return null;
-        for (Constructor<?> ctor : KavaReflector.declaredConstructors(clazz)) {
-            try {
-                Class<?>[] params = ctor.getParameterTypes();
-                if (!isTransferOperationCtorTypes(params)) continue;
-                Object[] args = new Object[params.length];
-                for (int i = 0; i < params.length; i++) {
-                    if (params[i] == String.class) {
-                        args[i] = "";
-                    } else if (params[i] == int.class || params[i] == Integer.class) {
-                        args[i] = 0;
-                    } else if (params[i] == long.class || params[i] == Long.class) {
-                        args[i] = 0L;
-                    } else if (Map.class.isAssignableFrom(params[i])) {
-                        args[i] = null;
-                    } else {
-                        args[i] = null;
-                    }
-                }
-                args[3] = "confirm";
-                return KavaReflector.newInstance(ctor, args);
-            } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    public boolean hasTransferOperationApi() {
-        return transferOperationClass != null && hasTransferOperationCtor(transferOperationClass);
-    }
-
-    public boolean hasTransferQueryApi() {
-        return isTransferQueryClass(transferQueryClass)
-                && isTransferQueryResponseMethod(transferQueryResponseMethod, transferQueryClass);
-    }
-
     public boolean hasVerifyUserApi() {
         return verifyUserClass != null && hasVerifyUserCtor(verifyUserClass);
     }
@@ -4842,24 +4329,14 @@ public class DexFinder {
         try {
             SharedPreferences.Editor editor = cachePrefs.edit().clear();
             editor.putString(CACHE_KEY, runtimeCacheKey);
-            if (receiveUnionLocatorResolved && openUnionLocatorResolved) {
-                editor.putString(RED_PACKET_UNION_LOCATOR_VERSION_KEY,
-                        RED_PACKET_UNION_LOCATOR_VERSION);
-            }
             if (networkQueueLocatorResolved) {
                 editor.putString(NETWORK_QUEUE_LOCATOR_VERSION_KEY,
                         NETWORK_QUEUE_LOCATOR_VERSION);
             }
             editor.putString("addMsgClasses", joinClassNames(addMsgClasses));
-            putClass(editor, "receiveLuckyMoneyClass", receiveLuckyMoneyClass);
-            putClass(editor, "receiveLuckyMoneyUnionClass", receiveLuckyMoneyUnionClass);
-            putClass(editor, "openLuckyMoneyClass", openLuckyMoneyClass);
-            putClass(editor, "openLuckyMoneyUnionClass", openLuckyMoneyUnionClass);
             putClass(editor, "netQueueClass", netQueueClass);
             editor.putString("netQueueCandidateClasses", joinClassNames(netQueueCandidateClasses));
             editor.putString("packetBaseClasses", joinClassNames(packetBaseClasses));
-            editor.putString("packetQueueClasses", joinClassNames(packetQueueClasses));
-            editor.putString("fakePacketClasses", joinClassNames(fakePacketClasses));
             putClass(editor, "protobufBaseClass", protobufBaseClass);
             putClass(editor, "protobufRawReqClass", protobufRawReqClass);
             putClass(editor, "protobufGenericRespClass", protobufGenericRespClass);
@@ -4872,10 +4349,6 @@ public class DexFinder {
             putClass(editor, "protobufNetSceneBaseClass", protobufNetSceneBaseClass);
             putMethod(editor, "protobufStaticDispatchMethod", protobufStaticDispatchMethod);
             putMethodList(editor, "protobufSceneEndMethods", protobufSceneEndMethods);
-            putClass(editor, "wishWxHbClass", wishWxHbClass);
-            putClass(editor, "ecsGiftTaskClass", ecsGiftTaskClass);
-            putClass(editor, "ecsGiftServiceClass", ecsGiftServiceClass);
-            putClass(editor, "ecsGiftMsgClass", ecsGiftMsgClass);
             putMethodList(editor, "msgDescTextMethods", msgDescTextMethods);
             putClass(editor, "sendTextMsgClass", sendTextMsgClass);
             saveSendTextLocatorCache(editor);
@@ -4914,9 +4387,6 @@ public class DexFinder {
             putMethod(editor, "videoPathOwnerGetterMethod", videoPathOwnerGetterMethod);
             putClass(editor, "videoInfoClass", videoInfoClass);
             putMethod(editor, "videoInfoByFileNameMethod", videoInfoByFileNameMethod);
-            putClass(editor, "transferOperationClass", transferOperationClass);
-            putClass(editor, "transferQueryClass", transferQueryClass);
-            putMethod(editor, "transferQueryResponseMethod", transferQueryResponseMethod);
             putClass(editor, "verifyUserClass", verifyUserClass);
             putMethod(editor, "contactCardXmlMethod", contactCardXmlMethod);
             putMethod(editor, "patDisplayTemplateMethod", patDisplayTemplateMethod);
@@ -4998,9 +4468,6 @@ public class DexFinder {
             putMethod(editor, "chatPageFragmentEnterMethod", chatPageFragmentEnterMethod);
             putMethod(editor, "chatPageFragmentExitMethod", chatPageFragmentExitMethod);
             putMethod(editor, "chatFooterSendClickMethod", chatFooterSendClickMethod);
-            editor.putBoolean(LOCATOR_WISH_COMPLETE, wishLocatorResolved);
-            editor.putBoolean(LOCATOR_PACKET_COMPLETE, packetCompatLocatorResolved);
-            editor.putBoolean(LOCATOR_ECS_COMPLETE, ecsGiftLocatorResolved);
             editor.putBoolean(LOCATOR_MSG_DESC_COMPLETE, msgDescLocatorResolved);
             editor.putBoolean(LOCATOR_PROTOBUF_COMPLETE, protobufLocatorResolved);
             boolean snapshotReady = !cacheDescriptorInvalid;
@@ -5180,31 +4647,16 @@ public class DexFinder {
         return key.length() <= 80 ? key : key.substring(0, 80) + "...";
     }
 
-    // ============ 伪造/分裂红包与网络包兼容 ============
+    // ============ Protobuf 网络包基类 ============
     private void resolvePacketCompatClasses() {
-        if (packetCompatLocatorResolved) return;
+        if (packetBaseLocatorResolved) return;
         try {
             packetBaseClasses.clear();
-            packetQueueClasses.clear();
-            fakePacketClasses.clear();
-
             collectClassCandidates(packetBaseClasses, 10,
                     new String[][]{{"MicroMsg.NetSceneBase"}});
-            collectClassCandidates(packetQueueClasses, 10,
-                    new String[][]{{"doSceneImp mmcgi"}});
-            collectClassCandidates(fakePacketClasses, 10,
-                    new String[][]{
-                            {"/cgi-bin/mmpay-bin/requestwxhb"},
-                            {"NetScenePrepareLuckyMoney"},
-                            {"sendMsgXml"}
-                    });
-
-            logDetail("包兼容类: base=" + packetBaseClasses.size()
-                    + " queue=" + packetQueueClasses.size()
-                    + " fake=" + fakePacketClasses.size());
-            packetCompatLocatorResolved = true;
+            packetBaseLocatorResolved = true;
         } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolvePacketCompat 失败: " + e.getMessage(), e);
+            h.Hchat.utils.HLog.e(TAG + " Protobuf网络包基类定位失败: " + e.getMessage(), e);
         }
     }
 
@@ -5451,7 +4903,7 @@ public class DexFinder {
 
     private Class<?> findFirstLikelyQueueClass() {
         for (Class<?> cl : netQueueCandidateClasses) {
-            if (hasQueueSendMethodForRequests(cl)) return cl;
+            if (hasLikelyQueueSendMethod(cl)) return cl;
         }
         return null;
     }
@@ -5486,44 +4938,9 @@ public class DexFinder {
         return false;
     }
 
-    private boolean hasQueueSendMethodForRequests(Class<?> cl) {
-        return hasQueueSendMethodForRequest(cl, receiveLuckyMoneyClass)
-                || hasQueueSendMethodForRequest(cl, receiveLuckyMoneyUnionClass)
-                || hasQueueSendMethodForRequest(cl, openLuckyMoneyClass)
-                || hasQueueSendMethodForRequest(cl, openLuckyMoneyUnionClass);
-    }
-
-    private boolean hasQueueSendMethodForRequest(Class<?> cl, Class<?> requestClass) {
-        if (cl == null || requestClass == null) return false;
-        try {
-            for (Method method : KavaReflector.declaredMethods(cl)) {
-                String name = method.getName();
-                if ("equals".equals(name) || "hashCode".equals(name) || "toString".equals(name)
-                        || "wait".equals(name) || "notify".equals(name) || "notifyAll".equals(name)
-                        || "cancel".equals(name)) continue;
-                Class<?>[] params = method.getParameterTypes();
-                if (params == null || (params.length != 1 && params.length != 2)) continue;
-                if (params.length == 2 && params[1] != int.class && params[1] != Integer.class) continue;
-                Class<?> first = params[0];
-                if (first == null || first.isPrimitive() || first == String.class || first == Object.class) continue;
-                if (!first.isAssignableFrom(requestClass) && !requestClass.isAssignableFrom(first)) continue;
-                Class<?> rt = method.getReturnType();
-                if (rt == boolean.class || rt == Boolean.class || rt == int.class
-                        || rt == Integer.class || rt == void.class) return true;
-            }
-        } catch (Throwable ignored) {}
-        return false;
-    }
-
     private void logMissingCritical() {
         if (addMsgClasses == null || addMsgClasses.isEmpty()) {
             h.Hchat.utils.HLog.e(TAG + " AddMsg类未找到");
-        }
-        if (receiveLuckyMoneyClass == null) {
-            h.Hchat.utils.HLog.e(TAG + " 收红包类未找到");
-        }
-        if (openLuckyMoneyClass == null) {
-            h.Hchat.utils.HLog.e(TAG + " 拆红包类未找到");
         }
         if (netQueueClass == null) {
             h.Hchat.utils.HLog.e(TAG + " 网络队列类未找到");
@@ -5545,41 +4962,6 @@ public class DexFinder {
     }
 
     // ============ Protobuf 通用抓包/发包 ============
-    // ============ ECS 礼物静默处理 ============
-    private void resolveEcsGiftApi() {
-        if (ecsGiftLocatorResolved) return;
-        if (ecsGiftTaskClass != null && ecsGiftServiceClass != null && ecsGiftMsgClass != null) {
-            ecsGiftLocatorResolved = true;
-            return;
-        }
-        try {
-            for (MethodData md : dexKit.findMethod(mkMethodUsingStrings("updateGiftMsgByCgi"))) {
-                Class<?> task = KavaReflector.loadClass(md.getClassName(), classLoader);
-                if (task == null) continue;
-                for (Constructor<?> ctor : KavaReflector.declaredConstructors(task)) {
-                    Class<?>[] ps = ctor.getParameterTypes();
-                    if (ps == null || ps.length != 2) continue;
-                    Class<?> msg = null;
-                    Class<?> svc = null;
-                    for (Class<?> pt : ps) {
-                        if (pt.getName() != null && pt.getName().startsWith("com.tencent.mm.storage.")) msg = pt;
-                        else svc = pt;
-                    }
-                    if (msg == null || svc == null) continue;
-                    ecsGiftTaskClass = task;
-                    ecsGiftServiceClass = svc;
-                    ecsGiftMsgClass = msg;
-                    logDetail("ECS礼物静默类: task=" + task.getName() + " svc=" + svc.getName() + " msg=" + msg.getName());
-                    return;
-                }
-            }
-            logDetail("ECS礼物静默类未定位到");
-            ecsGiftLocatorResolved = true;
-        } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveEcsGiftApi 失败: " + e.getMessage(), e);
-        }
-    }
-
     private void resolveProtobufPacketApi() {
         if (protobufLocatorResolved) return;
         try {

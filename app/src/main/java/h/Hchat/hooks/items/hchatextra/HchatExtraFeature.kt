@@ -38,7 +38,6 @@ import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
 import h.Hchat.preferences.HchatStorage
 import h.Hchat.utils.KavaReflector
-import org.json.JSONObject
 import org.luckypray.dexkit.query.FindClass
 import org.luckypray.dexkit.query.FindMethod
 import org.luckypray.dexkit.query.matchers.ClassMatcher
@@ -71,7 +70,6 @@ class HchatExtraFeature : BaseFeature() {
         HchatExtraSettings.migrateLegacyPreferences(context.hostContext())
         registerSettingsProvider(MessageDetailsSettingsProvider())
         registerSettingsProvider(GroupMemberHistorySettingsProvider())
-        registerSettingsProvider(RedPacketDetailsSettingsProvider())
         registerSettingsProvider(SkipWebRiskSettingsProvider())
     }
 
@@ -160,7 +158,6 @@ private class HchatExtraHooker(
     )
 
     private val prefs = HchatStorage.preferences(context.hostContext(), HchatExtraSettings.PREFS_NAME)
-    private val timeFormatterCache = ConcurrentHashMap<String, DateTimeFormatter>()
     private val methodPrefs = DexMethodCache.prefs(context.hostContext(), "Hchat_extra_method_cache")
     private val hookedMethods = Collections.newSetFromMap(ConcurrentHashMap<Method, Boolean>())
     private val hookedClasses = Collections.newSetFromMap(ConcurrentHashMap<Class<*>, Boolean>())
@@ -337,7 +334,6 @@ private class HchatExtraHooker(
         var hooked = 0
         runCatching {
             if (installSkipWebRisk()) hooked++
-            if (installRedPacketDetails()) hooked++
             if (installGroupMemberHistory()) hooked++
         }.onFailure {
             logger("Hchat扩展功能安装异常", it)
@@ -371,88 +367,6 @@ private class HchatExtraHooker(
             }
         } || hooked
         return hooked
-    }
-
-    private fun installRedPacketDetails(): Boolean {
-        var hooked = false
-        locateRedPacketTimeFormatterMethod()?.let { method ->
-            hooked = hookAfterOnce(method) { param ->
-                if (!enabled(HchatExtraSettings.KEY_RED_PACKET_DETAILS, HchatExtraSettings.DEFAULT_RED_PACKET_DETAILS)) return@hookAfterOnce
-                val timestamp = (param.args?.getOrNull(1) as? Number)?.toLong()
-                    ?.takeIf { it in RED_PACKET_TIME_MILLIS_RANGE }
-                    ?: return@hookAfterOnce
-                param.result = formatRedPacketRecordTime(timestamp)
-            } || hooked
-        }
-        val bindMethod = locateMethod(
-            "lucky_money_detail_bind_direct",
-            listOf("MicroMsg.LuckyMoneyDetailUI", "try get user contact: %s")
-        )
-        if (bindMethod != null) {
-            hooked = hookAfterOnce(bindMethod) { param ->
-                if (!enabled(HchatExtraSettings.KEY_RED_PACKET_DETAILS, HchatExtraSettings.DEFAULT_RED_PACKET_DETAILS)) return@hookAfterOnce
-                bindRedPacketRecordTime(param.args?.getOrNull(0), param.args?.getOrNull(1))
-            } || hooked
-        }
-
-        val classes = locateClasses(
-            "lucky_money_scene_classes",
-            listOf(
-                listOf("MicroMsg.NetSceneOpenLuckyMoney", "/cgi-bin/mmpay-bin/openwxhb"),
-                listOf("MicroMsg.NetSceneLuckyMoneyDetail", "/cgi-bin/mmpay-bin/qrydetailwxhb")
-            )
-        )
-        classes.forEach { clazz ->
-            KavaReflector.declaredMethods(clazz)
-                .firstOrNull { method ->
-                    method.name == "onGYNetEnd" &&
-                        method.parameterTypes.size == 3 &&
-                        method.parameterTypes[0] == Integer.TYPE &&
-                        method.parameterTypes[1] == String::class.java &&
-                        JSONObject::class.java.isAssignableFrom(method.parameterTypes[2])
-                }?.let { method ->
-                    hooked = hookOnce(method) { param ->
-                        if (!enabled(HchatExtraSettings.KEY_RED_PACKET_DETAILS, HchatExtraSettings.DEFAULT_RED_PACKET_DETAILS)) return@hookOnce
-                        val json = param.args?.getOrNull(2) as? JSONObject ?: return@hookOnce
-                        processRedPacketJson(json)
-                    } || hooked
-                }
-        }
-        return hooked
-    }
-
-    private fun locateRedPacketTimeFormatterMethod(): Method? {
-        val methodCacheKey = methodCacheKey()
-        DexMethodCache.load(methodPrefs, methodCacheKey, context.hostClassLoader(), "lucky_money_time_formatter")
-            ?.takeIf { isRedPacketTimeFormatterMethod(it) }
-            ?.let { return it }
-        val method = runCatching {
-            context.dexKitBridge().findMethod(
-                FindMethod().apply {
-                    searchPackages("com.tencent.mm.plugin.luckymoney.model")
-                    matcher(
-                        MethodMatcher().apply {
-                            usingStrings(listOf("HH:mm"))
-                        }
-                    )
-                }
-            ).mapNotNull { it.toRuntimeMethodOrNull() }
-                .firstOrNull { isRedPacketTimeFormatterMethod(it) }
-        }.getOrElse {
-            logger("红包详情时间格式化定位失败", it)
-            null
-        }
-        if (method != null) DexMethodCache.save(methodPrefs, methodCacheKey, "lucky_money_time_formatter", method)
-        else DexMethodCache.clear(methodPrefs, methodCacheKey, "lucky_money_time_formatter")
-        return method
-    }
-
-    private fun isRedPacketTimeFormatterMethod(method: Method): Boolean {
-        val types = method.parameterTypes
-        return method.returnType == String::class.java &&
-            types.size == 2 &&
-            Context::class.java.isAssignableFrom(types[0]) &&
-            types[1] == java.lang.Long.TYPE
     }
 
     private fun installGroupMemberHistory(): Boolean {
@@ -782,236 +696,6 @@ private class HchatExtraHooker(
 
     private fun methodCacheKey(): String {
         return DexMethodCache.runtimeKey(context.hostContext(), context.hostClassLoader())
-    }
-
-    private fun bindRedPacketRecordTime(holder: Any?, record: Any?) {
-        val timestamp = getTimestampFromRecord(record) ?: return
-        val text = formatRedPacketRecordTime(timestamp)
-        var applied = setRedPacketRecordTimeByHolder(holder, text)
-        val textView = getRedPacketRecordTimeTextView(holder, timestamp)
-        if (textView != null) {
-            textView.text = text
-            textView.post {
-                if (enabled(HchatExtraSettings.KEY_RED_PACKET_DETAILS, HchatExtraSettings.DEFAULT_RED_PACKET_DETAILS)) {
-                    textView.text = text
-                }
-            }
-            applied = true
-        }
-        if (!applied) {
-            val itemView = holder?.let { findRootView(it) }
-            itemView?.post {
-                setRedPacketRecordTimeByHolder(holder, text)
-                getRedPacketRecordTimeTextView(holder, timestamp)?.text = text
-            }
-        }
-    }
-
-    /** ofPattern 每次都要解析一遍 pattern，红包列表滚动时不该重复付这个成本。 */
-    private fun timeFormatter(pattern: String): DateTimeFormatter =
-        timeFormatterCache.getOrPut(pattern) { DateTimeFormatter.ofPattern(pattern) }
-
-    private fun formatRedPacketRecordTime(timestamp: Long): String {
-        val localDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneId.systemDefault())
-        val today = LocalDate.now()
-        val pattern = when {
-            localDateTime.toLocalDate() == today -> "HH:mm:ss"
-            localDateTime.year == today.year -> "M月d日 HH:mm:ss"
-            else -> "yyyy年M月d日 HH:mm:ss"
-        }
-        return localDateTime.format(timeFormatter(pattern))
-    }
-
-    private fun getRedPacketRecordTimeTextView(holder: Any?, timestamp: Long): TextView? {
-        findRedPacketRecordTimeTextViewByHolder(holder)?.let { return it }
-        val itemView = holder?.let { findRootView(it) } as? ViewGroup ?: return null
-        findRedPacketRecordTimeTextViewById(itemView)?.let { return it }
-        findRedPacketRecordTimeTextViewByText(itemView, timestamp)?.let { return it }
-        return findViewByChildIndexes(itemView, 0, 1, 1, 1, 1) as? TextView
-    }
-
-    private fun setRedPacketRecordTimeByHolder(holder: Any?, text: String): Boolean {
-        if (holder == null) return false
-        val resId = redPacketRecordTimeResId() ?: return false
-        var ok = false
-        methodsRecursive(holder.javaClass).forEach { method ->
-            if (method.parameterTypes.size != 2 ||
-                method.parameterTypes[0] != Integer.TYPE ||
-                !method.parameterTypes[1].isAssignableFrom(String::class.java)
-            ) {
-                return@forEach
-            }
-            val result = runCatching {
-                method.isAccessible = true
-                method.invoke(holder, resId, text)
-                true
-            }.getOrDefault(false)
-            if (result) ok = true
-        }
-        return ok
-    }
-
-    private fun findRedPacketRecordTimeTextViewByHolder(holder: Any?): TextView? {
-        if (holder == null) return null
-        val resId = redPacketRecordTimeResId() ?: return null
-        return methodsRecursive(holder.javaClass).firstNotNullOfOrNull { method ->
-            if (method.parameterTypes.size != 1 ||
-                method.parameterTypes[0] != Integer.TYPE ||
-                !View::class.java.isAssignableFrom(method.returnType)
-            ) {
-                return@firstNotNullOfOrNull null
-            }
-            runCatching {
-                method.isAccessible = true
-                method.invoke(holder, resId) as? TextView
-            }.getOrNull()
-        }
-    }
-
-    private fun redPacketRecordTimeResId(): Int? {
-        return runCatching {
-            context.hostContext().resources.getIdentifier(
-                RED_PACKET_RECORD_TIME_ID_NAME,
-                "id",
-                context.hostContext().packageName
-            ).takeIf { it != 0 }
-        }.getOrNull()
-    }
-
-    private fun findRedPacketRecordTimeTextViewById(root: ViewGroup): TextView? {
-        return runCatching {
-            val resId = root.resources.getIdentifier(
-                RED_PACKET_RECORD_TIME_ID_NAME,
-                "id",
-                root.context.packageName
-            )
-            if (resId == 0) null else root.findViewById<TextView>(resId)
-        }.getOrNull()
-    }
-
-    private fun findRedPacketRecordTimeTextViewByText(root: View, timestamp: Long): TextView? {
-        val candidates = redPacketRecordTimeWithoutSecondsCandidates(timestamp)
-            .map { normalizeRedPacketTimeText(it) }
-            .filter { it.isNotEmpty() }
-            .toSet()
-        if (candidates.isEmpty()) return null
-        val shortTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneId.systemDefault())
-            .format(timeFormatter("HH:mm"))
-        return findTextViewRecursive(root) { textView ->
-            val text = normalizeRedPacketTimeText(textView.text)
-            text in candidates || (
-                text.endsWith(shortTime) &&
-                    text.length <= 20 &&
-                    !text.contains("元") &&
-                    !text.contains("/")
-                )
-        }
-    }
-
-    private fun redPacketRecordTimeWithoutSecondsCandidates(timestamp: Long): Set<String> {
-        val localDateTime = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneId.systemDefault())
-        val today = LocalDate.now()
-        val patterns = linkedSetOf("HH:mm")
-        if (localDateTime.toLocalDate() != today) {
-            patterns += "M月d日 HH:mm"
-            if (localDateTime.year != today.year) {
-                patterns += "yyyy年M月d日 HH:mm"
-            }
-        }
-        return patterns.mapTo(linkedSetOf()) {
-            localDateTime.format(timeFormatter(it))
-        }
-    }
-
-    private fun normalizeRedPacketTimeText(text: CharSequence?): String {
-        return text?.toString()?.trim()?.replace(Regex("\\s+"), " ").orEmpty()
-    }
-
-    private fun findTextViewRecursive(root: View, predicate: (TextView) -> Boolean): TextView? {
-        if (root is TextView && root.visibility == View.VISIBLE && predicate(root)) return root
-        if (root !is ViewGroup) return null
-        for (index in 0 until root.childCount) {
-            findTextViewRecursive(root.getChildAt(index), predicate)?.let { return it }
-        }
-        return null
-    }
-
-    private fun findViewByChildIndexes(root: ViewGroup, vararg indexes: Int): View? {
-        var current: View = root
-        indexes.forEach { index ->
-            val group = current as? ViewGroup ?: return null
-            if (index < 0 || index >= group.childCount) return null
-            current = group.getChildAt(index)
-        }
-        return current
-    }
-
-    private fun getTimestampFromRecord(record: Any?): Long? {
-        return findTimestampInObject(record, 0, Collections.newSetFromMap(IdentityHashMap<Any, Boolean>()))
-    }
-
-    private fun findTimestampInObject(value: Any?, depth: Int, visited: MutableSet<Any>): Long? {
-        if (value == null || depth > 4 || !visited.add(value)) return null
-        when (value) {
-            is String -> return timestampFromString(value)
-            is Number -> return timestampFromNumber(value)
-        }
-        val clazz = value.javaClass
-        if (clazz.isPrimitive ||
-            clazz.isArray ||
-            clazz.name.startsWith("android.") ||
-            clazz.name.startsWith("java.") ||
-            clazz.name.startsWith("kotlin.")
-        ) {
-            return null
-        }
-        fieldsRecursive(clazz).forEach { field ->
-            val fieldValue = KavaReflector.readField(field, value) ?: return@forEach
-            when (fieldValue) {
-                is String -> timestampFromString(fieldValue)?.let { return it }
-                is Number -> timestampFromNumber(fieldValue)?.let { return it }
-                else -> findTimestampInObject(fieldValue, depth + 1, visited)?.let { return it }
-            }
-        }
-        return null
-    }
-
-    private fun timestampFromString(value: String): Long? {
-        val clean = value.trim()
-        if (clean.length == 10 && clean.all { it.isDigit() }) {
-            return timestampFromSeconds(clean.toLongOrNull())
-        }
-        if (clean.length == 13 && clean.all { it.isDigit() }) {
-            return clean.toLongOrNull()?.takeIf { it in RED_PACKET_TIME_MILLIS_RANGE }
-        }
-        return null
-    }
-
-    private fun timestampFromNumber(value: Number): Long? {
-        val raw = value.toLong()
-        if (raw in RED_PACKET_TIME_SECONDS_RANGE) return raw * 1000L
-        if (raw in RED_PACKET_TIME_MILLIS_RANGE) return raw
-        return null
-    }
-
-    private fun timestampFromSeconds(value: Long?): Long? {
-        val seconds = value ?: return null
-        return seconds.takeIf { it in RED_PACKET_TIME_SECONDS_RANGE }?.times(1000L)
-    }
-
-    private fun processRedPacketJson(json: JSONObject) {
-        val totalAmount = json.optInt("totalAmount", 0)
-        val totalNum = json.optInt("totalNum", 0)
-        val recNum = json.optInt("recNum", 0)
-        val recAmount = json.optInt("recAmount", 0)
-        if (totalAmount <= 0 && totalNum <= 0) return
-        val remaining = (totalAmount - recAmount) / 100.0
-        val title = buildString {
-            append("金额:").append(recAmount / 100.0).append('/').append(totalAmount / 100.0).append("元\n")
-            append("数量:").append(recNum).append('/').append(totalNum)
-            if (remaining > 0.0) append("\n剩余:").append(remaining).append("元")
-        }
-        json.put("headTitle", title)
     }
 
     private fun bindBottomMessageDetails(
@@ -3111,9 +2795,6 @@ private class HchatExtraHooker(
             DateTimeFormatter.ofPattern(HchatExtraSettings.DEFAULT_MESSAGE_DETAILS_TIME_FORMAT)
         private const val MASK_LAYOUT_CLASS = "com.tencent.mm.ui.base.MaskLayout"
         private const val CHATTING_AVATAR_VIEW_CLASS = "com.tencent.mm.ui.chatting.view.ChattingAvatarImageView"
-        private const val RED_PACKET_RECORD_TIME_ID_NAME = "j6q"
-        private val RED_PACKET_TIME_SECONDS_RANGE = 1_262_304_000L..4_102_444_800L
-        private val RED_PACKET_TIME_MILLIS_RANGE = 1_262_304_000_000L..4_102_444_800_000L
         private const val PREF_PROFILE_ID = "hchat_profile_id"
         private const val MESSAGE_DETAILS_MAX_RETRY = 2
 

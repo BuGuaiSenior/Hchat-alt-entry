@@ -2,7 +2,7 @@
 
 当前分支仅保留模块内部共享 API；脚本插件运行时及其对外 API 已移除。
 
-本文档记录模块内公共微信 API 的分组、用途和调用方式。新增功能优先调用 `WeChatApis`，不要直接在业务功能里重复写 DexKit 定位、数据库查询或 Xposed hook。
+本文档记录模块内公共微信 API 的分组、用途和调用方式。红包领取、红包详情、礼物领取、转账操作与钱包金额伪装功能已从当前分支移除；普通红包/转账消息的识别与展示仍由消息 API 支持。新增功能优先调用 `WeChatApis`，不要直接在业务功能里重复写 DexKit 定位、数据库查询或 Xposed hook。
 
 ## 入口
 
@@ -11,7 +11,6 @@ WeChatApis.message()
 WeChatApis.contact()
 WeChatApis.runtime()
 WeChatApis.interaction()
-WeChatApis.payment()
 ```
 
 旧的平铺入口仍保留，例如 `WeChatApis.database()`、`WeChatApis.contacts()`，但新代码优先使用分组入口。
@@ -44,7 +43,7 @@ WeChatApis.payment()
 - 页面内二级选择统一用 `OptionPickerPage` / `ContactPickerPage`，不要在功能页里手写新选择弹窗；群成员这类共享联系人选择器无法覆盖的场景才使用专用选择页。
 - 设置 UI 里需要联系人数据时优先复用 `ContactPickerPage`，不要每个功能重复查好友、群聊、公众号和头像。
 - 主设置页底部导航统一由 `MiuixSettingsPage.kt` 管理，三个 tab 是实用、娱乐、设置，右侧最后一个 tab 固定为设置。
-- 当前主设置页分为 `实用`、`娱乐`、`设置`；实用和娱乐页签首页展示可点击的大分组入口，进入分组二级菜单后再展示功能项。实用页分组顺序固定为 `聊天`、`语音`、`红包转账`、`增强`、`群组`、`朋友圈`、`界面`、`杂项`。
+- 当前主设置页分为 `实用`、`娱乐`、`设置`；实用和娱乐页签首页展示可点击的大分组入口，进入分组二级菜单后再展示功能项。实用页分组按当前源码定义，红包与转账消息类型保留在通用消息分类中，不提供独立支付功能分组。
 - 全局 UI 开关 `悬浮底栏` / `液态玻璃` 存在 `Hchat_miuix_ui`，功能代码不要重复定义。
 - `液态玻璃` 依赖 Android 13 的 `RuntimeShader`。Android 13 以下自动回退普通底栏，并在设置页禁用该开关。
 - 液态玻璃使用 compose-miuix-ui `miuix-blur`，只在统一底栏里接入。`layerBackdrop(...)` 只能记录页面内容层，底栏作为 overlay 调用 KSU 风格 `drawBackdrop(...)` / `lens(...)` / `vibrancy(...)`，避免把底栏录进自己的 backdrop。
@@ -63,7 +62,6 @@ hooks/api/runtime       配置、数据库、数据库监听、任务、自检�
 hooks/api/ui            UI 跳转、通知、Activity、聊天页
 hooks/api/net           网络发包器与网络请求封装
 hooks/api/media         媒体能力
-hooks/api/payment       支付能力：普通转账领取/退回
 hooks/api/model         公共数据模型
 ```
 
@@ -94,7 +92,6 @@ hooks/api/model         公共数据模型
 | runtime | `network()` | 发送微信 NetScene 请求 | 已接入网络发包器 |
 | runtime | `tasks()` | 延迟、限频、防重复任务 | 已可用 |
 | runtime | `diagnostics()` | 兼容自检 | 默认低噪音 |
-| payment | `transfers()` | 普通转账领取、退回 | 已按 8.0.49/58/66/68/72/74/76 transferoperation 接入 |
 | interaction | `notifier()` | Toast、系统通知、点击进聊天 | 已可用 |
 | interaction | `currentActivity()` | 当前 Activity | 已安装 hook |
 | interaction | `activityStart()` | Activity 跳转事件 | 已安装 hook |
@@ -114,48 +111,6 @@ hooks/api/model         公共数据模型
 - 发送/执行类 API 返回 `boolean`，失败时返回 `false` 并只打印错误级日志。
 - 观察/监听类 API 不可用时 `has...()` 返回 `false`，业务功能必须有 fallback 或跳过。
 - 媒体发送 API 里图片、语音、视频、表情、文件和收藏当前可用；失败时明确返回 `false`。
-
-## Payment
-
-`WeChatApis.payment().transfers()`
-
-普通微信转账操作 API。领取使用 `op=confirm`，退回使用 `op=refuse`，底层构造微信 `transferoperation` NetScene 并交给统一网络发包器。
-
-```kotlin
-val params = TransferOperationParams(
-    transactionId = transactionId,
-    transId = transId,
-    totalFee = totalFee,
-    username = payerWxid,
-    invalidTime = invalidTime
-)
-
-val received = WeChatApis.payment().transfers().receive(params)
-val refunded = WeChatApis.payment().transfers().refund(params)
-```
-
-参数来源：
-
-- `transactionId`: 转账 XML 里的 `transcationid` / `transactionid` / `transaction_id`。
-- `transId`: 转账 XML 里的 `transferid` / `transfer_id` / `trans_id`，发送请求时对应微信字段 `trans_id`。
-- `totalFee`: 金额，单位分；微信 AppMessage parser 确认字段是 `total_fee`，兼容旧解析里的 `feederval`。
-- `username`: 付款人 wxid；微信 AppMessage parser 确认字段是 `payer_username`，收款人字段是 `receiver_username`。
-- `invalidTime`: XML 常见字段是 `invalidtime`。
-- `groupUsername`、`recvAccountType`、`bindSerial`、`subRecvChannelId`、`transferAttach` 只在对应微信版本或场景需要时传入。
-- 领取/退回请求按完整构造签名选择参数布局，不能只按参数数量或前六个公共参数猜测。8.0.58 的 12 参数构造在 `invalid_time` 后仍依次要求 `left_button_continue`、`group_username`、`recv_account_type`、`sub_title_clicked`、`sub_recv_channel_id` 和显示文案；旧实现从 `group_username` 开始整体错位，会导致请求对象无法实例化。群聊转账必须把当前群 wxid 传入 `group_username`。
-- 微信原生“收款到哪里”不是固定枚举：详情响应按账号动态下发 `recv_channel_type`、`recv_channel_name`、`recv_channel_avail_state` 和 `sub_recv_channel_info`；账户解析递归遍历完整响应，不依赖固定外层 JSON 路径。`WeChatTransferApi.query(...)` 主动发送原生 remittance query，并按请求对象身份关联 `onGYNetEnd(int, String, JSONObject)` 响应；查询构造的两个单号按微信原生顺序传入：`transcationid/transactionid` 对应构造第一个字符串并写入请求 `trans_id`，`transferid` 对应构造第二个字符串并写入请求 `transfer_id`；8.0.49/8.0.58 使用五参数构造，8.0.66 至 8.0.76 使用带 `transfer_attach` 的六参数构造，均通过签名和字符串动态定位，不固定混淆名。自动收款选择零钱时不查询；选择零钱通、经营账户或其它具体账户时优先复用按当前 wxid 保存的 `recvAccountType`、`bindSerial`、`subRecvChannelId`，缓存缺失才查询并保存，查询失败、超时或账户无效时传默认值回退零钱；普通诊断日志会标明设置值、缓存命中、查询结果、账户匹配和回退原因，不再制造异常堆栈。
-- `paysubtype`: 转账状态字段，不作为 `transferoperation` 请求参数发送。微信聊天气泡状态机确认 `1`、`7`、`21`、`27` 都属于可领取分支，其中 `21/27` 覆盖高版本延迟到账场景；其它状态不应自动领取。
-
-兼容证据：
-
-- 8.0.49: `com.tencent.mm.plugin.remittance.model.n0` 为 10 参数完整构造，另有省略 `left_button_continue` 的 9 参数委托构造。
-- 8.0.58: 同类为 12 参数完整构造和 11 参数委托构造，新增 `sub_recv_channel_id` 和显示文案参数，但尚无 `transfer_attach`。
-- 8.0.66: 同类为 13 参数完整构造和 12 参数委托构造，在 8.0.58 布局末尾新增 `transfer_attach`。
-- 8.0.68 / 8.0.72 / 8.0.74 / 8.0.76: 同类均为 14 参数完整构造和 13 参数委托构造，在账户类型后新增 `bind_serial`；聊天转账状态机确认 `1/7/21/27` 跳到同一待领取 UI 分支。
-- 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 均存在账户项 JSON 解析链路，稳定字段为 `recv_channel_type`、`recv_channel_name`、`sub_recv_channel_info`；解析方法名随版本变化，不应固定。
-- `getUri()` 均为 `/cgi-bin/mmpay-bin/transferoperation`，`getFuncId()` 为 `1691`。
-
-注意：`receive()` / `refund()` 返回的是请求是否成功交给微信网络队列，不代表服务端最终一定完成。遇到实名、拦截窗、半页确认等服务端回包时，还需要单独处理回包流程。
 
 ## Message
 
@@ -299,7 +254,7 @@ AddMsg 字段横向核验：8.0.49/66/68/72/74/76/77/78 的 from/to/type/content
 
 `WeChatApis.message().events()`
 
-订阅 AddMsg 层消息事件和红包事件。
+订阅 AddMsg 层消息与拍一拍事件。
 
 ```java
 WeChatApis.message().events().subscribeMessage(event -> {
@@ -355,7 +310,7 @@ WeChatApis.message().observe().subscribe(message -> {
 });
 ```
 
-建议新功能优先用 `observe()`，不要同时分别处理 AddMsg、数据库变化、红包事件，避免重复触发。高频 UI 回调还需要在调用层做轻量去重，因为自发消息可能先后经过模块 API 派发、微信 PB 处理和数据库补偿。
+建议新功能优先用 `observe()`，不要同时分别处理 AddMsg 和数据库变化，避免重复触发。高频 UI 回调还需要在调用层做轻量去重，因为自发消息可能先后经过模块 API 派发、微信 PB 处理和数据库补偿。
 
 `ObservedMessage` 和 `WeChatMessage` 按 WA `MsgInfoBean` 的常用结构对齐。常用判断：
 
@@ -371,7 +326,7 @@ WeChatApis.message().observe().subscribe(message -> {
 - `getQuoteMsg()`: title、msgSource、sendTalker、displayName、talker、type、content、svrId、strId、createTime。
 - `getPatMsg()`: talker、fromUser、pattedUser、template、createTime。
 - `getFileMsg()`: title、size、ext、md5、url、key、attachId、fileName。
-- `getTransferMsg()`: transactionId、transferId、payerUsername、invalidTime；另外保留 receiver、fee、description、rawXml、transId、payer 供内部自动收款和兼容代码使用。`transferId` 等同微信 XML 的 `transferid`，`payerUsername` 等同 `payer_username`。
+- `getTransferMsg()`: transactionId、transferId、payerUsername、invalidTime；另外保留 receiver、fee、description、rawXml、transId、payer 供普通转账消息展示和筛选使用。`transferId` 等同微信 XML 的 `transferid`，`payerUsername` 等同 `payer_username`。
 
 基础字段：
 
@@ -383,7 +338,6 @@ WeChatApis.message().observe().subscribe(message -> {
 注意：`isFile()` 只认文件类 AppMsg，优先依据 `<appmsg><type>6</type>` 和文件字段。不能因为 XML 里出现 `<appattach>` 就判定为文件，因为接龙/笔记等 AppMsg 也可能带附件节点。接龙通过 `isNote()` 识别，依据是 `<appmsg><type>53</type>`、`solitaire` 或接龙特征。
 
 
-静默红包的收包、拆包响应只处理模块登记过的请求对象，以请求保存的 `sendId` 关联红包；响应可省略 ID，若带 `sendId` 或 `sendid` 则必须与请求一致，不按当前待处理数量猜测归属。收包错误响应不会触发拆包；拆包请求在首发与重试前登记，重试状态保留选中请求的会话信息，成功后释放原生请求引用。并发或重复回调通过原子认领保证只统计、通知一次。上述普通请求与回调契约已通过 DexClub 核对 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76、8.0.77、8.0.78；APK 静态证据不代表已取得反馈设备的实际响应样本。
 
 `WeChatApis.message().types()`
 
@@ -473,7 +427,7 @@ WeChatApis.contact().verifyUser().verifyUser(wxid, ticket, scene, privacy);
 - 在右侧展示小选中框。
 - 通过 `AvatarMemoryCache` 做微信进程内头像缓存；同一微信进程里重复打开列表不会重新获取头像，进程退出后自然重新加载。
 - 给头像网络加载设置超时，避免 UI 长时间卡住。
-- 开启 `enableLabels` 后支持好友标签分组、联系人行标签显示，以及对当前筛选结果全选/取消全选；自动收款的白名单/黑名单选择使用该模式。
+- 开启 `enableLabels` 后支持好友标签分组、联系人行标签显示，以及对当前筛选结果全选/取消全选；联系人选择器按调用功能复用该模式。
 - 公共联系人显示名 API 对群聊保持返回原群名称，不把群聊备注带入通知、消息模板或其它业务展示。仅名单选择器在群聊存在 `conRemark` 备注时显示为 `群备注(群名称)`，并通过独立搜索别名同时匹配群备注、群名称和群号；聊天内转发名单和群成员选群页沿用相同规则。
 
 屏蔽消息名单管理里的好友、群聊、公众号和标签好友使用共享 `ContactPickerPage`；群成员使用 `GroupMemberPickerPage`。标签只用于筛选并选择标签下联系人，保存结果仍是联系人 wxid、公众号 ID 或群号。
@@ -637,7 +591,7 @@ WeChatApis.runtime().tasks().runThrottled("send:" + talker, 3000, () -> {
 
 当前接入点：
 
-- 红包检测后的静默抢包/UI 抢包延迟调度使用 `runtime().tasks()`。
+- `runtime().tasks()` 为当前功能提供去重、延迟和限频调度。
 
 ## Interaction
 
@@ -851,9 +805,7 @@ h.Hchat.utils.KavaReflector
 
 已接入的路径：
 
-- `WeChatTransferApi`: 普通转账领取/退回请求构造。
 - `WeChatMessageApi`: 文本/XML 消息构造、AppMsg parse 方法枚举、辅助对象构造。
-- `RedPacketReflector`: 通用字段读取、字段存在性判断、按参数构造实例。
 
 依赖和兼容：
 
@@ -916,13 +868,10 @@ boolean ok = WeChatApis.runtime().network().send(request);
 普通运行时设置包括：
 
 - 功能总开关
-- 抢包模式、延迟、自动关闭
-- 跳过自己的红包
+- 当前功能使用的模式、延迟
 - 黑名单、白名单、关键词过滤
-- 红包规则模板和适用聊天分配
 - 通知开关和通知文案
 - 祝福语开关和文案
-- 假红包兼容开关
 
 只有 DexKit 解析结果、Hook 安装、微信内部结构变更这类启动期能力可以要求重启。
 
@@ -944,7 +893,7 @@ boolean ok = WeChatApis.runtime().network().send(request);
 - `runtime.databaseChanges`: 数据库变更监听
 - `contact.groupMemberDisplayName`: 群成员群内昵称
 - `interaction.chatPage.start` / `interaction.chatPage.fragmentEnter` / `interaction.chatPage.fragmentExit`: 聊天页进入和退出事件
-- `dex.receiveLuckyMoney` / `dex.openLuckyMoney`: 红包收/拆包目标
+- 网络队列定位能力
 
 如果自检打印缺失项，先用 DexKit/DexClub 在对应微信 APK 上确认目标，再修改 `dexkit/**` 或 API 层。不要凭空补类名、方法名、字段或表名。
 

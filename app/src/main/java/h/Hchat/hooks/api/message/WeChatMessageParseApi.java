@@ -32,16 +32,14 @@ public final class WeChatMessageParseApi {
         if (isInvalidUsername(sender)) return null;
         String nativeUrl = getXmlParamByTag(xml, "nativeurl");
         if (TextUtils.isEmpty(nativeUrl)) nativeUrl = getXmlParamByTag(content, "nativeurl");
-        String exclusiveRecvUser = getXmlParamByTag(xml, "exclusive_recv_username");
         String msgSource = resolveMsgSource(addMsg, content, xml);
         boolean group = isGroupTalker(talker);
-        boolean redPacket = containsRedPacketMarker(content);
         int type = resolveMessageType(addMsg, content);
         long createTime = resolveCreateTimeSeconds(addMsg);
         long msgSvrId = resolveMsgSvrId(addMsg);
         return new WeChatParsedMessage(
-                content, xml, from, to, sender, talker, nativeUrl, exclusiveRecvUser,
-                group, redPacket, type, createTime, msgSvrId, msgSource, selfWxId);
+                content, xml, from, to, sender, talker, nativeUrl,
+                group, type, createTime, msgSvrId, msgSource, selfWxId);
     }
 
     public String extractXml(String content) {
@@ -53,22 +51,6 @@ public final class WeChatMessageParseApi {
 
     public String getXmlParamByTag(String xml, String tag) {
         return XmlValueReader.getTagValue(xml, tag);
-    }
-
-    public String getNativeUrlParam(String url, String key) {
-        if (TextUtils.isEmpty(url) || TextUtils.isEmpty(key)) return "";
-        try {
-            String prefix = key + "=";
-            int start = url.indexOf('?');
-            start = start >= 0 ? start + 1 : 0;
-            while (start < url.length()) {
-                int end = url.indexOf('&', start);
-                if (end < 0) end = url.length();
-                if (url.startsWith(prefix, start)) return url.substring(start + prefix.length(), end);
-                start = end + 1;
-            }
-        } catch (Throwable ignored) {}
-        return "";
     }
 
     public boolean isGroupTalker(String talker) {

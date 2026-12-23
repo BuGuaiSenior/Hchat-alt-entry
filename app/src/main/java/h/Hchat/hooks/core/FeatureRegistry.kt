@@ -53,9 +53,6 @@ import h.Hchat.hooks.items.moments.SnsAntiRecallFeature
 import h.Hchat.hooks.items.moments.MomentsUploadTailFeature
 import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionFeature
 import h.Hchat.hooks.items.multirecall.MultiRecallFeature
-import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceFeature
-import h.Hchat.hooks.items.payment.gift.AutoGiftFeature
-import h.Hchat.hooks.items.payment.transfer.AutoTransferFeature
 import h.Hchat.hooks.items.patblock.PatBlockFeature
 import h.Hchat.hooks.items.profileid.ProfileIdFeature
 import h.Hchat.hooks.items.protobuf.ProtobufPacketFeature
@@ -80,7 +77,6 @@ import h.Hchat.hooks.items.typingreport.TypingReportBlockFeature
 import h.Hchat.hooks.items.voiceforward.VoiceForwardFeature
 import h.Hchat.hooks.items.hchatextra.HchatExtraFeature
 import h.Hchat.hooks.items.voicepreview.VoicePreviewFeature
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckFeature
 
 /**
  * 全部功能的集中注册表。
@@ -95,10 +91,7 @@ object FeatureRegistry {
             .register(FloatingShortcutFeature())
             .register(RealNameTailFeature())
             .register(MemberTitleFeature())
-            .register(AutoGiftFeature())
             .register(WeChatTabletFeature())
-            .register(AutoTransferFeature())
-            .register(FakeWalletBalanceFeature())
             .register(AntiRecallFeature())
             .register(MultiRecallFeature())
             .register(DisableHotUpdateFeature())
@@ -125,7 +118,6 @@ object FeatureRegistry {
             .register(KeywordNotificationFeature())
             .register(TextSpeechFeature())
             .register(TextVoiceFeature())
-            .register(ZombieCheckFeature())
             .register(WeChatKeepAliveFeature())
             .register(QuoteDeleteClearFeature())
             .register(SwipeQuoteFeature())

@@ -6,7 +6,6 @@ import h.Hchat.hooks.api.media.WeChatMediaApi;
 import h.Hchat.hooks.api.message.*;
 import h.Hchat.hooks.api.net.WeChatNetworkApi;
 import h.Hchat.hooks.api.net.WeChatNetworkDispatcher;
-import h.Hchat.hooks.api.payment.WeChatTransferApi;
 import h.Hchat.hooks.api.runtime.*;
 import h.Hchat.hooks.api.sns.WeChatSnsApi;
 import h.Hchat.hooks.api.ui.WeChatActivityStartApi;
@@ -99,8 +98,6 @@ public class WechatApiFeature implements Feature {
                 messageEventApi, messageChangeApi, messageParseApi, accountApi, this::log);
         WeChatChatPageApi chatPageApi = new WeChatChatPageApi(
                 context.dexFinder(), currentActivityApi, lifecycleApi, activityStartApi, contactApi, this::log);
-        WeChatTransferApi transferApi = new WeChatTransferApi(
-                context.dexFinder(), dispatcher, this::log);
         WeChatVerifyUserApi verifyUserApi = new WeChatVerifyUserApi(
                 context.dexFinder(), dispatcher, this::log);
         WeChatSnsApi snsApi = new WeChatSnsApi(
@@ -125,7 +122,7 @@ public class WechatApiFeature implements Feature {
                 currentActivityApi, activityStartApi, messageChangeApi,
                 conversationChangeApi, contactChangeApi, chatroomChangeApi,
                 lifecycleApi, diagnosticsApi, taskApi, messageObserveApi, chatPageApi, versionApi,
-                transferApi, verifyUserApi, snsApi);
+                verifyUserApi, snsApi);
         DexInstallScheduler.scheduleTask("wechat_api:warmup", "微信公共API预热",
                 DexInstallScheduler.Stage.BRIDGE, 1000, () -> {
             try {

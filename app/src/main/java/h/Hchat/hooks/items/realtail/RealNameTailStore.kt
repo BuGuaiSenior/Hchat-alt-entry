@@ -16,12 +16,6 @@ class RealNameTailStore(context: Context) {
     fun isEnabled(): Boolean =
         prefs.getBoolean(RealNameTailSettings.KEY_ENABLE, RealNameTailSettings.DEFAULT_ENABLE)
 
-    fun messageQueryEnabled(): Boolean =
-        prefs.getBoolean(RealNameTailSettings.KEY_MESSAGE_QUERY, RealNameTailSettings.DEFAULT_MESSAGE_QUERY)
-
-    fun visibleQueryEnabled(): Boolean =
-        prefs.getBoolean(RealNameTailSettings.KEY_VISIBLE_QUERY, RealNameTailSettings.DEFAULT_VISIBLE_QUERY)
-
     fun globalPrefixEnabled(): Boolean =
         prefs.getBoolean(RealNameTailSettings.KEY_GLOBAL_PREFIX_ENABLE, false)
 

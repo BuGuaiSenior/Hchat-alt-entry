@@ -276,11 +276,6 @@ import h.Hchat.hooks.items.keywordnotify.KeywordNotificationFeature
 import h.Hchat.hooks.items.keywordnotify.KeywordNotificationRuntime
 import h.Hchat.hooks.items.keywordnotify.KeywordNotificationSettings
 import h.Hchat.hooks.items.keywordnotify.KeywordRule
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckController
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckActionResult
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckFeature
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckResultType
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleFeature
 import h.Hchat.hooks.items.membertitle.MemberTitleSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleStore
@@ -333,16 +328,6 @@ import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionRuntimeRegistry
 import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionSettings
 import h.Hchat.hooks.items.multirecall.MultiRecallFeature
 import h.Hchat.hooks.items.multirecall.MultiRecallSettings
-import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceFeature
-import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceSettings
-import h.Hchat.hooks.items.payment.gift.AutoGiftFeature
-import h.Hchat.hooks.items.payment.gift.GiftSettings
-import h.Hchat.hooks.items.payment.transfer.AutoTransferFeature
-import h.Hchat.hooks.items.payment.transfer.AutoTransferSettings
-import h.Hchat.hooks.items.payment.transfer.TransferReceiveAccountStore
-import h.Hchat.hooks.items.payment.transfer.TransferRuleBinding
-import h.Hchat.hooks.items.payment.transfer.TransferRuleConfig
-import h.Hchat.hooks.items.payment.transfer.TransferRuleTemplate
 import h.Hchat.hooks.items.reply.ReplyStep
 import h.Hchat.hooks.items.reply.ReplyStepConfig
 import h.Hchat.hooks.items.patblock.PatBlockFeature
@@ -396,7 +381,6 @@ import h.Hchat.hooks.items.voiceforward.VoiceForwardFeature
 import h.Hchat.hooks.items.voiceforward.VoiceForwardSettings
 import h.Hchat.hooks.items.hchatextra.GroupMemberHistorySettingsProvider
 import h.Hchat.hooks.items.hchatextra.MessageDetailsSettingsProvider
-import h.Hchat.hooks.items.hchatextra.RedPacketDetailsSettingsProvider
 import h.Hchat.hooks.items.hchatextra.SkipWebRiskSettingsProvider
 import h.Hchat.hooks.items.hchatextra.HchatExtraSettings
 import h.Hchat.hooks.items.voicepreview.VoicePreviewFeature
@@ -493,7 +477,7 @@ internal fun ClickHintTag() {
 }
 
 
-+@Composable
+@Composable
 internal fun TermsAgreementDialog(
     context: Context,
     onCancel: () -> Unit,
@@ -997,1228 +981,6 @@ internal fun WeChatTabletMiuixPage(
 }
 
 @Composable
-internal fun AutoTransferMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val sp = remember { HchatStorage.preferences(context, AutoTransferSettings.PREFS_NAME) }
-    var templates by remember {
-        mutableStateOf(TransferRuleConfig.parseTemplates(sp.getString(TransferRuleConfig.KEY_TEMPLATES, "")))
-    }
-    var bindings by remember {
-        mutableStateOf(TransferRuleConfig.parseBindings(sp.getString(TransferRuleConfig.KEY_BINDINGS, "")))
-    }
-    var defaultTemplateId by remember {
-        mutableStateOf(sp.getString(TransferRuleConfig.KEY_DEFAULT_TEMPLATE_ID, "") ?: "")
-    }
-    var whitelist by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_WHITELIST, "") ?: "") }
-    var blacklist by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_BLACKLIST, "") ?: "") }
-    var listMode by remember { mutableStateOf(sp.getInt(AutoTransferSettings.KEY_MODE, 0)) }
-    var delayMs by remember { mutableStateOf(sp.getLong(AutoTransferSettings.KEY_DELAY_MS, 0L).toString()) }
-    var delayMode by remember { mutableStateOf(sp.getInt(AutoTransferSettings.KEY_DELAY_MODE, TransferRuleConfig.DELAY_CUSTOM)) }
-    var randomMinMs by remember { mutableStateOf(sp.getLong(AutoTransferSettings.KEY_DELAY_RANDOM_MIN, 500L).toString()) }
-    var randomMaxMs by remember { mutableStateOf(sp.getLong(AutoTransferSettings.KEY_DELAY_RANDOM_MAX, 3000L).toString()) }
-    var amountEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_AMOUNT_ENABLE, false)) }
-    var amountCondition by remember { mutableStateOf(sp.getInt(AutoTransferSettings.KEY_AMOUNT_COND, 1)) }
-    var amountAction by remember { mutableStateOf(sp.getInt(AutoTransferSettings.KEY_AMOUNT_ACTION, 0)) }
-    var amountValue by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_AMOUNT_VALUE, "0") ?: "0") }
-    var keywords by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_KEYWORDS, "") ?: "") }
-    var keywordMode by remember { mutableStateOf(sp.getInt(AutoTransferSettings.KEY_KEYWORD_MODE, 0)) }
-    var quietEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_QUIET_ENABLE, false)) }
-    var quietStart by remember { mutableStateOf(formatTimeOfDaySecond(sp.getInt(AutoTransferSettings.KEY_QUIET_START_SECOND, 0))) }
-    var quietEnd by remember { mutableStateOf(formatTimeOfDaySecond(sp.getInt(AutoTransferSettings.KEY_QUIET_END_SECOND, 0))) }
-    var replySteps by remember { mutableStateOf(loadGlobalTransferReplySteps(sp)) }
-    var groupReplySteps by remember { mutableStateOf(loadGlobalGroupTransferReplySteps(sp)) }
-    var notifySystemEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_SYSTEM_ENABLE, false)) }
-    var notifyToastEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_TOAST_ENABLE, false)) }
-    var notifySoundEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_SOUND_ENABLE, false)) }
-    var notifySoundMode by remember { mutableStateOf(sp.getInt(AutoTransferSettings.KEY_NOTIFY_SOUND_MODE, AutoTransferSettings.NOTIFY_SOUND_MODE_SYSTEM)) }
-    var notifyVibrateEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_VIBRATE_ENABLE, false)) }
-    var notifySoundUri by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_NOTIFY_SOUND_URI, "") ?: "") }
-    var notifyText by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_NOTIFY_TEXT, "已收款 {amount} 元") ?: "") }
-    var notifyToastText by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_NOTIFY_TOAST_TEXT, "已收款 {amount} 元") ?: "") }
-    var announceEnabled by remember { mutableStateOf(sp.getBoolean(AutoTransferSettings.KEY_ANNOUNCE_ENABLE, false)) }
-    var announceText by remember { mutableStateOf(sp.getString(AutoTransferSettings.KEY_ANNOUNCE_TEXT, "收到转账 {amount} 元") ?: "") }
-    var timeFormat by remember {
-        mutableStateOf(
-            PaymentTemplateTimeFormatter.normalizePattern(
-                sp.getString(AutoTransferSettings.KEY_TIME_FORMAT, AutoTransferSettings.DEFAULT_TIME_FORMAT)
-            )
-        )
-    }
-    var receiveAccount by remember {
-        mutableStateOf(
-            sp.getString(
-                AutoTransferSettings.KEY_RECEIVE_ACCOUNT,
-                TransferReceiveAccountStore.DEFAULT_KEY
-            ) ?: TransferReceiveAccountStore.DEFAULT_KEY
-        )
-    }
-    val receiveAccountOptions = remember { transferReceiveAccountOptions(context) }
-    if (receiveAccountOptions.none { it.value == receiveAccount }) {
-        receiveAccount = TransferReceiveAccountStore.DEFAULT_KEY
-    }
-    var picker by remember { mutableStateOf<ContactPickerRequest?>(null) }
-    var templateEditor by remember { mutableStateOf<TransferTemplateEditorRequest?>(null) }
-    var bindingEditor by remember { mutableStateOf<TransferBindingEditorRequest?>(null) }
-    var showTemplates by remember { mutableStateOf(false) }
-    var showBindings by remember { mutableStateOf(false) }
-    var showBatchApply by remember { mutableStateOf(false) }
-    var showReplySteps by remember { mutableStateOf(false) }
-    var replyTarget by remember { mutableStateOf(TransferReplyTarget.PRIVATE) }
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-
-    fun persistRules(
-        nextTemplates: List<TransferRuleTemplate> = templates,
-        nextBindings: List<TransferRuleBinding> = bindings,
-        nextDefault: String = defaultTemplateId
-    ) {
-        sp.edit()
-            .putString(TransferRuleConfig.KEY_TEMPLATES, TransferRuleConfig.encodeTemplates(nextTemplates))
-            .putString(TransferRuleConfig.KEY_BINDINGS, TransferRuleConfig.encodeBindings(nextBindings))
-            .putString(TransferRuleConfig.KEY_DEFAULT_TEMPLATE_ID, nextDefault)
-            .commit()
-    }
-
-    val route: AutoTransferRoute = when {
-        templateEditor != null -> AutoTransferRoute.TemplateEditor(templateEditor!!)
-        bindingEditor != null -> AutoTransferRoute.BindingEditor(bindingEditor!!)
-        picker != null -> AutoTransferRoute.ContactPicker(picker!!)
-        showReplySteps -> AutoTransferRoute.GlobalReplySteps(replyTarget)
-        showTemplates -> AutoTransferRoute.TemplateManager
-        showBindings -> AutoTransferRoute.BindingManager
-        showBatchApply -> AutoTransferRoute.BatchApply
-        else -> AutoTransferRoute.Main
-    }
-
-    SettingsRouteTransition(
-        targetState = route,
-        label = "AutoTransferRouteTransition",
-        depthOf = { it.depth() }
-    ) { currentRoute ->
-        when (currentRoute) {
-            is AutoTransferRoute.ContactPicker -> {
-                val request = currentRoute.request
-                ContactPickerPage(
-                    context = context,
-                    request = request,
-                    onBack = { picker = null },
-                    onConfirm = { selected ->
-                        request.onValue(formatIds(selected.map { it.id }))
-                        picker = null
-                    }
-                )
-            }
-            is AutoTransferRoute.TemplateEditor -> TransferTemplateEditorPage(
-                context = context,
-                request = currentRoute.request,
-                onBack = { templateEditor = null },
-                onSave = { updated ->
-                    val request = currentRoute.request
-                    val next = if (request.index in templates.indices) {
-                        templates.toMutableList().also { it[request.index] = updated }
-                    } else templates + updated
-                    templates = next
-                    if (defaultTemplateId.isBlank()) defaultTemplateId = updated.id
-                    persistRules(nextTemplates = next, nextDefault = defaultTemplateId)
-                    templateEditor = null
-                },
-                onDelete = {
-                    val request = currentRoute.request
-                    if (request.index in templates.indices) {
-                        val deleted = templates[request.index].id
-                        templates = templates.toMutableList().also { it.removeAt(request.index) }
-                        bindings = bindings.map { if (it.templateId == deleted) it.copy(templateId = "") else it }
-                        if (defaultTemplateId == deleted) defaultTemplateId = templates.firstOrNull()?.id.orEmpty()
-                        persistRules()
-                    }
-                    templateEditor = null
-                }
-            )
-            is AutoTransferRoute.BindingEditor -> TransferBindingEditorPage(
-                context = context,
-                request = currentRoute.request,
-                templates = templates,
-                onBack = { bindingEditor = null },
-                onSave = { updated ->
-                    val base = bindings.toMutableList()
-                    if (currentRoute.request.index in base.indices) base.removeAt(currentRoute.request.index)
-                    bindings = upsertTransferBindings(base, listOf(updated))
-                    persistRules(nextBindings = bindings)
-                    bindingEditor = null
-                },
-                onDelete = {
-                    if (currentRoute.request.index in bindings.indices) {
-                        bindings = bindings.toMutableList().also { it.removeAt(currentRoute.request.index) }
-                        persistRules(nextBindings = bindings)
-                    }
-                    bindingEditor = null
-                }
-            )
-            AutoTransferRoute.TemplateManager -> TransferTemplateListPage(
-                templates = templates,
-                onBack = { showTemplates = false },
-                onOpen = { index, value -> templateEditor = TransferTemplateEditorRequest(index, value, true) },
-                onAdd = { templateEditor = TransferTemplateEditorRequest(templates.size, newTransferTemplate(templates.size + 1, sp), false) }
-            )
-            AutoTransferRoute.BindingManager -> TransferBindingListPage(
-                bindings = bindings,
-                templates = templates,
-                onBack = { showBindings = false },
-                onOpen = { index, value -> bindingEditor = TransferBindingEditorRequest(index, value, true) },
-                onDeleteBindings = { targets ->
-                    val targetIds = targets.mapTo(HashSet()) { it.id }
-                    bindings = bindings.filterNot { it.id in targetIds }
-                    persistRules(nextBindings = bindings)
-                    Toast.makeText(context, "已删除 ${targets.size} 个适用聊天", Toast.LENGTH_SHORT).show()
-                },
-                onAdd = {
-                    picker = ContactPickerRequest(
-                        title = "选择适用聊天",
-                        mode = ContactPickerMode.BOTH,
-                        multiSelect = true,
-                        existingValue = "",
-                        enableLabels = true,
-                        onValue = { value ->
-                            val additions = parseIds(value).map { id ->
-                                bindings.firstOrNull { it.targetId == id }
-                                    ?: TransferRuleBinding(id, id, transferContactLabel(id), false, if (templates.size == 1) templates.first().id else "")
-                            }
-                            if (additions.size == 1) {
-                                val item = additions.first()
-                                val index = bindings.indexOfFirst { it.targetId == item.targetId }
-                                bindingEditor = TransferBindingEditorRequest(index.takeIf { it >= 0 } ?: bindings.size, item, index >= 0)
-                            } else if (additions.isNotEmpty()) {
-                                bindings = upsertTransferBindings(bindings, additions)
-                                persistRules(nextBindings = bindings)
-                            }
-                        }
-                    )
-                }
-            )
-            AutoTransferRoute.BatchApply -> TransferBatchApplyPage(
-                templates = templates,
-                bindings = bindings,
-                onBack = { showBatchApply = false },
-                onPickChats = { templateId ->
-                    picker = ContactPickerRequest(
-                        title = "批量套用收款模板",
-                        mode = ContactPickerMode.BOTH,
-                        multiSelect = true,
-                        existingValue = formatIds(bindings.filter { it.templateId == templateId }.map { it.targetId }),
-                        enableLabels = true,
-                        onValue = { value ->
-                            val selected = parseIds(value)
-                            val retained = bindings.filterNot { it.templateId == templateId && it.targetId !in selected }
-                            val additions = selected.map { id ->
-                                TransferRuleBinding(id, id, transferContactLabel(id), true, templateId)
-                            }
-                            bindings = upsertTransferBindings(retained, additions)
-                            persistRules(nextBindings = bindings)
-                            Toast.makeText(context, "模板已套用到 ${selected.size} 个聊天", Toast.LENGTH_SHORT).show()
-                        }
-                    )
-                }
-            )
-            is AutoTransferRoute.GlobalReplySteps -> ReplyStepsPage(
-                context = context,
-                title = if (currentRoute.target == TransferReplyTarget.GROUP) "群聊收款回复" else "私聊收款回复",
-                initialSteps = if (currentRoute.target == TransferReplyTarget.GROUP) groupReplySteps else replySteps,
-                templateVariables = transferTemplateVariables,
-                onBack = { showReplySteps = false },
-                onSave = {
-                    if (currentRoute.target == TransferReplyTarget.GROUP) groupReplySteps = it else replySteps = it
-                    showReplySteps = false
-                }
-            )
-            AutoTransferRoute.Main -> PageScaffold(
-                title = provider.title(),
-                largeTitle = provider.title(),
-                scrollBehavior = scrollBehavior,
-                bottomBar = {
-                    BottomActionBar(
-                        primaryText = "保存设置",
-                        onPrimaryClick = save@{
-                            if (!PaymentTemplateTimeFormatter.isValidPattern(timeFormat)) {
-                                Toast.makeText(context, "时间格式无效", Toast.LENGTH_SHORT).show()
-                                return@save
-                            }
-                            val normalizedTimeFormat = PaymentTemplateTimeFormatter.normalizePattern(timeFormat)
-                            val minDelay = randomMinMs.toLongOrNull()?.coerceIn(0L, 600000L) ?: 0L
-                            val maxDelay = randomMaxMs.toLongOrNull()?.coerceIn(minDelay, 600000L) ?: minDelay
-                            val cleanSteps = cleanReplySteps(replySteps)
-                            val cleanGroupSteps = cleanReplySteps(groupReplySteps)
-                            sp.edit()
-                                .putString(AutoTransferSettings.KEY_WHITELIST, whitelist)
-                                .putString(AutoTransferSettings.KEY_BLACKLIST, blacklist)
-                                .putInt(AutoTransferSettings.KEY_MODE, listMode)
-                                .putLong(AutoTransferSettings.KEY_DELAY_MS, delayMs.toLongOrNull()?.coerceIn(0L, 600000L) ?: 0L)
-                                .putInt(AutoTransferSettings.KEY_DELAY_MODE, delayMode)
-                                .putLong(AutoTransferSettings.KEY_DELAY_RANDOM_MIN, minDelay)
-                                .putLong(AutoTransferSettings.KEY_DELAY_RANDOM_MAX, maxDelay)
-                                .putString(AutoTransferSettings.KEY_AMOUNT_VALUE, amountValue)
-                                .putBoolean(AutoTransferSettings.KEY_AMOUNT_ENABLE, amountEnabled)
-                                .putInt(AutoTransferSettings.KEY_AMOUNT_COND, amountCondition)
-                                .putInt(AutoTransferSettings.KEY_AMOUNT_ACTION, amountAction)
-                                .putInt(AutoTransferSettings.KEY_KEYWORD_MODE, keywordMode)
-                                .putString(AutoTransferSettings.KEY_KEYWORDS, if (keywordMode == 0) "" else keywords)
-                                .putString(AutoTransferSettings.KEY_RECEIVE_ACCOUNT, receiveAccount)
-                                .putBoolean(AutoTransferSettings.KEY_QUIET_ENABLE, quietEnabled)
-                                .putInt(AutoTransferSettings.KEY_QUIET_START_SECOND, parseTimeOfDaySecond(quietStart, 0))
-                                .putInt(AutoTransferSettings.KEY_QUIET_END_SECOND, parseTimeOfDaySecond(quietEnd, 0))
-                                .putString(AutoTransferSettings.KEY_REPLY_ITEMS, ReplyStepConfig.encodeReplySteps(cleanSteps))
-                                .putString(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS, ReplyStepConfig.encodeReplySteps(cleanGroupSteps))
-                                .putBoolean(AutoTransferSettings.KEY_REPLY_ENABLE, cleanSteps.isNotEmpty())
-                                .putString(AutoTransferSettings.KEY_REPLY_TEXT, cleanSteps.firstOrNull()?.content.orEmpty())
-                                .putBoolean(AutoTransferSettings.KEY_NOTIFY_SYSTEM_ENABLE, notifySystemEnabled)
-                                .putBoolean(AutoTransferSettings.KEY_NOTIFY_TOAST_ENABLE, notifyToastEnabled)
-                                .putBoolean(AutoTransferSettings.KEY_NOTIFY_SOUND_ENABLE, notifySoundEnabled)
-                                .putInt(AutoTransferSettings.KEY_NOTIFY_SOUND_MODE, notifySoundMode)
-                                .putBoolean(AutoTransferSettings.KEY_NOTIFY_VIBRATE_ENABLE, notifyVibrateEnabled)
-                                .putString(AutoTransferSettings.KEY_NOTIFY_SOUND_URI, notifySoundUri)
-                                .putString(AutoTransferSettings.KEY_NOTIFY_TEXT, notifyText)
-                                .putString(AutoTransferSettings.KEY_NOTIFY_TOAST_TEXT, notifyToastText)
-                                .putBoolean(AutoTransferSettings.KEY_ANNOUNCE_ENABLE, announceEnabled)
-                                .putString(AutoTransferSettings.KEY_ANNOUNCE_TEXT, announceText)
-                                .putString(AutoTransferSettings.KEY_TIME_FORMAT, normalizedTimeFormat)
-                                .apply()
-                            replySteps = cleanSteps
-                            groupReplySteps = cleanGroupSteps
-                            timeFormat = normalizedTimeFormat
-                            Toast.makeText(context, "设置已保存", Toast.LENGTH_SHORT).show()
-                        },
-                        secondaryText = "返回",
-                        onSecondaryClick = onBack
-                    )
-                }
-            ) { padding ->
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-                    state = listState,
-                    contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + 8.dp,
-                        bottom = padding.calculateBottomPadding() + 84.dp
-                    )
-                ) {
-                    item { SmallTitle(text = "规则") }
-                    item {
-                        SettingsCard {
-                            SwitchRow(sp, AutoTransferSettings.KEY_ENABLE, "自动收款", "自动领取待收款转账", false)
-                            InsetDivider()
-                            ActionRow("收款规则模板", if (templates.isEmpty()) "暂无模板" else "${templates.size} 个模板") { showTemplates = true }
-                            InsetDivider()
-                            PopupChoiceRow(
-                                title = "默认规则",
-                                summary = describeTransferDefault(defaultTemplateId, templates),
-                                options = listOf(PopupChoice("旧版全局设置", "")) + templates.map { PopupChoice(it.name, it.id) },
-                                currentValue = defaultTemplateId,
-                                onValueChanged = {
-                                    defaultTemplateId = it
-                                    persistRules(nextDefault = it)
-                                }
-                            )
-                            InsetDivider()
-                            ActionRow("适用聊天", if (bindings.isEmpty()) "暂无单独配置" else "${bindings.size} 个聊天") { showBindings = true }
-                            InsetDivider()
-                            ActionRow("批量套用模板", "一次给多个聊天分配同一规则") { showBatchApply = true }
-                        }
-                    }
-                    item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "全局收款") }
-                    item {
-                        SettingsCard {
-                            PopupChoiceRow("收款位置", "使用微信当前账号提供的收款账户", receiveAccountOptions, receiveAccount, onValueChanged = { receiveAccount = it })
-                            InsetDivider()
-                            SwitchRow(sp, AutoTransferSettings.KEY_REFUND_REJECTED, "拒收时退回", "规则不通过时原路退回", false)
-                            InsetDivider()
-                            PopupOptionRow("收款延迟", transferDelayModeLabel(delayMode), redPacketDelayModeOptions(true), delayMode, onValueChanged = { delayMode = it })
-                            if (delayMode == TransferRuleConfig.DELAY_CUSTOM) {
-                                InsetDivider(); NumberInputRow("自定义延迟", "单位 ms", delayMs) { delayMs = it }
-                            } else if (delayMode == TransferRuleConfig.DELAY_RANDOM) {
-                                InsetDivider(); NumberInputRow("最小延迟", "单位 ms", randomMinMs) { randomMinMs = it }
-                                InsetDivider(); NumberInputRow("最大延迟", "单位 ms", randomMaxMs) { randomMaxMs = it }
-                            }
-                        }
-                    }
-                    item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "全局过滤") }
-                    item {
-                        SettingsCard {
-                            PopupOptionRow("收款范围", transferListModeLabel(listMode), optionItems("全部接收" to 0, "只接收白名单" to 1, "拒收黑名单" to 2), listMode, onValueChanged = { listMode = it; sp.edit().putInt(AutoTransferSettings.KEY_MODE, it).apply() })
-                            if (listMode == 1 || listMode == 2) {
-                                InsetDivider()
-                                ActionRow(if (listMode == 1) "白名单" else "黑名单", selectedIdsSummary(if (listMode == 1) whitelist else blacklist)) {
-                                    picker = ContactPickerRequest(if (listMode == 1) "选择白名单" else "选择黑名单", ContactPickerMode.BOTH, true, if (listMode == 1) whitelist else blacklist, {
-                                        if (listMode == 1) whitelist = it else blacklist = it
-                                    }, true)
-                                }
-                            }
-                            InsetDivider()
-                            SwitchRow(amountEnabled, "启用金额规则", "按转账金额决定接收或拒收") { amountEnabled = it; sp.edit().putBoolean(AutoTransferSettings.KEY_AMOUNT_ENABLE, it).apply() }
-                            if (amountEnabled) {
-                                InsetDivider(); PopupOptionRow("金额条件", transferAmountConditionLabel(amountCondition), optionItems("大于" to 0, "小于" to 1, "等于" to 2), amountCondition, onValueChanged = { amountCondition = it; sp.edit().putInt(AutoTransferSettings.KEY_AMOUNT_COND, it).apply() })
-                                InsetDivider(); InputRow("金额数值", "单位元，例如 10.5", amountValue) { amountValue = it.filter { ch -> ch.isDigit() || ch == '.' } }
-                                InsetDivider(); PopupOptionRow("命中后动作", transferAmountActionLabel(amountAction), optionItems("拒收/忽略" to 0, "仅接收满足条件" to 1), amountAction, onValueChanged = { amountAction = it; sp.edit().putInt(AutoTransferSettings.KEY_AMOUNT_ACTION, it).apply() })
-                            }
-                            InsetDivider()
-                            PopupOptionRow("关键词规则", transferKeywordModeLabel(keywordMode), optionItems("不启用" to 0, "必须包含关键词" to 1, "包含则拒收" to 2), keywordMode, onValueChanged = { keywordMode = it; sp.edit().putInt(AutoTransferSettings.KEY_KEYWORD_MODE, it).apply() })
-                            if (keywordMode != 0) {
-                                InsetDivider(); InputRow("关键词", "多个关键词用 |、逗号或换行分隔", keywords, minLines = 2) { keywords = it }
-                            }
-                            InsetDivider()
-                            SwitchRow(quietEnabled, "禁收时段", "指定时段内不自动收款") { quietEnabled = it }
-                            if (quietEnabled) {
-                                InsetDivider(); TimeOfDayPickerRow("开始时间", quietStart) { quietStart = it }
-                                InsetDivider(); TimeOfDayPickerRow("结束时间", quietEnd) { quietEnd = it }
-                            }
-                        }
-                    }
-                    item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "模板变量") }
-                    item {
-                        SettingsCard {
-                            InputRow(
-                                "时间变量格式",
-                                "用于 {time}，例如 yyyy-MM-dd HH:mm:ss",
-                                timeFormat
-                            ) { timeFormat = it }
-                        }
-                    }
-                    item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "收款后回复") }
-                    item {
-                        SettingsCard {
-                            SelectRow("私聊收款回复", describeReplySteps(replySteps)) {
-                                replyTarget = TransferReplyTarget.PRIVATE
-                                showReplySteps = true
-                            }
-                            InsetDivider()
-                            SelectRow("群聊收款回复", describeReplySteps(groupReplySteps)) {
-                                replyTarget = TransferReplyTarget.GROUP
-                                showReplySteps = true
-                            }
-                        }
-                    }
-                    item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "成功提醒") }
-                    item {
-                        TransferNotificationSettingsCard(
-                            context, notifySystemEnabled, { notifySystemEnabled = it }, notifyToastEnabled, { notifyToastEnabled = it },
-                            notifySoundEnabled, { notifySoundEnabled = it }, notifySoundMode, { notifySoundMode = it; notifySoundUri = "" },
-                            notifyVibrateEnabled, { notifyVibrateEnabled = it }, notifySoundUri, { notifySoundUri = it },
-                            notifyText, { notifyText = it }, notifyToastText, { notifyToastText = it },
-                            announceEnabled, { announceEnabled = it }, announceText, { announceText = it }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun TransferTemplateListPage(
-    templates: List<TransferRuleTemplate>,
-    onBack: () -> Unit,
-    onOpen: (Int, TransferRuleTemplate) -> Unit,
-    onAdd: () -> Unit
-) {
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = "收款规则模板",
-        largeTitle = "收款规则模板",
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar("新增模板", onAdd, "返回", onBack)
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "模板") }
-            item {
-                SettingsCard {
-                    if (templates.isEmpty()) {
-                        EmptyText("暂无模板。新增后可设为默认规则或分配给指定聊天。")
-                    } else {
-                        templates.forEachIndexed { index, template ->
-                            SelectRow(
-                                template.name.ifBlank { "模板 ${index + 1}" },
-                                describeTransferTemplate(template)
-                            ) { onOpen(index, template) }
-                            if (index < templates.lastIndex) InsetDivider()
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun TransferBindingListPage(
-    bindings: List<TransferRuleBinding>,
-    templates: List<TransferRuleTemplate>,
-    onBack: () -> Unit,
-    onOpen: (Int, TransferRuleBinding) -> Unit,
-    onAdd: () -> Unit,
-    onDeleteBindings: (List<TransferRuleBinding>) -> Unit
-) {
-    val context = LocalContext.current
-    var category by remember { mutableStateOf(ConversationRuleCategory.ALL) }
-    var query by remember { mutableStateOf("") }
-    var batchDeleteMode by remember { mutableStateOf(false) }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    val lower = query.trim().lowercase(Locale.US)
-    val visible = bindings.mapIndexed { index, value -> index to value }.filter { (_, value) ->
-        conversationRuleCategoryMatches(value, category) && (
-            lower.isBlank() || value.label.lowercase(Locale.US).contains(lower) ||
-                value.targetId.lowercase(Locale.US).contains(lower) ||
-                templates.firstOrNull { it.id == value.templateId }?.name?.lowercase(Locale.US)?.contains(lower) == true
-            )
-    }
-    val visibleIds = visible.mapTo(LinkedHashSet()) { it.second.id }
-    val allVisibleSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
-    val selectedBindings = bindings.filter { it.id in selectedIds }
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = "适用聊天",
-        largeTitle = "适用聊天",
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            if (batchDeleteMode) {
-                BottomActionBar(
-                    primaryText = "删除所选（${selectedBindings.size}）",
-                    onPrimaryClick = {
-                        if (selectedBindings.isEmpty()) {
-                            Toast.makeText(context, "请先选择适用聊天", Toast.LENGTH_SHORT).show()
-                        } else {
-                            showDeleteConfirm = true
-                        }
-                    },
-                    secondaryText = "取消",
-                    onSecondaryClick = {
-                        batchDeleteMode = false
-                        selectedIds = emptySet()
-                    },
-                    middleText = if (visibleIds.isEmpty()) null else if (allVisibleSelected) "取消全选" else "全选",
-                    onMiddleClick = if (visibleIds.isEmpty()) null else {
-                        {
-                            selectedIds = if (allVisibleSelected) {
-                                selectedIds - visibleIds
-                            } else {
-                                selectedIds + visibleIds
-                            }
-                        }
-                    }
-                )
-            } else {
-                BottomActionBar(
-                    primaryText = "添加聊天",
-                    onPrimaryClick = onAdd,
-                    secondaryText = "返回",
-                    onSecondaryClick = onBack,
-                    middleText = if (bindings.isEmpty()) null else "批量删除",
-                    onMiddleClick = if (bindings.isEmpty()) null else {
-                        {
-                            batchDeleteMode = true
-                            selectedIds = emptySet()
-                        }
-                    }
-                )
-            }
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item {
-                SettingsCard {
-                    ConversationRuleCategoryTabs(
-                        selected = category,
-                        onSelected = { category = it },
-                        includeOfficial = false
-                    )
-                }
-            }
-            item { SettingsCard { InputRow("搜索聊天", "昵称 / ID / 模板名", query) { query = it } } }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "聊天 · ${visible.size}/${bindings.size} 项") }
-            item {
-                SettingsCard {
-                    if (visible.isEmpty()) {
-                        EmptyText(if (bindings.isEmpty()) "暂无适用聊天。" else "没有匹配结果。")
-                    } else {
-                        visible.forEachIndexed { row, (index, binding) ->
-                            if (batchDeleteMode) {
-                                OptionChoiceRow(
-                                    item = OptionItem(
-                                        label = binding.label.ifBlank { binding.targetId },
-                                        value = index,
-                                        summary = describeTransferBinding(binding, templates)
-                                    ),
-                                    selected = binding.id in selectedIds,
-                                    onClick = {
-                                        selectedIds = if (binding.id in selectedIds) {
-                                            selectedIds - binding.id
-                                        } else {
-                                            selectedIds + binding.id
-                                        }
-                                    }
-                                )
-                            } else {
-                                SelectRow(
-                                    binding.label.ifBlank { binding.targetId },
-                                    describeTransferBinding(binding, templates)
-                                ) { onOpen(index, binding) }
-                            }
-                            if (row < visible.lastIndex) InsetDivider()
-                        }
-                    }
-                }
-            }
-        }
-    }
-    BatchDeleteConfirmDialog(
-        show = showDeleteConfirm,
-        message = "将删除已选的 ${selectedBindings.size} 个适用聊天，此操作不可撤销。",
-        labels = selectedBindings.map { it.label.ifBlank { it.targetId } },
-        onDismiss = { showDeleteConfirm = false },
-        onConfirm = {
-            val targets = selectedBindings
-            showDeleteConfirm = false
-            batchDeleteMode = false
-            selectedIds = emptySet()
-            onDeleteBindings(targets)
-        }
-    )
-}
-
-@Composable
-internal fun TransferBindingEditorPage(
-    context: Context,
-    request: TransferBindingEditorRequest,
-    templates: List<TransferRuleTemplate>,
-    onBack: () -> Unit,
-    onSave: (TransferRuleBinding) -> Unit,
-    onDelete: () -> Unit
-) {
-    var enabled by remember(request) { mutableStateOf(request.binding.enabled) }
-    var templateId by remember(request) { mutableStateOf(request.binding.templateId) }
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = request.binding.label.ifBlank { request.binding.targetId },
-        largeTitle = request.binding.label.ifBlank { request.binding.targetId },
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
-                "保存聊天",
-                {
-                    onSave(request.binding.copy(enabled = enabled, templateId = templateId))
-                    Toast.makeText(context, "适用聊天已保存", Toast.LENGTH_SHORT).show()
-                },
-                "返回",
-                onBack
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "聊天") }
-            item {
-                SettingsCard {
-                    InfoRow("ID", request.binding.targetId)
-                    InsetDivider()
-                    SwitchRow(enabled, "启用自动收款", "关闭后该聊天不会自动收款") { enabled = it }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "模板") }
-            item {
-                SettingsCard {
-                    OptionChoiceRow(
-                        OptionItem("跟随默认规则", -1, "使用默认模板或全局设置"),
-                        templateId.isBlank()
-                    ) { templateId = "" }
-                    templates.forEachIndexed { index, template ->
-                        InsetDivider()
-                        OptionChoiceRow(
-                            OptionItem(template.name.ifBlank { "模板 ${index + 1}" }, index, describeTransferTemplate(template)),
-                            templateId == template.id
-                        ) { templateId = template.id }
-                    }
-                }
-            }
-            if (request.canDelete) {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
-                item { SettingsCard { ActionRow("移除适用聊天", "移除后恢复默认规则", onDelete) } }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun TransferBatchApplyPage(
-    templates: List<TransferRuleTemplate>,
-    bindings: List<TransferRuleBinding>,
-    onBack: () -> Unit,
-    onPickChats: (String) -> Unit
-) {
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = "批量套用模板",
-        largeTitle = "批量套用模板",
-        scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "选择模板") }
-            item {
-                SettingsCard {
-                    if (templates.isEmpty()) {
-                        EmptyText("请先新增收款规则模板。")
-                    } else {
-                        templates.forEachIndexed { index, template ->
-                            val count = bindings.count { it.templateId == template.id }
-                            SelectRow(template.name, "$count 个聊天 · ${describeTransferTemplate(template)}") {
-                                onPickChats(template.id)
-                            }
-                            if (index < templates.lastIndex) InsetDivider()
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun TransferTemplateEditorPage(
-    context: Context,
-    request: TransferTemplateEditorRequest,
-    onBack: () -> Unit,
-    onSave: (TransferRuleTemplate) -> Unit,
-    onDelete: () -> Unit
-) {
-    var value by remember(request) { mutableStateOf(request.template) }
-    var showReplySteps by remember { mutableStateOf(false) }
-    var replyTarget by remember { mutableStateOf(TransferReplyTarget.PRIVATE) }
-    var groupReplySteps by remember(request) {
-        mutableStateOf(request.template.groupReplySteps ?: request.template.replySteps)
-    }
-    var picker by remember { mutableStateOf<ContactPickerRequest?>(null) }
-    val accountOptions = remember { transferReceiveAccountOptions(context) }
-    if (showReplySteps) {
-        ReplyStepsPage(
-            context = context,
-            title = if (replyTarget == TransferReplyTarget.GROUP) "模板群聊收款回复" else "模板私聊收款回复",
-            initialSteps = if (replyTarget == TransferReplyTarget.GROUP) groupReplySteps else value.replySteps,
-            templateVariables = transferTemplateVariables,
-            onBack = { showReplySteps = false },
-            onSave = {
-                if (replyTarget == TransferReplyTarget.GROUP) groupReplySteps = it else value = value.copy(replySteps = it)
-                showReplySteps = false
-            }
-        )
-        return
-    }
-    picker?.let { requestPicker ->
-        ContactPickerPage(
-            context = context,
-            request = requestPicker,
-            onBack = { picker = null },
-            onConfirm = {
-                requestPicker.onValue(formatIds(it.map { option -> option.id }))
-                picker = null
-            }
-        )
-        return
-    }
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = value.name.ifBlank { "收款模板" },
-        largeTitle = value.name.ifBlank { "收款模板" },
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
-                "保存模板",
-                {
-                    onSave(value.copy(
-                        name = value.name.ifBlank { "收款模板" },
-                        replySteps = cleanReplySteps(value.replySteps),
-                        groupReplySteps = cleanReplySteps(groupReplySteps)
-                    ))
-                    Toast.makeText(context, "收款模板已保存", Toast.LENGTH_SHORT).show()
-                },
-                "返回",
-                onBack
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "模板") }
-            item {
-                SettingsCard {
-                    InputRow("模板名称", "用于默认规则和聊天绑定", value.name) { value = value.copy(name = it) }
-                    InsetDivider()
-                    SwitchRow(value.enabled, "启用模板", "关闭后使用该模板的聊天不会自动收款") { value = value.copy(enabled = it) }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "收款") }
-            item {
-                SettingsCard {
-                    PopupChoiceRow("收款位置", "选择转账到账账户", accountOptions, value.receiveAccount, onValueChanged = { value = value.copy(receiveAccount = it) })
-                    InsetDivider()
-                    SwitchRow(value.refundRejected, "拒收时退回", "规则不通过时原路退回") { value = value.copy(refundRejected = it) }
-                    InsetDivider()
-                    PopupOptionRow("收款延迟", transferDelayModeLabel(value.delayMode), redPacketDelayModeOptions(true), value.delayMode, onValueChanged = { value = value.copy(delayMode = it) })
-                    if (value.delayMode == TransferRuleConfig.DELAY_CUSTOM) {
-                        InsetDivider(); NumberInputRow("自定义延迟", "单位 ms", value.delayMs.toString()) { value = value.copy(delayMs = it.toLongOrNull()?.coerceIn(0L, 600000L) ?: 0L) }
-                    } else if (value.delayMode == TransferRuleConfig.DELAY_RANDOM) {
-                        InsetDivider(); NumberInputRow("最小延迟", "单位 ms", value.randomMinMs.toString()) { value = value.copy(randomMinMs = it.toLongOrNull()?.coerceIn(0L, 600000L) ?: 0L) }
-                        InsetDivider(); NumberInputRow("最大延迟", "单位 ms", value.randomMaxMs.toString()) { value = value.copy(randomMaxMs = it.toLongOrNull()?.coerceIn(value.randomMinMs, 600000L) ?: value.randomMinMs) }
-                    }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "过滤") }
-            item {
-                SettingsCard {
-                    PopupOptionRow("收款范围", transferListModeLabel(value.listMode), optionItems("全部接收" to 0, "只接收白名单" to 1, "拒收黑名单" to 2), value.listMode, onValueChanged = { value = value.copy(listMode = it) })
-                    if (value.listMode == 1 || value.listMode == 2) {
-                        InsetDivider()
-                        val listValue = if (value.listMode == 1) value.whitelist else value.blacklist
-                        ActionRow(if (value.listMode == 1) "白名单" else "黑名单", selectedIdsSummary(listValue)) {
-                            picker = ContactPickerRequest(
-                                if (value.listMode == 1) "选择白名单" else "选择黑名单",
-                                ContactPickerMode.BOTH,
-                                true,
-                                listValue,
-                                { selected -> value = if (value.listMode == 1) value.copy(whitelist = selected) else value.copy(blacklist = selected) },
-                                true
-                            )
-                        }
-                    }
-                    InsetDivider()
-                    SwitchRow(value.amountEnabled, "启用金额规则", "按转账金额决定接收或拒收") { value = value.copy(amountEnabled = it) }
-                    if (value.amountEnabled) {
-                        InsetDivider(); PopupOptionRow("金额条件", transferAmountConditionLabel(value.amountCondition), optionItems("大于" to 0, "小于" to 1, "等于" to 2), value.amountCondition, onValueChanged = { value = value.copy(amountCondition = it) })
-                        InsetDivider(); InputRow("金额数值", "单位元，例如 10.5", value.amountValue) { text -> value = value.copy(amountValue = text.filter { it.isDigit() || it == '.' }) }
-                        InsetDivider(); PopupOptionRow("命中后动作", transferAmountActionLabel(value.amountAction), optionItems("拒收/忽略" to 0, "仅接收满足条件" to 1), value.amountAction, onValueChanged = { value = value.copy(amountAction = it) })
-                    }
-                    InsetDivider()
-                    PopupOptionRow("关键词规则", transferKeywordModeLabel(value.keywordMode), optionItems("不启用" to 0, "必须包含关键词" to 1, "包含则拒收" to 2), value.keywordMode, onValueChanged = { value = value.copy(keywordMode = it) })
-                    if (value.keywordMode != 0) {
-                        InsetDivider(); InputRow("关键词", "多个关键词用 |、逗号或换行分隔", value.keywords, minLines = 2) { value = value.copy(keywords = it) }
-                    }
-                    InsetDivider()
-                    SwitchRow(value.quietEnabled, "禁收时段", "指定时段内不自动收款") { value = value.copy(quietEnabled = it) }
-                    if (value.quietEnabled) {
-                        InsetDivider(); TimeOfDayPickerRow("开始时间", formatTimeOfDaySecond(value.quietStartSecond)) { value = value.copy(quietStartSecond = parseTimeOfDaySecond(it, value.quietStartSecond)) }
-                        InsetDivider(); TimeOfDayPickerRow("结束时间", formatTimeOfDaySecond(value.quietEndSecond)) { value = value.copy(quietEndSecond = parseTimeOfDaySecond(it, value.quietEndSecond)) }
-                    }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "收款后回复") }
-            item {
-                SettingsCard {
-                    SelectRow("私聊收款回复", describeReplySteps(value.replySteps)) {
-                        replyTarget = TransferReplyTarget.PRIVATE
-                        showReplySteps = true
-                    }
-                    InsetDivider()
-                    SelectRow("群聊收款回复", describeReplySteps(groupReplySteps)) {
-                        replyTarget = TransferReplyTarget.GROUP
-                        showReplySteps = true
-                    }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "成功提醒") }
-            item {
-                TransferNotificationSettingsCard(
-                    context,
-                    value.notifySystemEnabled, { value = value.copy(notifySystemEnabled = it) },
-                    value.notifyToastEnabled, { value = value.copy(notifyToastEnabled = it) },
-                    value.notifySoundEnabled, { value = value.copy(notifySoundEnabled = it) },
-                    value.notifySoundMode, { value = value.copy(notifySoundMode = it, notifySoundUri = "") },
-                    value.notifyVibrateEnabled, { value = value.copy(notifyVibrateEnabled = it) },
-                    value.notifySoundUri, { value = value.copy(notifySoundUri = it) },
-                    value.notifyText, { value = value.copy(notifyText = it) },
-                    value.notifyToastText, { value = value.copy(notifyToastText = it) },
-                    value.announceEnabled, { value = value.copy(announceEnabled = it) },
-                    value.announceText, { value = value.copy(announceText = it) }
-                )
-            }
-            if (request.canDelete) {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
-                item { SettingsCard { ActionRow("删除模板", "删除后相关聊天恢复默认规则", onDelete) } }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun TransferNotificationSettingsCard(
-    context: Context,
-    system: Boolean,
-    onSystem: (Boolean) -> Unit,
-    toast: Boolean,
-    onToast: (Boolean) -> Unit,
-    sound: Boolean,
-    onSound: (Boolean) -> Unit,
-    soundMode: Int,
-    onSoundMode: (Int) -> Unit,
-    vibrate: Boolean,
-    onVibrate: (Boolean) -> Unit,
-    soundUri: String,
-    onSoundUri: (String) -> Unit,
-    noticeText: String,
-    onNoticeText: (String) -> Unit,
-    toastText: String,
-    onToastText: (String) -> Unit,
-    announce: Boolean,
-    onAnnounce: (Boolean) -> Unit,
-    announceText: String,
-    onAnnounceText: (String) -> Unit
-) {
-    SettingsCard {
-        SwitchRow(system, "通知栏提醒", "收款请求成功后显示") { onSystem(it) }
-        if (system) {
-            InsetDivider(); VariableInputRow("通知栏文案", "支持下方变量", noticeText, transferTemplateVariables, onValueChange = onNoticeText)
-        }
-        InsetDivider()
-        SwitchRow(toast, "浮窗提醒", "收款请求成功后短暂提示") { onToast(it) }
-        if (toast) {
-            InsetDivider(); VariableInputRow("浮窗文案", "支持下方变量", toastText, transferTemplateVariables, onValueChange = onToastText)
-        }
-        InsetDivider()
-        SwitchRow(sound, "通知铃声", "开启后播放通知铃声") { onSound(it) }
-        if (sound) {
-            InsetDivider()
-            PopupOptionRow(
-                "铃声模式",
-                if (soundMode == AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM) "从文件选择铃声" else "选择系统铃声",
-                optionItems("选择系统铃声" to AutoTransferSettings.NOTIFY_SOUND_MODE_SYSTEM, "从文件选择铃声" to AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM),
-                soundMode,
-                onSoundMode
-            )
-            InsetDivider()
-            ActionRow("选择铃声", ringtoneDisplayName(context, soundUri, soundMode)) {
-                val activity = context as? Activity
-                if (activity == null) {
-                    Toast.makeText(context, "当前页面无法打开铃声选择器", Toast.LENGTH_SHORT).show()
-                } else {
-                    val picked: (String) -> Unit = { uri ->
-                        if (uri.isNotBlank()) {
-                            onSoundUri(
-                                if (soundMode == AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM) {
-                                    CustomNotificationRuntime.freezeRingtoneUri(context, uri)
-                                } else uri
-                            )
-                        }
-                    }
-                    if (soundMode == AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM) {
-                        RingtonePickerBridge.launchFile(activity, picked)
-                    } else {
-                        RingtonePickerBridge.launchSystem(activity, soundUri, picked)
-                    }
-                }
-            }
-        }
-        InsetDivider()
-        SwitchRow(vibrate, "通知震动", "开启后触发通知震动") { onVibrate(it) }
-        InsetDivider()
-        SwitchRow(announce, "收款语音播报", "收款请求成功后用系统语音播报") { onAnnounce(it) }
-        if (announce) {
-            InsetDivider(); VariableInputRow("播报文案", "支持下方变量", announceText, transferTemplateVariables, onValueChange = onAnnounceText)
-        }
-    }
-}
-
-@Composable
-internal fun FakeWalletBalanceMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val sp = remember { HchatStorage.preferences(context, FakeWalletBalanceSettings.PREFS_NAME) }
-    var balanceEnabled by remember {
-        mutableStateOf(
-            FakeWalletBalanceSettings.isAccountEnabled(
-                sp,
-                FakeWalletBalanceSettings.KEY_BALANCE_ENABLE
-            )
-        )
-    }
-    var lqtEnabled by remember {
-        mutableStateOf(
-            FakeWalletBalanceSettings.isAccountEnabled(
-                sp,
-                FakeWalletBalanceSettings.KEY_LQT_ENABLE
-            )
-        )
-    }
-    var businessEnabled by remember {
-        mutableStateOf(
-            FakeWalletBalanceSettings.isAccountEnabled(
-                sp,
-                FakeWalletBalanceSettings.KEY_BUSINESS_ENABLE
-            )
-        )
-    }
-    val storedBalanceAmount = remember {
-        sp.getString(
-            FakeWalletBalanceSettings.KEY_BALANCE_AMOUNT,
-            FakeWalletBalanceSettings.DEFAULT_AMOUNT
-        ) ?: FakeWalletBalanceSettings.DEFAULT_AMOUNT
-    }
-    val storedLqtAmount = remember {
-        sp.getString(
-            FakeWalletBalanceSettings.KEY_LQT_AMOUNT,
-            FakeWalletBalanceSettings.DEFAULT_AMOUNT
-        ) ?: FakeWalletBalanceSettings.DEFAULT_AMOUNT
-    }
-    val storedBusinessAmount = remember {
-        sp.getString(FakeWalletBalanceSettings.KEY_BUSINESS_AMOUNT, null)
-            ?: storedLqtAmount
-    }
-    var balanceAmount by remember {
-        mutableStateOf(FakeWalletBalanceSettings.normalizeAmount(storedBalanceAmount))
-    }
-    var lqtAmount by remember {
-        mutableStateOf(FakeWalletBalanceSettings.normalizeAmount(storedLqtAmount))
-    }
-    var businessAmount by remember {
-        mutableStateOf(FakeWalletBalanceSettings.normalizeAmount(storedBusinessAmount))
-    }
-    var balanceMode by remember {
-        mutableStateOf(
-            FakeWalletBalanceSettings.amountMode(
-                sp,
-                FakeWalletBalanceSettings.KEY_BALANCE_MODE,
-                storedBalanceAmount
-            )
-        )
-    }
-    var lqtMode by remember {
-        mutableStateOf(
-            FakeWalletBalanceSettings.amountMode(
-                sp,
-                FakeWalletBalanceSettings.KEY_LQT_MODE,
-                storedLqtAmount
-            )
-        )
-    }
-    var businessMode by remember {
-        val fallbackMode = if (!sp.contains(FakeWalletBalanceSettings.KEY_BUSINESS_AMOUNT)) {
-            FakeWalletBalanceSettings.amountMode(
-                sp,
-                FakeWalletBalanceSettings.KEY_LQT_MODE,
-                storedLqtAmount
-            )
-        } else {
-            FakeWalletBalanceSettings.DEFAULT_MODE
-        }
-        mutableStateOf(
-            FakeWalletBalanceSettings.amountMode(
-                sp,
-                FakeWalletBalanceSettings.KEY_BUSINESS_MODE,
-                storedBusinessAmount,
-                fallbackMode
-            )
-        )
-    }
-    val amountModeOptions = remember {
-        listOf(
-            PopupChoice("固定金额", FakeWalletBalanceSettings.MODE_FIXED),
-            PopupChoice("增加金额", FakeWalletBalanceSettings.MODE_INCREASE),
-            PopupChoice("减少金额", FakeWalletBalanceSettings.MODE_DECREASE)
-        )
-    }
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-
-    PageScaffold(
-        title = provider.title(),
-        largeTitle = provider.title(),
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
-                primaryText = "保存设置",
-                onPrimaryClick = {
-                    val normalizedBalance = FakeWalletBalanceSettings.normalizeAmount(balanceAmount)
-                    val normalizedLqt = FakeWalletBalanceSettings.normalizeAmount(lqtAmount)
-                    val normalizedBusiness = FakeWalletBalanceSettings.normalizeAmount(businessAmount)
-                    balanceAmount = normalizedBalance
-                    lqtAmount = normalizedLqt
-                    businessAmount = normalizedBusiness
-                    sp.edit()
-                        .putString(FakeWalletBalanceSettings.KEY_BALANCE_AMOUNT, normalizedBalance)
-                        .putString(FakeWalletBalanceSettings.KEY_LQT_AMOUNT, normalizedLqt)
-                        .putString(FakeWalletBalanceSettings.KEY_BUSINESS_AMOUNT, normalizedBusiness)
-                        .putString(FakeWalletBalanceSettings.KEY_BALANCE_MODE, balanceMode)
-                        .putString(FakeWalletBalanceSettings.KEY_LQT_MODE, lqtMode)
-                        .putString(FakeWalletBalanceSettings.KEY_BUSINESS_MODE, businessMode)
-                        .apply()
-                    Toast.makeText(context, "设置已保存", Toast.LENGTH_SHORT).show()
-                },
-                secondaryText = "返回",
-                onSecondaryClick = onBack
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "显示") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        checked = balanceEnabled,
-                        title = "余额",
-                        summary = "固定显示或按真实金额动态增减"
-                    ) { enabled ->
-                        balanceEnabled = enabled
-                        sp.edit().putBoolean(FakeWalletBalanceSettings.KEY_BALANCE_ENABLE, enabled).apply()
-                    }
-                    InsetDivider()
-                    SwitchRow(
-                        checked = lqtEnabled,
-                        title = "零钱通",
-                        summary = "固定显示或按真实金额动态增减"
-                    ) { enabled ->
-                        lqtEnabled = enabled
-                        sp.edit().putBoolean(FakeWalletBalanceSettings.KEY_LQT_ENABLE, enabled).apply()
-                    }
-                    InsetDivider()
-                    SwitchRow(
-                        checked = businessEnabled,
-                        title = "经营账户",
-                        summary = "固定显示或按真实金额动态增减"
-                    ) { enabled ->
-                        businessEnabled = enabled
-                        sp.edit().putBoolean(FakeWalletBalanceSettings.KEY_BUSINESS_ENABLE, enabled).apply()
-                    }
-                }
-            }
-            if (balanceEnabled || lqtEnabled || businessEnabled) {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "金额") }
-                item {
-                    SettingsCard {
-                        if (balanceEnabled) {
-                            PopupChoiceRow(
-                                title = "余额显示方式",
-                                summary = "选择固定显示或按真实余额计算",
-                                options = amountModeOptions,
-                                currentValue = balanceMode,
-                                onValueChanged = { balanceMode = it }
-                            )
-                            InsetDivider()
-                            InputRow(
-                                when (balanceMode) {
-                                    FakeWalletBalanceSettings.MODE_INCREASE -> "余额增加金额"
-                                    FakeWalletBalanceSettings.MODE_DECREASE -> "余额减少金额"
-                                    else -> "余额金额"
-                                },
-                                if (balanceMode == FakeWalletBalanceSettings.MODE_FIXED) {
-                                    "直接显示该金额"
-                                } else {
-                                    "基于微信真实余额计算"
-                                },
-                                balanceAmount
-                            ) { value ->
-                                balanceAmount = value.filter { it.isDigit() || it == '.' || it == ',' }
-                            }
-                        }
-                        if (balanceEnabled && (lqtEnabled || businessEnabled)) {
-                            InsetDivider()
-                        }
-                        if (lqtEnabled) {
-                            PopupChoiceRow(
-                                title = "零钱通显示方式",
-                                summary = "选择固定显示或按真实金额计算",
-                                options = amountModeOptions,
-                                currentValue = lqtMode,
-                                onValueChanged = { lqtMode = it }
-                            )
-                            InsetDivider()
-                            InputRow(
-                                when (lqtMode) {
-                                    FakeWalletBalanceSettings.MODE_INCREASE -> "零钱通增加金额"
-                                    FakeWalletBalanceSettings.MODE_DECREASE -> "零钱通减少金额"
-                                    else -> "零钱通金额"
-                                },
-                                if (lqtMode == FakeWalletBalanceSettings.MODE_FIXED) {
-                                    "直接显示该金额"
-                                } else {
-                                    "基于微信真实金额计算"
-                                },
-                                lqtAmount
-                            ) { value ->
-                                lqtAmount = value.filter { it.isDigit() || it == '.' || it == ',' }
-                            }
-                        }
-                        if (lqtEnabled && businessEnabled) {
-                            InsetDivider()
-                        }
-                        if (businessEnabled) {
-                            PopupChoiceRow(
-                                title = "经营账户显示方式",
-                                summary = "选择固定显示或按真实金额计算",
-                                options = amountModeOptions,
-                                currentValue = businessMode,
-                                onValueChanged = { businessMode = it }
-                            )
-                            InsetDivider()
-                            InputRow(
-                                when (businessMode) {
-                                    FakeWalletBalanceSettings.MODE_INCREASE -> "经营账户增加金额"
-                                    FakeWalletBalanceSettings.MODE_DECREASE -> "经营账户减少金额"
-                                    else -> "经营账户金额"
-                                },
-                                if (businessMode == FakeWalletBalanceSettings.MODE_FIXED) {
-                                    "直接显示该金额"
-                                } else {
-                                    "基于微信真实金额计算"
-                                },
-                                businessAmount
-                            ) { value ->
-                                businessAmount = value.filter { it.isDigit() || it == '.' || it == ',' }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun MemberTitleMiuixPage(
     context: Context,
     provider: FeatureSettingsProvider,
@@ -2474,9 +1236,6 @@ internal fun RealNameTailMiuixPage(
                 SettingsCard {
                     SwitchRow(sp, RealNameTailSettings.KEY_ENABLE, "实名尾字", "在群聊昵称后显示已查询到的实名尾字", RealNameTailSettings.DEFAULT_ENABLE)
                     InsetDivider()
-                    SwitchRow(sp, RealNameTailSettings.KEY_MESSAGE_QUERY, "消息触发查询", "收到群成员消息后自动补查", RealNameTailSettings.DEFAULT_MESSAGE_QUERY)
-                    InsetDivider()
-                    SwitchRow(sp, RealNameTailSettings.KEY_VISIBLE_QUERY, "可见成员查询", "聊天页出现未缓存成员时自动补查", RealNameTailSettings.DEFAULT_VISIBLE_QUERY)
                 }
             }
             item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "显示") }
@@ -5983,9 +4742,11 @@ internal fun AboutCard(context: Context) {
     val openHistory: () -> Unit = {
         historyError = "正在加载历史版本…"
         scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                ModuleUpdateClient.moduleVersionHistory(context).map { values ->
-                    values.map { ModuleVersionHistory.fromJson(it, ModuleUpdateSettings.serviceUrl(context)) }
+            val result = runCatching {
+                withContext(Dispatchers.IO) {
+                    ModuleUpdateClient.moduleVersionHistory(context).map {
+                        ModuleVersionHistory.fromJson(it, ModuleUpdateSettings.serviceUrl(context))
+                    }
                 }
             }
             result.onSuccess {
@@ -6257,40 +5018,6 @@ internal fun InfoRow(label: String, value: String, onClick: (() -> Unit)? = null
     }
 }
 
-@Composable
-internal fun XiaozhiMcpStatusRow(status: XiaozhiMcpStatus) {
-    val dotColor = if (status.connected) Color(0xFF20C05C) else Color(0xFF8C8C8C)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "连接状态",
-            color = MiuixTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium
-        )
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(dotColor)
-            )
-            Text(
-                text = status.label,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                textAlign = TextAlign.End,
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
-    }
-}
-
 internal fun openExternalLink(context: Context, url: String) {
     runCatching {
         context.startActivity(
@@ -6533,18 +5260,6 @@ internal data class GroupMemberPickerRequest(
 )
 
 
-internal data class TransferTemplateEditorRequest(
-    val index: Int,
-    val template: TransferRuleTemplate,
-    val canDelete: Boolean
-)
-
-internal data class TransferBindingEditorRequest(
-    val index: Int,
-    val binding: TransferRuleBinding,
-    val canDelete: Boolean
-)
-
 internal data class MessageBlockTemplateEditorRequest(
     val index: Int,
     val template: MessageBlockTemplate,
@@ -6602,14 +5317,14 @@ internal fun optionItems(vararg items: Pair<String, Int>): List<OptionItem> {
     return items.map { OptionItem(label = it.first, value = it.second) }
 }
 
-internal fun ringtoneDisplayName(context: Context, uri: String, mode: Int): String {
+internal fun ringtoneDisplayName(context: Context, uri: String, custom: Boolean): String {
     if (uri.isBlank()) return "跟随系统"
     val parsed = try {
         Uri.parse(uri)
     } catch (_: Throwable) {
         null
     }
-    if (mode == AutoTransferSettings.NOTIFY_SOUND_MODE_CUSTOM) {
+    if (custom) {
         queryDisplayName(context, parsed)?.let { return it }
     }
     return try {
@@ -6689,148 +5404,6 @@ internal data class MessageBlockInitialState(
     val bindings: List<MessageBlockBinding>,
     val shouldPersist: Boolean
 )
-
-
-internal fun loadGlobalTransferReplySteps(sp: SharedPreferences): List<ReplyStep> {
-    val stored = sp.getString(AutoTransferSettings.KEY_REPLY_ITEMS, "").orEmpty()
-    if (stored.isNotBlank()) return ReplyStepConfig.parseReplySteps(stored).map(::normalizeReplyStepForUi)
-    if (!sp.getBoolean(AutoTransferSettings.KEY_REPLY_ENABLE, false)) return emptyList()
-    return ReplyStepConfig.legacyReplySteps(
-        ReplyStepConfig.REPLY_TEXT,
-        sp.getString(AutoTransferSettings.KEY_REPLY_TEXT, "谢谢老板") ?: "谢谢老板",
-        1000L,
-        false
-    )
-}
-
-internal fun loadGlobalGroupTransferReplySteps(sp: SharedPreferences): List<ReplyStep> {
-    if (!sp.contains(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS)) {
-        return loadGlobalTransferReplySteps(sp)
-    }
-    return ReplyStepConfig.parseReplySteps(
-        sp.getString(AutoTransferSettings.KEY_REPLY_GROUP_ITEMS, "") ?: ""
-    ).map(::normalizeReplyStepForUi)
-}
-
-internal fun newTransferTemplate(index: Int, sp: SharedPreferences): TransferRuleTemplate {
-    val minDelay = sp.getLong(AutoTransferSettings.KEY_DELAY_RANDOM_MIN, 500L).coerceIn(0L, 600000L)
-    val maxDelay = sp.getLong(AutoTransferSettings.KEY_DELAY_RANDOM_MAX, 3000L).coerceIn(minDelay, 600000L)
-    return TransferRuleTemplate(
-        id = "transfer_${System.currentTimeMillis()}_$index",
-        name = "收款模板 $index",
-        enabled = true,
-        delayMode = sp.getInt(AutoTransferSettings.KEY_DELAY_MODE, TransferRuleConfig.DELAY_CUSTOM),
-        delayMs = sp.getLong(AutoTransferSettings.KEY_DELAY_MS, 0L).coerceIn(0L, 600000L),
-        randomMinMs = minDelay,
-        randomMaxMs = maxDelay,
-        receiveAccount = sp.getString(AutoTransferSettings.KEY_RECEIVE_ACCOUNT, TransferReceiveAccountStore.DEFAULT_KEY)
-            ?: TransferReceiveAccountStore.DEFAULT_KEY,
-        listMode = sp.getInt(AutoTransferSettings.KEY_MODE, 0),
-        whitelist = sp.getString(AutoTransferSettings.KEY_WHITELIST, "").orEmpty(),
-        blacklist = sp.getString(AutoTransferSettings.KEY_BLACKLIST, "").orEmpty(),
-        amountEnabled = sp.getBoolean(AutoTransferSettings.KEY_AMOUNT_ENABLE, false),
-        amountCondition = sp.getInt(AutoTransferSettings.KEY_AMOUNT_COND, 1),
-        amountValue = sp.getString(AutoTransferSettings.KEY_AMOUNT_VALUE, "0") ?: "0",
-        amountAction = sp.getInt(AutoTransferSettings.KEY_AMOUNT_ACTION, 0),
-        keywordMode = sp.getInt(AutoTransferSettings.KEY_KEYWORD_MODE, 0),
-        keywords = sp.getString(AutoTransferSettings.KEY_KEYWORDS, "").orEmpty(),
-        quietEnabled = sp.getBoolean(AutoTransferSettings.KEY_QUIET_ENABLE, false),
-        quietStartSecond = sp.getInt(AutoTransferSettings.KEY_QUIET_START_SECOND, 0),
-        quietEndSecond = sp.getInt(AutoTransferSettings.KEY_QUIET_END_SECOND, 0),
-        refundRejected = sp.getBoolean(AutoTransferSettings.KEY_REFUND_REJECTED, false),
-        replySteps = loadGlobalTransferReplySteps(sp),
-        groupReplySteps = loadGlobalGroupTransferReplySteps(sp),
-        notificationConfigured = true,
-        notifySystemEnabled = sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_SYSTEM_ENABLE, false),
-        notifyToastEnabled = sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_TOAST_ENABLE, false),
-        notifySoundEnabled = sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_SOUND_ENABLE, false),
-        notifySoundMode = sp.getInt(AutoTransferSettings.KEY_NOTIFY_SOUND_MODE, AutoTransferSettings.NOTIFY_SOUND_MODE_SYSTEM),
-        notifyVibrateEnabled = sp.getBoolean(AutoTransferSettings.KEY_NOTIFY_VIBRATE_ENABLE, false),
-        notifySoundUri = sp.getString(AutoTransferSettings.KEY_NOTIFY_SOUND_URI, "").orEmpty(),
-        notifyText = sp.getString(AutoTransferSettings.KEY_NOTIFY_TEXT, "已收款 {amount} 元") ?: "已收款 {amount} 元",
-        notifyToastText = sp.getString(AutoTransferSettings.KEY_NOTIFY_TOAST_TEXT, "已收款 {amount} 元") ?: "已收款 {amount} 元",
-        announceEnabled = sp.getBoolean(AutoTransferSettings.KEY_ANNOUNCE_ENABLE, false),
-        announceText = sp.getString(AutoTransferSettings.KEY_ANNOUNCE_TEXT, "收到转账 {amount} 元") ?: "收到转账 {amount} 元"
-    )
-}
-
-internal fun describeTransferDefault(id: String, templates: List<TransferRuleTemplate>): String {
-    if (id.isBlank()) return "旧版全局设置"
-    return templates.firstOrNull { it.id == id }?.name ?: "模板不存在，使用全局设置"
-}
-
-internal fun describeTransferTemplate(value: TransferRuleTemplate): String {
-    val state = if (value.enabled) "启用" else "关闭"
-    val delay = when (value.delayMode) {
-        TransferRuleConfig.DELAY_RANDOM -> "随机 ${value.randomMinMs}-${value.randomMaxMs}ms"
-        TransferRuleConfig.DELAY_CUSTOM -> "延迟 ${value.delayMs}ms"
-        else -> "无延迟"
-    }
-    val amount = if (value.amountEnabled) {
-        "金额${transferAmountConditionLabel(value.amountCondition)}${value.amountValue}"
-    } else null
-    val quiet = if (value.quietEnabled) {
-        "禁收 ${formatTimeOfDaySecond(value.quietStartSecond)}-${formatTimeOfDaySecond(value.quietEndSecond)}"
-    } else null
-    return listOfNotNull(
-        state,
-        delay,
-        transferKeywordModeLabel(value.keywordMode),
-        amount,
-        quiet,
-        "私聊 ${describeReplySteps(value.replySteps)}",
-        "群聊 ${describeReplySteps(value.groupReplySteps ?: value.replySteps)}"
-    ).joinToString(" · ")
-}
-
-internal fun describeTransferBinding(value: TransferRuleBinding, templates: List<TransferRuleTemplate>): String {
-    val state = if (value.enabled) "启用" else "关闭"
-    val template = templates.firstOrNull { it.id == value.templateId }?.name ?: "跟随默认规则"
-    return "$state · $template · ${value.targetId}"
-}
-
-internal fun transferContactLabel(id: String): String = runCatching {
-    WeChatApis.contact().contacts()?.getDisplayName(id).orEmpty().ifBlank { id }
-}.getOrDefault(id)
-
-internal fun upsertTransferBindings(
-    current: List<TransferRuleBinding>,
-    additions: List<TransferRuleBinding>
-): List<TransferRuleBinding> {
-    val result = linkedMapOf<String, TransferRuleBinding>()
-    current.forEach { if (it.targetId.isNotBlank()) result[it.targetId.trim()] = it.copy(id = it.targetId.trim()) }
-    additions.forEach {
-        val id = it.targetId.trim()
-        if (id.isNotBlank()) result[id] = it.copy(id = id, targetId = id, label = it.label.ifBlank { transferContactLabel(id) })
-    }
-    return result.values.toList()
-}
-
-internal fun transferDelayModeLabel(value: Int): String = when (value) {
-    TransferRuleConfig.DELAY_RANDOM -> "随机延迟"
-    TransferRuleConfig.DELAY_CUSTOM -> "自定义延迟"
-    else -> "无延迟"
-}
-
-internal fun transferListModeLabel(value: Int): String = when (value) {
-    1 -> "只接收白名单"
-    2 -> "拒收黑名单"
-    else -> "全部接收"
-}
-
-internal fun transferAmountConditionLabel(value: Int): String = when (value) {
-    0 -> "大于"
-    2 -> "等于"
-    else -> "小于"
-}
-
-internal fun transferAmountActionLabel(value: Int): String = if (value == 1) "仅接收满足条件" else "拒收/忽略"
-
-internal fun transferKeywordModeLabel(value: Int): String = when (value) {
-    1 -> "必须包含关键词"
-    2 -> "包含则拒收"
-    else -> "不启用"
-}
 
 
 internal fun replyModeOptions(): List<OptionItem> {
@@ -7657,3 +6230,514 @@ internal fun isDarkMode(context: Context): Boolean {
 }
 
 internal const val FAVORITE_BACKGROUND_BATCH_DELAY_MS = 40L
+
+internal fun Intent.preferSystemDocumentsUi(context: Context): Intent {
+    listOf("com.google.android.documentsui", "com.android.documentsui").forEach { packageName ->
+        val copy = Intent(this).setPackage(packageName)
+        val resolved = runCatching { context.packageManager.queryIntentActivities(copy, 0) }
+            .getOrDefault(emptyList())
+        if (resolved.isNotEmpty()) {
+            setPackage(packageName)
+            return this
+        }
+    }
+    return this
+}
+
+internal fun scheduledTaskPickerTitle(taskType: Int): String = when (taskType) {
+    ScheduledTaskSettings.TYPE_IMAGE -> "选择图片"
+    ScheduledTaskSettings.TYPE_VIDEO -> "选择视频"
+    ScheduledTaskSettings.TYPE_VOICE -> "选择语音文件"
+    ScheduledTaskSettings.TYPE_EMOJI -> "选择表情文件"
+    ScheduledTaskSettings.TYPE_FILE -> "选择文件"
+    ScheduledTaskSettings.TYPE_FAVORITE -> "选择收藏"
+    else -> "选择文件"
+}
+
+internal fun conversationRuleCategoryForId(value: String): ConversationRuleCategory {
+    val normalized = value.trim().lowercase(Locale.US)
+    return when {
+        normalized.startsWith("gh_") || normalized.endsWith("@app") || normalized == "newsapp" -> ConversationRuleCategory.OFFICIAL
+        normalized.endsWith("@chatroom") || normalized.endsWith("@im.chatroom") -> ConversationRuleCategory.GROUP
+        else -> ConversationRuleCategory.FRIEND
+    }
+}
+
+internal fun conversationRuleCategoryForTarget(value: String): ConversationRuleCategory =
+    conversationRuleCategoryForId(value.substringBefore('/'))
+
+internal fun conversationRuleCategoryMatches(
+    rule: CustomNotificationRule,
+    category: ConversationRuleCategory
+): Boolean {
+    if (category == ConversationRuleCategory.ALL) return true
+    val actual = when {
+        rule.official -> ConversationRuleCategory.OFFICIAL
+        rule.group -> ConversationRuleCategory.GROUP
+        else -> ConversationRuleCategory.FRIEND
+    }
+    return actual == category
+}
+
+internal fun conversationRuleCategoryMatches(
+    binding: MessageBlockBinding,
+    category: ConversationRuleCategory
+): Boolean {
+    if (category == ConversationRuleCategory.ALL) return true
+    val actual = if (binding.targetType == MessageBlockSettings.TARGET_GROUP_MEMBER) {
+        ConversationRuleCategory.GROUP
+    } else {
+        conversationRuleCategoryForTarget(binding.targetId)
+    }
+    return actual == category
+}
+
+@Composable
+internal fun KeywordNotificationMainPage(
+    context: Context,
+    provider: FeatureSettingsProvider,
+    sp: SharedPreferences,
+    keywords: List<KeywordRule>,
+    excludeContacts: Set<String>,
+    includeContacts: Set<String>,
+    listState: LazyListState,
+    onBack: () -> Unit,
+    onOpenKeywords: () -> Unit,
+    onOpenTemplates: () -> Unit,
+    onPickContacts: (Boolean) -> Unit,
+    onClearContacts: (Boolean) -> Unit
+) {
+    val scrollBehavior = MiuixScrollBehavior()
+    var filterMode by remember { mutableStateOf(sp.getBoolean(KeywordNotificationSettings.KEY_FILTER_MODE, KeywordNotificationSettings.DEFAULT_FILTER_MODE)) }
+    var quietEnabled by remember {
+        mutableStateOf(sp.getBoolean(KeywordNotificationSettings.KEY_QUIET, KeywordNotificationSettings.DEFAULT_QUIET))
+    }
+    var quietStart by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_QUIET_START, KeywordNotificationSettings.DEFAULT_QUIET_START) ?: KeywordNotificationSettings.DEFAULT_QUIET_START) }
+    var quietEnd by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_QUIET_END, KeywordNotificationSettings.DEFAULT_QUIET_END) ?: KeywordNotificationSettings.DEFAULT_QUIET_END) }
+    val lastTime = sp.getLong(KeywordNotificationSettings.KEY_LAST_TIME, 0L)
+    val lastKeyword = sp.getString(KeywordNotificationSettings.KEY_LAST_KEYWORD, "").orEmpty()
+    val activeContacts = if (filterMode) includeContacts else excludeContacts
+    PageScaffold(
+        title = provider.title(),
+        largeTitle = provider.title(),
+        scrollBehavior = scrollBehavior,
+        bottomBar = { BottomActionBar("返回", onBack) }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 84.dp
+            )
+        ) {
+            item { SmallTitle(text = "监控") }
+            item {
+                SettingsCard {
+                    SwitchRow(sp, KeywordNotificationSettings.KEY_ENABLE, "启用关键词通知", "收到匹配消息时提醒", KeywordNotificationSettings.DEFAULT_ENABLE)
+                    InsetDivider()
+                    InfoRow("关键词", "${keywords.size} 个")
+                    InsetDivider()
+                    InfoRow("上次匹配", if (lastTime > 0) "${KeywordNotificationRuntime.formatLastTime(lastTime)} · $lastKeyword" else "暂无匹配记录")
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "关键词") }
+            item {
+                SettingsCard {
+                    ActionRow("关键词管理", if (keywords.isEmpty()) "未添加关键词" else "${keywords.size} 个关键词") {
+                        onOpenKeywords()
+                    }
+                    InsetDivider()
+                    SwitchRow(sp, KeywordNotificationSettings.KEY_ANY_GROUP, "任意关键词-群聊通知", "群聊文字或引用消息都触发", KeywordNotificationSettings.DEFAULT_ANY_GROUP)
+                    InsetDivider()
+                    SwitchRow(sp, KeywordNotificationSettings.KEY_ANY_PRIVATE, "任意关键词-私聊通知", "私聊文字或引用消息都触发", KeywordNotificationSettings.DEFAULT_ANY_PRIVATE)
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "通知") }
+            item {
+                SettingsCard {
+                    SwitchRow(sp, KeywordNotificationSettings.KEY_NOTIFY, "系统通知", "在通知栏显示提醒", KeywordNotificationSettings.DEFAULT_NOTIFY)
+                    InsetDivider()
+                    SwitchRow(sp, KeywordNotificationSettings.KEY_TOAST, "Toast 提示", "短暂弹出提示", KeywordNotificationSettings.DEFAULT_TOAST)
+                    InsetDivider()
+                    SwitchRow(sp, KeywordNotificationSettings.KEY_AT_ME, "@我通知", "群聊有人 @ 我时提醒", KeywordNotificationSettings.DEFAULT_AT_ME)
+                    InsetDivider()
+                    SwitchRow(sp, KeywordNotificationSettings.KEY_AT_ALL, "@所有人/群公告通知", "命中 @所有人 或群公告时提醒", KeywordNotificationSettings.DEFAULT_AT_ALL)
+                    InsetDivider()
+                    ActionRow("通知/Toast模板", "留空时使用内置默认模板") {
+                        onOpenTemplates()
+                    }
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "关键词通知") }
+            item {
+                KeywordNotificationAlertCard(
+                    context = context,
+                    sp = sp,
+                    soundKey = KeywordNotificationSettings.KEY_KEYWORD_NOTIFY_SOUND,
+                    vibrateKey = KeywordNotificationSettings.KEY_KEYWORD_NOTIFY_VIBRATE,
+                    ringtoneKey = KeywordNotificationSettings.KEY_KEYWORD_NOTIFY_RINGTONE
+                )
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "@我通知") }
+            item {
+                KeywordNotificationAlertCard(
+                    context = context,
+                    sp = sp,
+                    soundKey = KeywordNotificationSettings.KEY_AT_ME_NOTIFY_SOUND,
+                    vibrateKey = KeywordNotificationSettings.KEY_AT_ME_NOTIFY_VIBRATE,
+                    ringtoneKey = KeywordNotificationSettings.KEY_AT_ME_NOTIFY_RINGTONE
+                )
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "@所有人/群公告") }
+            item {
+                KeywordNotificationAlertCard(
+                    context = context,
+                    sp = sp,
+                    soundKey = KeywordNotificationSettings.KEY_AT_ALL_NOTIFY_SOUND,
+                    vibrateKey = KeywordNotificationSettings.KEY_AT_ALL_NOTIFY_VIBRATE,
+                    ringtoneKey = KeywordNotificationSettings.KEY_AT_ALL_NOTIFY_RINGTONE
+                )
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "生效范围") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        checked = filterMode,
+                        title = if (filterMode) "仅生效模式" else "排除模式",
+                        summary = if (filterMode) "只处理名单里的聊天" else "不处理名单里的聊天"
+                    ) {
+                        filterMode = it
+                        sp.edit().putBoolean(KeywordNotificationSettings.KEY_FILTER_MODE, it).apply()
+                    }
+                    InsetDivider()
+                    ActionRow(
+                        if (filterMode) "仅生效名单" else "排除名单",
+                        if (activeContacts.isEmpty()) "未设置" else "${activeContacts.size} 个聊天"
+                    ) {
+                        onPickContacts(filterMode)
+                    }
+                    if (activeContacts.isNotEmpty()) {
+                        InsetDivider()
+                        ActionRow("清空当前名单", if (filterMode) "清空仅生效名单" else "清空排除名单") {
+                            onClearContacts(filterMode)
+                        }
+                    }
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "免打扰") }
+            item {
+                SettingsCard {
+                    SwitchRow(quietEnabled, "启用免打扰", "指定时间内不提醒") {
+                        quietEnabled = it
+                        sp.edit().putBoolean(KeywordNotificationSettings.KEY_QUIET, it).apply()
+                    }
+                    if (quietEnabled) {
+                        InsetDivider()
+                        TimeOfDayPickerRow("开始时间", quietStart) {
+                            quietStart = it
+                            sp.edit().putString(KeywordNotificationSettings.KEY_QUIET_START, quietStart).apply()
+                        }
+                        InsetDivider()
+                        TimeOfDayPickerRow("结束时间", quietEnd) {
+                            quietEnd = it
+                            sp.edit().putString(KeywordNotificationSettings.KEY_QUIET_END, quietEnd).apply()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun KeywordNotificationAlertCard(
+    context: Context,
+    sp: SharedPreferences,
+    soundKey: String,
+    vibrateKey: String,
+    ringtoneKey: String
+) {
+    var notifySound by remember(soundKey) {
+        mutableStateOf(sp.getBoolean(soundKey, sp.getBoolean(KeywordNotificationSettings.KEY_NOTIFY_SOUND, KeywordNotificationSettings.DEFAULT_NOTIFY_SOUND)))
+    }
+    var notifyVibrate by remember(vibrateKey) {
+        mutableStateOf(sp.getBoolean(vibrateKey, sp.getBoolean(KeywordNotificationSettings.KEY_NOTIFY_VIBRATE, KeywordNotificationSettings.DEFAULT_NOTIFY_VIBRATE)))
+    }
+    var notifyRingtone by remember(ringtoneKey) {
+        mutableStateOf(sp.getString(ringtoneKey, sp.getString(KeywordNotificationSettings.KEY_NOTIFY_RINGTONE, "") ?: "").orEmpty())
+    }
+    SettingsCard {
+        SwitchRow(
+            checked = notifyVibrate,
+            title = "通知震动",
+            summary = "触发该类型通知时震动"
+        ) {
+            notifyVibrate = it
+            sp.edit().putBoolean(vibrateKey, it).apply()
+        }
+        InsetDivider()
+        SwitchRow(
+            checked = notifySound,
+            title = "通知铃声",
+            summary = "触发该类型通知时播放系统或自定义铃声"
+        ) {
+            notifySound = it
+            sp.edit().putBoolean(soundKey, it).apply()
+        }
+        if (notifySound) {
+            InsetDivider()
+            ActionRow("选择系统铃声", ringtoneDisplayName(context, notifyRingtone, custom = false)) {
+                val activity = context as? Activity
+                if (activity == null) {
+                    Toast.makeText(context, "当前页面无法打开铃声选择器", Toast.LENGTH_SHORT).show()
+                } else {
+                    RingtonePickerBridge.launchSystem(activity, notifyRingtone) { picked ->
+                        notifyRingtone = CustomNotificationRuntime.freezeRingtoneUri(context, picked)
+                        sp.edit().putString(ringtoneKey, notifyRingtone).apply()
+                        Toast.makeText(context, "铃声已保存", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            InsetDivider()
+            ActionRow("从文件选择铃声", if (notifyRingtone.isBlank()) "未选择" else ringtoneDisplayName(context, notifyRingtone, custom = true)) {
+                val activity = context as? Activity
+                if (activity == null) {
+                    Toast.makeText(context, "当前页面无法打开文件选择器", Toast.LENGTH_SHORT).show()
+                } else {
+                    RingtonePickerBridge.launchFile(activity) { picked ->
+                        notifyRingtone = CustomNotificationRuntime.freezeRingtoneUri(context, picked)
+                        sp.edit().putString(ringtoneKey, notifyRingtone).apply()
+                        Toast.makeText(context, "铃声已保存", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            if (notifyRingtone.isNotBlank()) {
+                InsetDivider()
+                ActionRow("清空铃声", "恢复跟随系统") {
+                    notifyRingtone = ""
+                    sp.edit().putString(ringtoneKey, "").apply()
+                    Toast.makeText(context, "铃声已清空", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun KeywordNotificationKeywordListPage(
+    keywords: List<KeywordRule>,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    listState: LazyListState,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onEdit: (KeywordRule) -> Unit,
+    onClear: () -> Unit
+) {
+    val scrollBehavior = MiuixScrollBehavior()
+    val lower = query.trim().lowercase(Locale.US)
+    val visible = keywords.filter {
+        lower.isBlank() || it.keyword.lowercase(Locale.US).contains(lower)
+    }
+    PageScaffold(
+        title = "关键词管理",
+        largeTitle = "关键词管理",
+        scrollBehavior = scrollBehavior,
+        bottomBar = {
+            BottomActionBar(
+                primaryText = "添加关键词",
+                onPrimaryClick = onAdd,
+                secondaryText = "返回",
+                onSecondaryClick = onBack
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 84.dp
+            )
+        ) {
+            item {
+                SettingsCard {
+                    InputRow("搜索", "关键词", query, onValueChange = onQueryChange)
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = if (visible.isEmpty()) "关键词" else "关键词 · ${visible.size} 个") }
+            when {
+                keywords.isEmpty() -> item { SettingsCard { EmptyText("暂无关键词，点击底部“添加关键词”。") } }
+                visible.isEmpty() -> item { SettingsCard { EmptyText("没有匹配结果") } }
+                else -> visible.forEach { rule ->
+                    item {
+                        SettingsCard {
+                            ActionRow(rule.keyword, if (rule.wholeWord) "全字匹配" else "模糊匹配") {
+                                onEdit(rule)
+                            }
+                        }
+                    }
+                }
+            }
+            if (keywords.isNotEmpty()) {
+                item {
+                    SettingsCard {
+                        ActionRow("清空所有关键词", "移除全部关键词") {
+                            onClear()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun KeywordNotificationKeywordEditorPage(
+    initial: KeywordRule?,
+    onBack: () -> Unit,
+    onSave: (KeywordRule) -> Unit,
+    onDelete: (() -> Unit)?
+) {
+    var keyword by remember(initial) { mutableStateOf(initial?.keyword.orEmpty()) }
+    var wholeWord by remember(initial) { mutableStateOf(initial?.wholeWord ?: false) }
+    val scrollBehavior = MiuixScrollBehavior()
+    PageScaffold(
+        title = if (initial == null) "添加关键词" else "编辑关键词",
+        largeTitle = if (initial == null) "添加关键词" else "编辑关键词",
+        scrollBehavior = scrollBehavior,
+        bottomBar = {
+            BottomActionBar(
+                primaryText = "保存",
+                onPrimaryClick = { onSave(KeywordRule(keyword.trim(), wholeWord)) },
+                secondaryText = "返回",
+                onSecondaryClick = onBack
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 84.dp
+            )
+        ) {
+            item { SmallTitle(text = "关键词") }
+            item {
+                SettingsCard {
+                    InputRow("关键词", "输入要监控的关键词", keyword) { keyword = it }
+                    InsetDivider()
+                    SwitchRow(wholeWord, "全字匹配", "关闭为模糊匹配，包含关键词即可触发") { wholeWord = it }
+                }
+            }
+            if (onDelete != null) {
+                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "操作") }
+                item {
+                    SettingsCard {
+                        ActionRow("删除关键词", "移除该关键词") {
+                            onDelete()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun KeywordNotificationTemplatePage(
+    context: Context,
+    sp: SharedPreferences,
+    onBack: () -> Unit
+) {
+    var keywordTitle by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_KEYWORD_TITLE, "").orEmpty()) }
+    var keywordContent by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_KEYWORD_CONTENT, "").orEmpty()) }
+    var keywordToast by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_KEYWORD_TOAST, "").orEmpty()) }
+    var atMeTitle by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_AT_ME_TITLE, "").orEmpty()) }
+    var atMeContent by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_AT_ME_CONTENT, "").orEmpty()) }
+    var atMeToast by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_AT_ME_TOAST, "").orEmpty()) }
+    var atAllTitle by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_AT_ALL_TITLE, "").orEmpty()) }
+    var atAllContent by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_AT_ALL_CONTENT, "").orEmpty()) }
+    var atAllToast by remember { mutableStateOf(sp.getString(KeywordNotificationSettings.KEY_AT_ALL_TOAST, "").orEmpty()) }
+    val scrollBehavior = MiuixScrollBehavior()
+    fun save() {
+        sp.edit()
+            .putString(KeywordNotificationSettings.KEY_KEYWORD_TITLE, keywordTitle)
+            .putString(KeywordNotificationSettings.KEY_KEYWORD_CONTENT, keywordContent)
+            .putString(KeywordNotificationSettings.KEY_KEYWORD_TOAST, keywordToast)
+            .putString(KeywordNotificationSettings.KEY_AT_ME_TITLE, atMeTitle)
+            .putString(KeywordNotificationSettings.KEY_AT_ME_CONTENT, atMeContent)
+            .putString(KeywordNotificationSettings.KEY_AT_ME_TOAST, atMeToast)
+            .putString(KeywordNotificationSettings.KEY_AT_ALL_TITLE, atAllTitle)
+            .putString(KeywordNotificationSettings.KEY_AT_ALL_CONTENT, atAllContent)
+            .putString(KeywordNotificationSettings.KEY_AT_ALL_TOAST, atAllToast)
+            .apply()
+        Toast.makeText(context, "模板已保存", Toast.LENGTH_SHORT).show()
+        onBack()
+    }
+    PageScaffold(
+        title = "自定义文字",
+        largeTitle = "自定义文字",
+        scrollBehavior = scrollBehavior,
+        bottomBar = {
+            BottomActionBar(
+                primaryText = "保存",
+                onPrimaryClick = ::save,
+                secondaryText = "返回",
+                onSecondaryClick = onBack,
+                middleText = "恢复默认",
+                onMiddleClick = {
+                    keywordTitle = ""
+                    keywordContent = ""
+                    keywordToast = ""
+                    atMeTitle = ""
+                    atMeContent = ""
+                    atMeToast = ""
+                    atAllTitle = ""
+                    atAllContent = ""
+                    atAllToast = ""
+                }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 84.dp
+            )
+        ) {
+            item { SmallTitle(text = "关键词通知") }
+            item {
+                SettingsCard {
+                    VariableInputRow("通知标题模板", "默认：${KeywordNotificationSettings.DEFAULT_KEYWORD_TITLE}", keywordTitle, keywordNotificationTemplateVariables) { keywordTitle = it }
+                    InsetDivider()
+                    VariableInputRow("通知内容模板", "默认：${KeywordNotificationSettings.DEFAULT_KEYWORD_CONTENT}", keywordContent, keywordNotificationTemplateVariables, minLines = 3) { keywordContent = it }
+                    InsetDivider()
+                    VariableInputRow("Toast 文字模板", "默认：${KeywordNotificationSettings.DEFAULT_KEYWORD_TOAST}", keywordToast, keywordNotificationTemplateVariables) { keywordToast = it }
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "@我通知") }
+            item {
+                SettingsCard {
+                    VariableInputRow("通知标题模板", "默认：${KeywordNotificationSettings.DEFAULT_AT_ME_TITLE}", atMeTitle, keywordNotificationTemplateVariables) { atMeTitle = it }
+                    InsetDivider()
+                    VariableInputRow("通知内容模板", "默认：${KeywordNotificationSettings.DEFAULT_AT_ME_CONTENT}", atMeContent, keywordNotificationTemplateVariables, minLines = 3) { atMeContent = it }
+                    InsetDivider()
+                    VariableInputRow("Toast 文字模板", "默认：${KeywordNotificationSettings.DEFAULT_AT_ME_TOAST}", atMeToast, keywordNotificationTemplateVariables) { atMeToast = it }
+                }
+            }
+            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "@所有人/群公告通知") }
+            item {
+                SettingsCard {
+                    VariableInputRow("通知标题模板", "默认：${KeywordNotificationSettings.DEFAULT_AT_ALL_TITLE}", atAllTitle, keywordNotificationTemplateVariables) { atAllTitle = it }
+                    InsetDivider()
+                    VariableInputRow("通知内容模板", "默认：${KeywordNotificationSettings.DEFAULT_AT_ALL_CONTENT}", atAllContent, keywordNotificationTemplateVariables, minLines = 3) { atAllContent = it }
+                    InsetDivider()
+                    VariableInputRow("Toast 文字模板", "默认：${KeywordNotificationSettings.DEFAULT_AT_ALL_TOAST}", atAllToast, keywordNotificationTemplateVariables) { atAllToast = it }
+                }
+            }
+        }
+    }
+}

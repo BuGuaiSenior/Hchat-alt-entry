@@ -23,7 +23,6 @@ class RealNameTailRenderer(
     private val context: FeatureContext,
     private val store: RealNameTailStore,
     private val nicknameColorStore: GroupNicknameColorStore,
-    private val scheduler: RealNameTailScheduler,
     private val logger: (String, Throwable?) -> Unit
 ) {
     private val msgSenderCache = Collections.synchronizedMap(WeakHashMap<Any, String>())
@@ -111,9 +110,6 @@ class RealNameTailRenderer(
                 if (!applyTail(tv, sender, rawTail)) scheduleDelayedApply(tv, sender, rawTail)
             } else {
                 hideTail(tv)
-                if (store.visibleQueryEnabled()) {
-                    scheduler.onVisible(roomId, sender)
-                }
             }
         } else {
             hideTail(tv)

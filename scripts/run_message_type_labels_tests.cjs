@@ -4,6 +4,10 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const cache = process.argv[2] || path.join(os.homedir(), '.gradle/caches/modules-2/files-2.1');
+const root = path.resolve(__dirname, '..');
+const build = fs.readFileSync(path.join(root, 'build.gradle.kts'), 'utf8');
+const kotlin = build.match(/id\("org\.jetbrains\.kotlin\.plugin\.compose"\)\s+version\s+"([^"]+)"/);
+if (!kotlin) throw new Error('Cannot determine the project Kotlin version');
 function jar(group, name, version) {
     const directory = path.join(cache, group, name, version);
     for (const hash of fs.readdirSync(directory)) {
@@ -12,16 +16,14 @@ function jar(group, name, version) {
     }
     throw new Error('Missing dependency: ' + directory);
 }
-const stdlib = jar('org.jetbrains.kotlin', 'kotlin-stdlib', '2.4.0');
+const stdlib = jar('org.jetbrains.kotlin', 'kotlin-stdlib', kotlin[1]);
 const xml = jar('net.sf.kxml', 'kxml2', '2.3.0');
 const compiler = [
-    jar('org.jetbrains.kotlin', 'kotlin-compiler-embeddable', '2.4.0'), stdlib,
-    jar('org.jetbrains.kotlin', 'kotlin-reflect', '2.3.20'),
-    jar('org.jetbrains.kotlin', 'kotlin-script-runtime', '2.4.0'),
+    jar('org.jetbrains.kotlin', 'kotlin-compiler-embeddable', kotlin[1]), stdlib,
+    jar('org.jetbrains.kotlin', 'kotlin-script-runtime', kotlin[1]),
     jar('org.jetbrains.kotlinx', 'kotlinx-coroutines-core-jvm', '1.8.0'),
     jar('org.jetbrains', 'annotations', '13.0')
 ];
-const root = path.resolve(__dirname, '..');
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'hchat-message-type-tests-'));
 const artifact = path.join(output, 'labels.jar');
 const java = process.env.JAVA || 'java';

@@ -275,11 +275,6 @@ import h.Hchat.hooks.items.keywordnotify.KeywordNotificationFeature
 import h.Hchat.hooks.items.keywordnotify.KeywordNotificationRuntime
 import h.Hchat.hooks.items.keywordnotify.KeywordNotificationSettings
 import h.Hchat.hooks.items.keywordnotify.KeywordRule
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckController
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckActionResult
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckFeature
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckResultType
-import h.Hchat.hooks.items.zombiecheck.ZombieCheckSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleFeature
 import h.Hchat.hooks.items.membertitle.MemberTitleSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleStore
@@ -332,16 +327,6 @@ import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionRuntimeRegistry
 import h.Hchat.hooks.items.momentsfake.MomentsFakeInteractionSettings
 import h.Hchat.hooks.items.multirecall.MultiRecallFeature
 import h.Hchat.hooks.items.multirecall.MultiRecallSettings
-import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceFeature
-import h.Hchat.hooks.items.payment.fakebalance.FakeWalletBalanceSettings
-import h.Hchat.hooks.items.payment.gift.AutoGiftFeature
-import h.Hchat.hooks.items.payment.gift.GiftSettings
-import h.Hchat.hooks.items.payment.transfer.AutoTransferFeature
-import h.Hchat.hooks.items.payment.transfer.AutoTransferSettings
-import h.Hchat.hooks.items.payment.transfer.TransferReceiveAccountStore
-import h.Hchat.hooks.items.payment.transfer.TransferRuleBinding
-import h.Hchat.hooks.items.payment.transfer.TransferRuleConfig
-import h.Hchat.hooks.items.payment.transfer.TransferRuleTemplate
 import h.Hchat.hooks.items.patblock.PatBlockFeature
 import h.Hchat.hooks.items.patblock.PatBlockSettings
 import h.Hchat.hooks.items.profileid.ProfileIdFeature
@@ -393,7 +378,6 @@ import h.Hchat.hooks.items.voiceforward.VoiceForwardFeature
 import h.Hchat.hooks.items.voiceforward.VoiceForwardSettings
 import h.Hchat.hooks.items.hchatextra.GroupMemberHistorySettingsProvider
 import h.Hchat.hooks.items.hchatextra.MessageDetailsSettingsProvider
-import h.Hchat.hooks.items.hchatextra.RedPacketDetailsSettingsProvider
 import h.Hchat.hooks.items.hchatextra.SkipWebRiskSettingsProvider
 import h.Hchat.hooks.items.hchatextra.HchatExtraSettings
 import h.Hchat.hooks.items.voicepreview.VoicePreviewFeature
@@ -470,29 +454,6 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.random.Random
-
-@Composable
-internal fun ZombieCheckResultRow(name: String, summary: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = name,
-            modifier = Modifier.fillMaxWidth(),
-            color = MiuixTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = summary,
-            modifier = Modifier.fillMaxWidth(),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-        )
-    }
-}
-
 @Composable
 internal fun QuoteDeleteClearMiuixPage(
     context: Context,

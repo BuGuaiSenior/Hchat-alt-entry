@@ -6,7 +6,6 @@ import h.Hchat.hooks.api.media.*;
 import h.Hchat.hooks.api.message.*;
 import h.Hchat.hooks.api.model.WeChatMessageTypes;
 import h.Hchat.hooks.api.net.WeChatNetworkApi;
-import h.Hchat.hooks.api.payment.WeChatTransferApi;
 import h.Hchat.hooks.api.runtime.*;
 import h.Hchat.hooks.api.sns.WeChatSnsApi;
 import h.Hchat.hooks.api.ui.WeChatActivityStartApi;
@@ -53,14 +52,12 @@ public final class WeChatApis {
     private static volatile WeChatMessageObserveApi messageObserveApi;
     private static volatile WeChatChatPageApi chatPageApi;
     private static volatile WeChatVersionApi versionApi;
-    private static volatile WeChatTransferApi transferApi;
     private static volatile WeChatVerifyUserApi verifyUserApi;
     private static volatile WeChatSnsApi snsApi;
     private static final MessageGroup MESSAGE_GROUP = new MessageGroup();
     private static final ContactGroup CONTACT_GROUP = new ContactGroup();
     private static final RuntimeGroup RUNTIME_GROUP = new RuntimeGroup();
     private static final InteractionGroup INTERACTION_GROUP = new InteractionGroup();
-    private static final PaymentGroup PAYMENT_GROUP = new PaymentGroup();
 
     private WeChatApis() {}
 
@@ -131,7 +128,6 @@ public final class WeChatApis {
                             WeChatMessageObserveApi messageObserve,
                             WeChatChatPageApi chatPage,
                             WeChatVersionApi version,
-                            WeChatTransferApi transfer,
                             WeChatVerifyUserApi verifyUser,
                             WeChatSnsApi sns) {
         init(message, database, account, contact, messageStore, conversation,
@@ -157,7 +153,6 @@ public final class WeChatApis {
         messageObserveApi = messageObserve;
         chatPageApi = chatPage;
         versionApi = version;
-        transferApi = transfer;
         verifyUserApi = verifyUser;
         snsApi = sns;
     }
@@ -286,10 +281,6 @@ public final class WeChatApis {
         return versionApi;
     }
 
-    public static WeChatTransferApi transfers() {
-        return transferApi;
-    }
-
     public static WeChatVerifyUserApi verifyUsers() {
         return verifyUserApi;
     }
@@ -324,13 +315,6 @@ public final class WeChatApis {
      */
     public static InteractionGroup interaction() {
         return INTERACTION_GROUP;
-    }
-
-    /**
-     * 支付域 API：转账等微信支付相关能力。
-     */
-    public static PaymentGroup payment() {
-        return PAYMENT_GROUP;
     }
 
     public static boolean hasMessages() {
@@ -457,10 +441,6 @@ public final class WeChatApis {
         return versionApi != null && versionApi.isAvailable();
     }
 
-    public static boolean hasTransfers() {
-        return transferApi != null && transferApi.isAvailable();
-    }
-
     public static boolean hasVerifyUsers() {
         return verifyUserApi != null && verifyUserApi.isAvailable();
     }
@@ -501,7 +481,6 @@ public final class WeChatApis {
         messageObserveApi = null;
         chatPageApi = null;
         versionApi = null;
-        transferApi = null;
         verifyUserApi = null;
         snsApi = null;
     }
@@ -814,15 +793,4 @@ public final class WeChatApis {
         }
     }
 
-    public static final class PaymentGroup {
-        private PaymentGroup() {}
-
-        public WeChatTransferApi transfers() {
-            return transferApi;
-        }
-
-        public boolean hasTransfers() {
-            return WeChatApis.hasTransfers();
-        }
-    }
 }

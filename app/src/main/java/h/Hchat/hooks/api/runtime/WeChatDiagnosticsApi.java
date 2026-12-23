@@ -61,7 +61,6 @@ public final class WeChatDiagnosticsApi {
         append(sb, "runtime.permissions", WeChatApis.hasPermissions());
         append(sb, "runtime.tasks", WeChatApis.hasTasks());
         append(sb, "runtime.version", WeChatApis.hasVersion());
-        append(sb, "payment.transfers", WeChatApis.hasTransfers());
         append(sb, "interaction.ui", WeChatApis.hasUi());
         append(sb, "interaction.notifier", WeChatApis.hasNotifyApi());
         append(sb, "interaction.media", WeChatApis.hasMedia());
@@ -132,13 +131,6 @@ public final class WeChatDiagnosticsApi {
         addMissing(optional, "dex.addMsg",
                 dexFinder != null && dexFinder.addMsgClasses != null
                         && !dexFinder.addMsgClasses.isEmpty());
-        addMissing(optional, "dex.receiveLuckyMoney",
-                dexFinder != null && dexFinder.receiveLuckyMoneyClass != null);
-        addMissing(optional, "dex.openLuckyMoney",
-                dexFinder != null && dexFinder.openLuckyMoneyClass != null);
-        addMissing(optional, "payment.transfers",
-                WeChatApis.hasTransfers()
-                        && dexFinder != null && dexFinder.transferOperationClass != null);
         addMissing(optional, "contact.verifyUser",
                 dexFinder != null && dexFinder.verifyUserClass != null);
 
@@ -169,10 +161,6 @@ public final class WeChatDiagnosticsApi {
         }
         sb.append('\n').append("dex.addMsgClasses=")
                 .append(dexFinder.addMsgClasses != null ? dexFinder.addMsgClasses.size() : 0);
-        sb.append('\n').append("dex.receiveLuckyMoney=")
-                .append(className(dexFinder.receiveLuckyMoneyClass));
-        sb.append('\n').append("dex.openLuckyMoney=")
-                .append(className(dexFinder.openLuckyMoneyClass));
         sb.append('\n').append("dex.netQueue=")
                 .append(className(dexFinder.netQueueClass));
         sb.append('\n').append("dex.netQueueCandidates=")
@@ -194,8 +182,6 @@ public final class WeChatDiagnosticsApi {
                 .append(methodName(dexFinder.sendVideoMethod));
         sb.append('\n').append("dex.sendVideoTask=")
                 .append(className(dexFinder.sendVideoTaskClass));
-        sb.append('\n').append("dex.transferOperation=")
-                .append(className(dexFinder.transferOperationClass));
         sb.append('\n').append("dex.verifyUser=")
                 .append(className(dexFinder.verifyUserClass));
         sb.append('\n').append("dex.voiceStart=")
