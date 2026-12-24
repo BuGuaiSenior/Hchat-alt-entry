@@ -55,12 +55,12 @@ jobs:
           set -e
           mkdir -p app/keystore
           store_password="$(openssl rand -hex 24)"
-          key_password="$(openssl rand -hex 24)"
           key_alias="hcat-test"
           keytool -genkeypair \
             -keystore app/keystore/。。.jks \
+            -storetype PKCS12 \
             -storepass "$store_password" \
-            -keypass "$key_password" \
+            -keypass "$store_password" \
             -alias "$key_alias" \
             -keyalg RSA \
             -keysize 2048 \
@@ -68,7 +68,7 @@ jobs:
             -dname "CN=Hchat-alt-entry"
           echo "HCAT_STORE_PASSWORD=$store_password" >> "$GITHUB_ENV"
           echo "HCAT_KEY_ALIAS=$key_alias" >> "$GITHUB_ENV"
-          echo "HCAT_KEY_PASSWORD=$key_password" >> "$GITHUB_ENV"
+          echo "HCAT_KEY_PASSWORD=$store_password" >> "$GITHUB_ENV"
 
       - name: 构建无 R8 测试 APK
         run: sh ./gradlew :app:assembleRelease --build-cache --parallel --no-watch-fs -x lintVitalRelease
