@@ -55,7 +55,8 @@ class WeChatLocalMessageApi(
                     val args = param.args ?: return
                     val talker = args.getOrNull(0) as? String ?: return
                     if (talker != pending.talker) return
-                    param.result = pending.createTime
+                    val argTime = (args.getOrNull(1) as? Number)?.toLong() ?: 0L
+                    param.result = toWechatTimeUnit(argTime, pending.createTime)
                 }
             })
             createTimeHookInstalled = true
@@ -86,18 +87,23 @@ class WeChatLocalMessageApi(
             log("插入系统消息失败: 本地消息API未就绪")
             return 0L
         }
-        if (!useWechatCreateTime && !installCreateTimeHook()) {
-            log("插入系统消息失败: createTime hook 未就绪")
-            return 0L
+        val createTimeHookReady = useWechatCreateTime || installCreateTimeHook()
+        if (!useWechatCreateTime && !createTimeHookReady) {
+            log("createTime hook 未就绪，系统消息改用微信默认时间插入")
         }
         return runCatching {
-            insertViaWechatSystemMessageMethod(
-                finder,
-                talker.orEmpty(),
-                content.orEmpty(),
-                if (useWechatCreateTime) null else normalizeCreateTimeMillis(createTime)
-            )?.let {
-                return@runCatching it
+            val viaSystemMessage = runCatching {
+                insertViaWechatSystemMessageMethod(
+                    finder,
+                    talker.orEmpty(),
+                    content.orEmpty(),
+                    if (useWechatCreateTime || !createTimeHookReady) null else normalizeCreateTimeMillis(createTime)
+                )
+            }.onFailure {
+                log("微信系统消息链路失败，回退本地插入: ${it.message}")
+            }.getOrNull()
+            if (viaSystemMessage != null) {
+                return@runCatching viaSystemMessage
             }
             val msg = newMessage(finder, talker.orEmpty())
                 ?: throw IllegalStateException("消息对象创建失败")
@@ -227,11 +233,24 @@ class WeChatLocalMessageApi(
         return if (createTime > 0L && createTime < 10_000_000_000L) createTime * 1000L else createTime
     }
 
+    /**
+     * 按微信自身传入的时间量级决定单位：新版传毫秒（System.currentTimeMillis），
+     * 旧版传秒。避免跨版本把时间写成 1970 年或 5 万年以后。
+     */
+    private fun toWechatTimeUnit(argTime: Long, millis: Long): Long {
+        val normalized = normalizeCreateTimeMillis(millis)
+        return if (argTime in 1..9_999_999_999L) normalized / 1000L else normalized
+    }
+
     private fun computeWechatCreateTime(talker: String, createTime: Long): Long {
-        val method = dexFinder?.localMessageCreateTimeMethod ?: return createTime
-        val seconds = if (createTime > 10_000_000_000L) createTime / 1000L else createTime
-        val value = KavaReflector.invoke(method, null, talker, seconds)
-        return (value as? Number)?.toLong() ?: createTime
+        val millis = normalizeCreateTimeMillis(createTime)
+        val method = dexFinder?.localMessageCreateTimeMethod ?: return millis
+        val value = runCatching {
+            (KavaReflector.invoke(method, null, talker, millis) as? Number)?.toLong()
+        }.getOrNull() ?: return millis
+        // 不同微信版本该方法可能返回秒或毫秒，按量级归一化；结果不合理时保留原时间。
+        val normalized = if (value in 1..9_999_999_999L) value * 1000L else value
+        return if (normalized in 946_656_000_000L..4_102_444_800_000L) normalized else millis
     }
 
     private fun callStringSetter(target: Any, value: String, vararg preferredNames: String): Boolean {

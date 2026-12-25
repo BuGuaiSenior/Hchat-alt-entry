@@ -43,7 +43,7 @@ public class DexFinder {
     private static final String CACHE_COMPLETE = "cache.complete";
     private static final String CACHE_KEY = "cache.key";
     private static final String CACHE_SNAPSHOT_VERSION_KEY = "cache.snapshot.version";
-    private static final String CACHE_SNAPSHOT_VERSION = "4";
+    private static final String CACHE_SNAPSHOT_VERSION = "6";
     private static final String SEND_TEXT_LOCATOR_VERSION_KEY = "send.text.locator.version";
     private static final String SEND_TEXT_LOCATOR_VERSION = "1";
     private static final String CACHE_SEND_TEXT_LOCATOR_RESOLVED = "locator.send.text.resolved";
@@ -2674,10 +2674,23 @@ public class DexFinder {
     }
 
     public void resolveLocalMessageApi() {
-        if (ensureSnapshotLoaded()) return;
+        if (ensureSnapshotLoaded()) {
+            if (localSystemMessageMethod != null && localMessageCreateTimeMethod == null) {
+                localMessageCreateTimeMethod = findLocalMessageCreateTimeMethodFromSystemMethod();
+                if (localMessageCreateTimeMethod == null) {
+                    localMessageCreateTimeMethod = findLocalMessageCreateTimeMethodByLogAnchor();
+                }
+                if (localMessageCreateTimeMethod != null) saveCache();
+            }
+            return;
+        }
         try {
             if (hasLocalMessageApi() && localMessageCreateTimeMethod != null) return;
             int candidateCount = resolveLocalMessageApiBySignature();
+            if (localMessageCreateTimeMethod == null) {
+                localMessageCreateTimeMethod = findLocalMessageCreateTimeMethodByLogAnchor();
+                if (localMessageCreateTimeMethod != null) saveCache();
+            }
             logDetail("本地消息API: insert=" + methodName(localMessageInsertMethod)
                     + " system=" + methodName(localSystemMessageMethod)
                     + " createTime=" + methodName(localMessageCreateTimeMethod)
@@ -2696,6 +2709,12 @@ public class DexFinder {
         int count = 0;
         resolveLocalSystemMessageMethod();
         try {
+            if (localMessageCreateTimeMethod == null && localSystemMessageMethod != null) {
+                localMessageCreateTimeMethod = findLocalMessageCreateTimeMethodFromSystemMethod();
+                if (localMessageCreateTimeMethod == null) {
+                    localMessageCreateTimeMethod = findLocalMessageCreateTimeMethodByLogAnchor();
+                }
+            }
             if (localMessageInsertMethod != null && localMessageCreateTimeMethod == null) {
                 localMessageCreateTimeMethod = findLocalMessageCreateTimeMethod(localMessageInsertMethod.getDeclaringClass());
             }
@@ -2737,12 +2756,86 @@ public class DexFinder {
                     Method method = methodData.getMethodInstance(classLoader);
                     if (!isLocalSystemMessageMethod(method)) continue;
                     localSystemMessageMethod = KavaReflector.accessible(method);
+                    if (localMessageCreateTimeMethod == null) {
+                        localMessageCreateTimeMethod = findLocalMessageCreateTimeMethodFromInvokes(methodData);
+                    }
                     break;
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable e) {
             h.Hchat.utils.HLog.e(TAG + " resolveLocalSystemMessageMethod 失败: " + e.getMessage(), e);
         }
+    }
+
+    private Method findLocalMessageCreateTimeMethodFromSystemMethod() {
+        try {
+            List<MethodData> methods = dexKit.findMethod(
+                    mkMethodUsingStrings(
+                            "will insert sysmsg from:",
+                            "content null, cannot to insert sysmsg!",
+                            "failed to insert sysmsg",
+                            "sysmsg inserted"));
+            for (MethodData methodData : methods) {
+                try {
+                    Method method = methodData.getMethodInstance(classLoader);
+                    if (!isLocalSystemMessageMethod(method)) continue;
+                    Method createTime = findLocalMessageCreateTimeMethodFromInvokes(methodData);
+                    if (createTime != null) return createTime;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable e) {
+            h.Hchat.utils.HLog.e(TAG + " 定位系统消息时间方法失败: " + e.getMessage(), e);
+        }
+        return null;
+    }
+
+    private Method findLocalMessageCreateTimeMethodFromInvokes(MethodData methodData) {
+        if (methodData == null) return null;
+        try {
+            List<MethodData> invokes = methodData.getInvokes();
+            if (invokes == null) return null;
+            for (MethodData invoke : invokes) {
+                try {
+                    Method method = invoke.getMethodInstance(classLoader);
+                    if (method == null || !KavaReflector.isStatic(method)) continue;
+                    if (!isLocalMessageCreateTimeMethod(method)) continue;
+                    return KavaReflector.accessible(method);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /**
+     * 兜底：按 MsgInfoStorageLogic 的收发消息时间修正日志定位静态 (String, long) -> long 方法。
+     * 8.0.81 起系统消息方法内不再直接调用该方法，必须独立按日志锚点查找。
+     */
+    private Method findLocalMessageCreateTimeMethodByLogAnchor() {
+        String[][] anchors = new String[][]{
+                {
+                        "fix recv msg db create time, last:",
+                        "fix recv msg create time, check lastRecvMsgCreateTime",
+                        "check lastRecvMsgCreateTime"
+                },
+                {
+                        "fix send msg create time, before return, msg id:",
+                        "fix send msg create time, check lastSendMsgCreateTime"
+                }
+        };
+        for (String[] anchor : anchors) {
+            try {
+                List<MethodData> methods = dexKit.findMethod(mkMethodUsingStrings(anchor));
+                if (methods == null) continue;
+                for (MethodData methodData : methods) {
+                    try {
+                        Method method = methodData.getMethodInstance(classLoader);
+                        if (!isLocalMessageCreateTimeMethod(method)) continue;
+                        return KavaReflector.accessible(method);
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 
     private boolean isLocalSystemMessageMethod(Method method) {
