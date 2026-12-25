@@ -20,7 +20,8 @@
 - 日常安装验证使用 `.github/workflows/android-test.yml` 的“安卓测试构建（无 R8）”。它只构建当前触发分支，临时关闭 release build type 的代码压缩混淆和资源压缩，并跳过 release lint，因此不会执行 R8；测试包仍使用正式证书签名，并使用 GitHub Actions 构建编号作为 `versionCode`。`main` 产物是 `Hchat-test-signed.apk`，`alt-entry` 产物是 `Hchat-alt-entry-test-signed.apk`。测试工作流只上传 Actions Artifact，不创建 tag、GitHub Release 或 Telegram 消息；正式发布仍必须使用保留 R8 的单频道或双频道构建工作流。
 - GitHub Actions 工作流通过 `gradle/actions/setup-gradle` 复用 Gradle 用户目录与 build cache；手动触发的 `main` 和 `alt-entry` 均允许写入缓存，且因仓库现有 wrapper JAR 不在 action 已知哈希清单中而关闭该 action 的重复 wrapper 校验，并以 `--build-cache --parallel` 执行构建；双频道工作流在同一 runner 中并行执行主线和 `alt-entry` 的 assemble，完成后再统一发布。首次运行需要填充缓存，后续运行通常收益更明显。
 - Release notes 只列出上一个发行版之后的提交标题列表，不显示模块版本、版本 Code、构建提交、构建编号或提交哈希；模块关于页只显示 `versionName`，不主动拼接 `versionCode`。
-- 首次打开模块设置页必须弹出使用协议与免责声明，确认按钮显示 30 秒倒计时，倒计时结束且用户输入“我同意”后才写入同意状态；取消只关闭配置页，不写入同意状态，下次打开仍需弹出协议。未同意前普通功能不安装，只保留设置入口，避免用户绕过协议直接启用模块。协议状态必须同步提交并立即回读；如果用户在微信进程存活期间从外部删除 FastKV 配置文件，确认时要关闭旧映射、重建配置实例后再写入，不能只更新已脱离磁盘文件的内存实例。协议内容变更需要提升 `TermsGate.TERMS_VERSION`，让旧用户重新确认。
+- 模块版本检查和历史记录直接读取 `BuGuaiSenior/Hchat-alt-entry` 的公开 GitHub Releases API；正式 Release 必须附带 `Hchat-alt-entry-release-signed.apk`，版本号从 `vX.Y.Z` 标签解析。没有 Release 或缺少 APK 时显示明确错误，不再访问旧版更新服务器。
+- 模块不再设置进入前的使用协议门槛：打开设置页直接进入，不弹出协议对话框，也不要求输入“我同意”；普通功能初始化不再检查协议状态。
 - 设置页关于区域除版本、宿主、作者外，还应在其后显示“配置”分组，提供模块配置导入/导出；再显示“群组”分组，包含可点击跳转的 Telegram Channel `Hchat_ci` 和 Telegram Group `Hchat_Group`；并显示“致谢”分组，只列出实际依赖或明确参考的项目：KavaRef、DexKit、FastKV、WeChat Pad、LSPosed、Miuix、Silk Codec。
 - Release notes 在工作流准备构建配置阶段只生成一次，必须先 fetch 全部 `v*` tag，再按当前构建分支 `HEAD` 可达的最近版本 tag 计算 `tag..HEAD`，写入 `HCAT_CHANGE_LOG`。版本号递增可以继续使用全仓库最高版本 tag，但更新说明不能用不可达的其它频道 tag 做范围，否则单频道/双频道交替构建时会把历史提交全列出来。Release 发布和 Telegram 推送共用同一份内容，避免 Release 创建后重新查询 tag 导致更新说明为空。
 - GitHub Actions 构建成功后，用 `scripts/download_release_apk.sh` 将当前 Latest Release 的 APK 下载到本地 `dist/` 目录。主线产物文件名是 `Hchat-release-signed.apk`，`alt-entry` 产物文件名是 `Hchat-alt-entry-release-signed.apk`，避免两个频道下载时互相覆盖。
@@ -246,7 +247,7 @@ done
 
 LSPosed 只有 `XposedBridge.log(Throwable)` 会按错误日志显示。模块自身的失败、异常、未找到、未命中、不可用等错误日志必须统一使用 `h.Hchat.utils.HLog.e(...)`，不要直接 `XposedBridge.log(String)`。普通运行状态不输出到 LSPosed；抓包内容只写入抓包文件。用户脚本主动 `log()` 和明确开启的调试输出仍保留普通字符串日志，避免把调试信息全部标红。
 
-`捕获异常日志` 位于 `娱乐 > 调试`，默认关闭。开启后，模块在用户同意协议后于微信主进程启动期安装异常记录器；运行中开启也会立即补装。Java 捕获器在 `Application.onCreate` 原方法执行前安装，未捕获异常会写入完整线程堆栈；Native 捕获器覆盖 `SIGSEGV`、`SIGABRT`、`SIGBUS`、`SIGILL`、`SIGFPE`、`SIGSYS`，只用无堆分配的信号现场代码保存信号、可读 `si_code`、发送方、线程名、故障地址、关键寄存器、`pc/lr` 所属 so 与文件偏移、可执行内存映射，并在 ARM64 上保存最多 32 层经过可读栈映射校验的 frame-pointer 回溯；`SIGABRT` 不再把无意义的 `siginfo` 联合字段显示为故障地址。记录完成后继续转交微信原处理器，不能阻断系统 tombstone。Android 11 及以上同时读取 `ApplicationExitInfo`：Native 异常补充退出 PID/UID、内存和系统 tombstone，系统明确记录为 `REASON_ANR` 的异常退出则单独生成 ANR 报告并附带系统 ANR trace；ANR 不使用固定时长的主线程看门狗推断，避免把短暂卡顿、调试暂停或系统负载误报为 ANR。记录保存在微信私有目录 `Hchat/crash/`，下次进入稳定 Activity 后用 Miuix 弹窗展示；点击日志区域或“复制日志”会复制完整内容，用户关闭弹窗后归档为 `last_crash.log` 并避免重复弹出，Activity 切换或写盘失败时保留待展示记录。关闭开关会立即取消待展示弹窗并清理尚未归档的 Java、Native、ANR 记录，同时推进退出记录基线，后续重新开启不会补弹关闭期间的旧异常；`last_crash.log` 继续保留。`OutOfMemoryError` 的 `Failed to allocate` 类型不记录、不弹窗。
+`捕获异常日志` 位于 `娱乐 > 调试`，默认关闭。开启后，模块在微信主进程启动期安装异常记录器；运行中开启也会立即补装。Java 捕获器在 `Application.onCreate` 原方法执行前安装，未捕获异常会写入完整线程堆栈；Native 捕获器覆盖 `SIGSEGV`、`SIGABRT`、`SIGBUS`、`SIGILL`、`SIGFPE`、`SIGSYS`，只用无堆分配的信号现场代码保存信号、可读 `si_code`、发送方、线程名、故障地址、关键寄存器、`pc/lr` 所属 so 与文件偏移、可执行内存映射，并在 ARM64 上保存最多 32 层经过可读栈映射校验的 frame-pointer 回溯；`SIGABRT` 不再把无意义的 `siginfo` 联合字段显示为故障地址。记录完成后继续转交微信原处理器，不能阻断系统 tombstone。Android 11 及以上同时读取 `ApplicationExitInfo`：Native 异常补充退出 PID/UID、内存和系统 tombstone，系统明确记录为 `REASON_ANR` 的异常退出则单独生成 ANR 报告并附带系统 ANR trace；ANR 不使用固定时长的主线程看门狗推断，避免把短暂卡顿、调试暂停或系统负载误报为 ANR。记录保存在微信私有目录 `Hchat/crash/`，下次进入稳定 Activity 后用 Miuix 弹窗展示；点击日志区域或“复制日志”会复制完整内容，用户关闭弹窗后归档为 `last_crash.log` 并避免重复弹出，Activity 切换或写盘失败时保留待展示记录。关闭开关会立即取消待展示弹窗并清理尚未归档的 Java、Native、ANR 记录，同时推进退出记录基线，后续重新开启不会补弹关闭期间的旧异常；`last_crash.log` 继续保留。`OutOfMemoryError` 的 `Failed to allocate` 类型不记录、不弹窗。
 
 脚本插件根目录由 `ScriptPluginRuntime.scriptDir(context)` 管理，通常位于微信媒体目录下的 `Hchat/脚本插件`。每个插件一个独立文件夹，运行时只加载该文件夹内的 `main.java`：
 
@@ -1707,7 +1708,7 @@ fun onEvent() {
 ## 悬浮菜单方向与消息标签扩展（2026-09-11）
 
 - 悬浮快捷菜单在原有向上、向下之外支持向左、向右展开，配置值为 `left` / `right`。左右方向使用横向滚动容器，保留三种显示模式；展开/收起动画沿横轴，展开时拖动仍保持菜单跟随。靠近屏幕边缘时入口会向内避让，并保存调整后位置。
-- 冷启动时，在协议已通过的 Application 初始化阶段提前注册原生 Activity 生命周期回调，免于等待完整 DexKit 初始化；恢复页面时立即挂载并以 0/80/250 ms 有限补偿，暂停、关闭和销毁时取消过期补偿。
+- 冷启动时，在 Application 初始化阶段提前注册原生 Activity 生命周期回调，免于等待完整 DexKit 初始化；恢复页面时立即挂载并以 0/80/250 ms 有限补偿，暂停、关闭和销毁时取消过期补偿。
 - 消息详情的 `${type}` 使用 `MessageTypeLabels` 细分卡片类型，涵盖文件、音乐、聊天记录、小程序、引用回复、红包、转账、视频号、接龙等。只解析外层 `appmsg` 的直接子节点 `type`，不把引用/聊天记录内的类型作为外层类型；未知类型保留编号，损坏 XML 回退为通用标签。
 - 新增可插入变量：`${appType}` 卡片子类型编号（非卡片或未识别时为空）、`${baseType}` 归一化基础类型、`${direction}` 收到/发出、`${talker}` 会话 ID、`${createTime}` 原始毫秒时间戳（无有效值时为空）、`${rawAtUserList}` 原始艾特名单。既有变量和用户模板保持兼容，正文按所需变量读取。
 - 依据：`com.qechat.wechat` 1.0.0 debug APK（SHA-256 `7c22adb3d1aa444aa7088676ada05b63d476b64719a49556e15abc646b84afce`）中 `HchatExtraHooker.detailedMessageTypeLabel` 的 DexClub Java 导出与对应本地源码。分类扩展只消费已有消息模型，不新增微信 Hook、表字段或 DexKit 定位；未完成多版本真机验证。

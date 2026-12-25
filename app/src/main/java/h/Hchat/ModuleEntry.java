@@ -22,7 +22,6 @@ import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutRuntime;
 import h.Hchat.hooks.items.tablet.WeChatTabletFeature;
 import h.Hchat.loader.utils.NativeLibraryLoader;
 import h.Hchat.preferences.ConfigStore;
-import h.Hchat.preferences.TermsGate;
 import h.Hchat.dexkit.DexBridgeHolder;
 import h.Hchat.event.EventBus;
 import h.Hchat.ui.UIRegistry;
@@ -98,28 +97,24 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) {
                         Application app = (Application) param.thisObject;
-                        if (TermsGate.INSTANCE.isAccepted(app)) {
-                            CrashReportRuntime.prepare(app);
-                        }
+                        CrashReportRuntime.prepare(app);
                     }
 
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
                         Application app = (Application) param.thisObject;
-                        if (TermsGate.INSTANCE.isAccepted(app)) {
-                            CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
-                            // 标签栏先捕获首页根视图，不能等待后台 DexKit 初始化后再挂载。
-                            try {
-                                ConversationTabsFeature.installEarly(resolveHostClassLoader(app, lpparam));
-                            } catch (Throwable e) {
-                                HLog.e(TAG + " 标签分组早期安装失败", e);
-                            }
-                            // 悬浮入口不依赖 DexKit，先注册生命周期，避免错过首个 Activity。
-                            try {
-                                FloatingShortcutRuntime.INSTANCE.install(app);
-                            } catch (Throwable e) {
-                                HLog.e(TAG + " 悬浮快捷菜单早期安装失败", e);
-                            }
+                        CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
+                        // 标签栏先捕获首页根视图，不能等待后台 DexKit 初始化后再挂载。
+                        try {
+                            ConversationTabsFeature.installEarly(resolveHostClassLoader(app, lpparam));
+                        } catch (Throwable e) {
+                            HLog.e(TAG + " 标签分组早期安装失败", e);
+                        }
+                        // 悬浮入口不依赖 DexKit，先注册生命周期，避免错过首个 Activity。
+                        try {
+                            FloatingShortcutRuntime.INSTANCE.install(app);
+                        } catch (Throwable e) {
+                            HLog.e(TAG + " 悬浮快捷菜单早期安装失败", e);
                         }
                         new Thread(() -> initModule(app, lpparam), "Hchat-Init").start();
                     }
@@ -198,7 +193,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                                             ClassLoader classLoader,
                                             XC_LoadPackage.LoadPackageParam lpparam,
                                             boolean applicationReady) {
-        if (!TermsGate.INSTANCE.isAccepted(context)) return;
         boolean failed = false;
         if (FakeMiniProgramBaseLibFeature.isEnabled(context)
                 && !FakeMiniProgramBaseLibFeature.installAppBrandProcessHook(context, classLoader)) {
@@ -253,7 +247,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                                            String stage) {
         try {
             Context context = (Context) param.args[0];
-            if (!TermsGate.INSTANCE.isAccepted(context)) return;
             if (!DisableHotUpdateFeature.isEnabled(context)) return;
             if ("before".equals(stage)) {
                 DisableHotUpdateFeature.installEarly(context, lpparam.classLoader);
@@ -313,7 +306,6 @@ public class ModuleEntry implements IXposedHookLoadPackage {
                                             String stage) {
         try {
             Context context = (Context) param.args[0];
-            if (!TermsGate.INSTANCE.isAccepted(context)) return;
             if (!WeChatTabletFeature.isEnabled(context)) return;
             ClassLoader resolvedClassLoader = resolveTinkerClassLoader(param.thisObject);
             if (resolvedClassLoader == null) {

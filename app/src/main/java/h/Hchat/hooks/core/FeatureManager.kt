@@ -1,9 +1,7 @@
 package h.Hchat.hooks.core
 
 import h.Hchat.event.Events
-import h.Hchat.hooks.items.settings.SettingsFeature
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupHomeProjection
-import h.Hchat.preferences.TermsGate
 import h.Hchat.utils.HLog
 import java.util.Collections
 
@@ -26,13 +24,9 @@ class FeatureManager {
     fun installedFeatures(): List<Feature> = Collections.unmodifiableList(installedFeatures)
 
     fun installAll(context: FeatureContext) {
-        val termsAccepted = TermsGate.isAccepted(context.configStore())
         val initializedFeatures = ArrayList<Feature>()
         for (feature in features) {
             val displayName = safeName(feature)
-            if (!termsAccepted && feature.featureId() != SettingsFeature.ID) {
-                continue
-            }
             try {
                 feature.onInit(context)
                 initializedFeatures.add(feature)
