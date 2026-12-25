@@ -1,8 +1,6 @@
 package h.Hchat.ui.miuix
 
 import android.app.Activity
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.ClipData
 import android.content.Context
 import android.content.ContextWrapper
@@ -31,11 +29,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebView
-import android.widget.DatePicker
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.MediaController
-import android.widget.TimePicker
 import android.widget.Toast
 import android.widget.VideoView
 import h.Hchat.BuildConfig
@@ -384,7 +380,6 @@ import h.Hchat.hooks.items.voicepreview.VoicePreviewFeature
 import h.Hchat.hooks.items.voicepreview.VoicePreviewSettings
 import h.Hchat.media.AudioTransformBridge
 import h.Hchat.preferences.HchatStorage
-import h.Hchat.preferences.TermsGate
 import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.ui.UIRegistry
 import h.Hchat.utils.KavaReflector
@@ -9359,37 +9354,13 @@ internal fun showScheduledTaskDateTimePicker(
     currentTimeMillis: Long,
     onPicked: (Long) -> Unit
 ) {
-    val base = Calendar.getInstance().apply {
-        timeInMillis = if (currentTimeMillis > 0L) currentTimeMillis else System.currentTimeMillis()
-    }
-    DatePickerDialog(
-        activity,
-        { _: DatePicker, year: Int, month: Int, dayOfMonth: Int ->
-            TimePickerDialog(
-                activity,
-                { _: TimePicker, hourOfDay: Int, minute: Int ->
-                    showScheduledTaskSecondPicker(activity, base.get(Calendar.SECOND)) { second ->
-                        val next = Calendar.getInstance().apply {
-                            set(Calendar.YEAR, year)
-                            set(Calendar.MONTH, month)
-                            set(Calendar.DAY_OF_MONTH, dayOfMonth)
-                            set(Calendar.HOUR_OF_DAY, hourOfDay)
-                            set(Calendar.MINUTE, minute)
-                            set(Calendar.SECOND, second)
-                            set(Calendar.MILLISECOND, 0)
-                        }
-                        onPicked(next.timeInMillis)
-                    }
-                },
-                base.get(Calendar.HOUR_OF_DAY),
-                base.get(Calendar.MINUTE),
-                true
-            ).show()
-        },
-        base.get(Calendar.YEAR),
-        base.get(Calendar.MONTH),
-        base.get(Calendar.DAY_OF_MONTH)
-    ).show()
+    VoiceForwardMiuixDialog.showDateTimeInput(
+        activity = activity,
+        title = "设置计划时间",
+        initialTimeMillis = currentTimeMillis,
+        onConfirm = onPicked,
+        onDismiss = {}
+    )
 }
 
 internal fun showScheduledTaskTimeActionPicker(
@@ -9423,27 +9394,6 @@ internal fun updateScheduledTaskPlanTimes(
         planTime = planTimes.firstOrNull() ?: 0L,
         planTimes = planTimes
     )
-}
-
-internal fun showScheduledTaskSecondPicker(
-    activity: Activity,
-    initialSecond: Int,
-    onPicked: (Int) -> Unit
-) {
-    val showDialog: () -> Unit = {
-        VoiceForwardMiuixDialog.showNumberInput(
-            activity = activity,
-            title = "设置秒数",
-            initialValue = initialSecond,
-            minValue = 0,
-            maxValue = 59,
-            onConfirm = onPicked,
-            onDismiss = {}
-        )
-    }
-    activity.window?.decorView?.postOnAnimation {
-        if (!activity.isFinishing && !activity.isDestroyed) showDialog()
-    } ?: showDialog()
 }
 
 @Composable

@@ -3,7 +3,6 @@ package h.Hchat.hooks.items.conversationtabs
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
@@ -19,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.RelativeLayout
 import android.widget.FrameLayout
+import androidx.compose.ui.graphics.toArgb
 import de.robv.android.xposed.XC_MethodHook
 import h.Hchat.hooks.core.DexInstallScheduler
 import h.Hchat.hooks.core.FeatureContext
@@ -33,6 +33,8 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import top.yukonga.miuix.kmp.theme.darkColorScheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme
 
 /** A page-local overlay below the native title; no row hooks or scroll-time tree scans. */
 internal object ConversationTabsRuntime {
@@ -490,7 +492,8 @@ internal object ConversationTabsRuntime {
         val density = ctx.resources.displayMetrics.density
         fun dp(value: Int) = (value * density + .5f).toInt()
         val dark = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        host.strip.setBackgroundColor(if (dark) Color.rgb(25, 25, 25) else Color.rgb(247, 247, 247))
+        val palette = tabsPalette(dark)
+        host.strip.setBackgroundColor(palette.strip)
         config.tabs.forEach { tab ->
             val button = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -510,12 +513,14 @@ internal object ConversationTabsRuntime {
                     }, LinearLayout.LayoutParams(dp(22), dp(22)))
                 } else {
                     button.addView(TextView(ctx).apply { text = tab.icon; textSize = 18f
+                        setTextColor(palette.label)
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
                 }
             }
             if (tab.display != ConversationTabDisplay.ICON) {
                 button.addView(TextView(ctx).apply {
                     text = tab.name; textSize = 14f; setSingleLine()
+                    setTextColor(palette.label)
                     if (tab.display == ConversationTabDisplay.BOTH) setPadding(dp(6), 0, 0, 0)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 })
@@ -529,18 +534,37 @@ internal object ConversationTabsRuntime {
     private fun highlight(host: Host) {
         val dark = host.root.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val density = host.root.resources.displayMetrics.density
+        val palette = tabsPalette(dark)
         host.buttons.forEach { (id, button) ->
             val selected = id == selectedId
             button.isSelected = selected
             button.background = if (selected) GradientDrawable().apply {
-                cornerRadius = 8 * density; setColor(if (dark) 0x3325BA73 else 0x1825BA73)
+                cornerRadius = 8 * density; setColor(palette.selectedBackground)
             } else null
             for (i in 0 until button.childCount) (button.getChildAt(i) as? TextView)?.let {
-                it.setTextColor(if (selected) 0xFF07A45E.toInt() else if (dark) Color.LTGRAY else Color.DKGRAY)
+                it.setTextColor(if (selected) palette.selectedLabel else palette.label)
                 it.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
             }
         }
     }
+
+    /** 用 Miuix 主题色推导标签栏配色，保证与设置页、弹窗视觉一致。 */
+    private fun tabsPalette(dark: Boolean): TabsPalette {
+        val colors = if (dark) darkColorScheme() else lightColorScheme()
+        return TabsPalette(
+            strip = colors.surfaceContainer.toArgb(),
+            label = colors.onSurfaceContainerVariant.toArgb(),
+            selectedLabel = colors.primary.toArgb(),
+            selectedBackground = colors.primary.copy(alpha = if (dark) 0.20f else 0.10f).toArgb()
+        )
+    }
+
+    private class TabsPalette(
+        val strip: Int,
+        val label: Int,
+        val selectedLabel: Int,
+        val selectedBackground: Int
+    )
 
     fun destroy(owner: FeatureContext) {
         val generation = synchronized(reloadLock) {

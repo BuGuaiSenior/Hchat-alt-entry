@@ -1,8 +1,6 @@
 package h.Hchat.ui.miuix
 
 import android.app.Activity
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.ClipData
 import android.content.Context
 import android.content.ContextWrapper
@@ -31,11 +29,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.WebView
-import android.widget.DatePicker
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.MediaController
-import android.widget.TimePicker
 import android.widget.Toast
 import android.widget.VideoView
 import h.Hchat.BuildConfig
@@ -45,7 +41,6 @@ import h.Hchat.crash.CrashReportSettings
 import h.Hchat.crash.CrashReportSettingsProvider
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutFeature
 import h.Hchat.updates.ModuleUpdateClient
-import h.Hchat.updates.ModuleUpdateSettings
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyph
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyphDrawable
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyphs
@@ -393,7 +388,6 @@ import h.Hchat.hooks.items.voicepreview.VoicePreviewSettings
 import h.Hchat.media.AudioTransformBridge
 import h.Hchat.preferences.ConfigStore
 import h.Hchat.preferences.HchatStorage
-import h.Hchat.preferences.TermsGate
 import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.ui.UIRegistry
 import h.Hchat.utils.KavaReflector
@@ -1023,7 +1017,6 @@ object MiuixSettingsPage {
         owner.install(page)
         owner.attach()
         val selectedTab = mutableStateOf(MainTab.PRACTICAL)
-        val termsAccepted = mutableStateOf(TermsGate.isAccepted(activity))
         val composeView = try {
             ComposeView(activity).apply {
                 id = android.R.id.content
@@ -1038,16 +1031,6 @@ object MiuixSettingsPage {
                     LocalSettingsBackHandlerRegistry provides settingsBackHandlers
                 ) {
                     HchatMiuixTheme(activity) {
-                        if (!termsAccepted.value) {
-                            TermsAgreementDialog(
-                                context = activity,
-                                onCancel = { closePage() },
-                                onAccepted = {
-                                    termsAccepted.value = true
-                                    Toast.makeText(activity, "已同意协议，重启微信后完整启用模块功能", Toast.LENGTH_LONG).show()
-                                }
-                            )
-                        }
                         NavDisplay(
                             backStack = detailBackStack,
                             modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background),
@@ -2151,20 +2134,22 @@ internal fun MainSettingsPage(
     LaunchedEffect(Unit) {
         val result = withContext(Dispatchers.IO) {
             runCatching {
-                val root = ModuleUpdateClient.moduleUpdate(context)
-                ModuleUpdateInfo.fromJson(root, ModuleUpdateSettings.serviceUrl(context))
+                ModuleUpdateInfo.fromJson(ModuleUpdateClient.moduleUpdate())
             }
         }
         result.onSuccess { info ->
             gateUpdate = info
-            val hasNewerVersion = info.versionCode > BuildConfig.VERSION_CODE
-            gatePrefs.edit().putBoolean("has_update", hasNewerVersion).apply()
-            if (hasNewerVersion && gatePrefs.getInt(MODULE_UPDATE_IGNORED_CODE, -1) != info.versionCode) {
+            val hasNewerVersion = info.isNewerThan(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            gatePrefs.edit()
+                .putString("available_version_name", info.versionName)
+                .putBoolean("has_update", hasNewerVersion)
+                .apply()
+            if (hasNewerVersion && gatePrefs.getString(MODULE_UPDATE_IGNORED_VERSION, "") != info.versionName) {
                 showGateUpdate = true
             }
         }
     }
-    gateUpdate?.takeIf { showGateUpdate && it.versionCode > BuildConfig.VERSION_CODE }?.let { update ->
+    gateUpdate?.takeIf { showGateUpdate && it.isNewerThan(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE) }?.let { update ->
         ModuleUpdateDialog(
             context = context,
             activity = context as? Activity,
@@ -3349,8 +3334,10 @@ internal fun MainNavigationBar(
         )
     }
     val selectedIndex = items.indexOfFirst { it.tab == selectedTab }.coerceAtLeast(0)
-    val updateDot = HchatStorage.preferences(context, MODULE_UPDATE_PREFS).getBoolean("has_update", false) &&
-        HchatStorage.preferences(context, MODULE_UPDATE_PREFS).getInt(MODULE_UPDATE_IGNORED_CODE, -1) != BuildConfig.VERSION_CODE
+    val updatePrefs = HchatStorage.preferences(context, MODULE_UPDATE_PREFS)
+    val availableVersion = updatePrefs.getString("available_version_name", "").orEmpty()
+    val updateDot = updatePrefs.getBoolean("has_update", false) && availableVersion.isNotBlank() &&
+        updatePrefs.getString(MODULE_UPDATE_IGNORED_VERSION, "") != availableVersion
     val contentColor = MiuixTheme.colorScheme.onSurface
     Box(
         modifier = Modifier

@@ -1,8 +1,6 @@
 package h.Hchat.hooks.items.selectedmessages
 
 import android.app.Activity
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.os.Handler
 import android.os.Looper
 import android.view.MenuItem
@@ -509,47 +507,14 @@ private class SelectedMessagesHooker(
     }
 
     private fun showDateTimePicker(activity: Activity, onPicked: (Long) -> Unit) {
-        val initial = Calendar.getInstance().apply { add(Calendar.MINUTE, 5) }
-        DatePickerDialog(
-            activity,
-            { _, year, month, day ->
-                TimePickerDialog(
-                    activity,
-                    { _, hour, minute ->
-                        showSecondPicker(activity, initial.get(Calendar.SECOND)) { second ->
-                            val picked = Calendar.getInstance().apply {
-                                set(year, month, day, hour, minute, second)
-                                set(Calendar.MILLISECOND, 0)
-                            }.timeInMillis
-                            onPicked(picked)
-                        }
-                    },
-                    initial.get(Calendar.HOUR_OF_DAY),
-                    initial.get(Calendar.MINUTE),
-                    true
-                ).show()
-            },
-            initial.get(Calendar.YEAR),
-            initial.get(Calendar.MONTH),
-            initial.get(Calendar.DAY_OF_MONTH)
-        ).show()
-    }
-
-    private fun showSecondPicker(activity: Activity, initialSecond: Int, onPicked: (Int) -> Unit) {
-        val showDialog: () -> Unit = {
-            VoiceForwardMiuixDialog.showNumberInput(
-                activity = activity,
-                title = "设置秒数",
-                initialValue = initialSecond,
-                minValue = 0,
-                maxValue = 59,
-                onConfirm = onPicked,
-                onDismiss = {}
-            )
-        }
-        activity.window?.decorView?.postOnAnimation {
-            if (!activity.isFinishing && !activity.isDestroyed) showDialog()
-        } ?: showDialog()
+        val initial = Calendar.getInstance().apply { add(Calendar.MINUTE, 5) }.timeInMillis
+        VoiceForwardMiuixDialog.showDateTimeInput(
+            activity = activity,
+            title = "设置计划时间",
+            initialTimeMillis = initial,
+            onConfirm = onPicked,
+            onDismiss = {}
+        )
     }
 
     private fun locateRetransmitDoneMethods(): List<Method> {

@@ -9,26 +9,19 @@ import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.preferences.HchatStorage
@@ -41,8 +34,6 @@ import kotlin.math.abs
 object FloatingShortcutRuntime {
     private const val TAG = "[Hchat:FloatingShortcut]"
     private const val BUBBLE_TAG = "Hchat:FloatingShortcut:Bubble"
-    private const val ACTION_LABEL_TAG = "Hchat:FloatingShortcut:Label"
-    private const val ACTION_ICON_TAG = "Hchat:FloatingShortcut:Icon"
     private const val LAUNCHER_ACTIVITY = "com.tencent.mm.ui.LauncherUI"
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -393,49 +384,20 @@ object FloatingShortcutRuntime {
             FloatingShortcutSettings.DEFAULT_DISPLAY_MODE
         ) ?: FloatingShortcutSettings.DEFAULT_DISPLAY_MODE
         val horizontal = isHorizontalDirection()
-        val list = LinearLayout(activity).apply {
-            orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            // Left/right remain physical directions even in an RTL host locale.
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4))
-        }
-        items.forEachIndexed { index, item ->
-            val action = createActionView(activity, item, displayMode)
-            list.addView(
-                action,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (index > 0) {
-                        if (horizontal) leftMargin = dp(activity, 5) else topMargin = dp(activity, 5)
-                    }
-                }
-            )
-        }
-        val menu: FrameLayout = if (horizontal) {
-            object : HorizontalScrollView(activity) {
-                override fun shouldDelayChildPressedState(): Boolean = false
-            }
-        } else {
-            object : ScrollView(activity) {
-                override fun shouldDelayChildPressedState(): Boolean = false
-            }
-        }
-        menu.apply {
+        val direction = expandDirection()
+        val menu: View = FloatingShortcutMiuixMenu.create(
+            activity = activity,
+            items = items,
+            displayMode = displayMode,
+            expandUp = direction == FloatingShortcutSettings.EXPAND_UP,
+            expandLeft = direction == FloatingShortcutSettings.EXPAND_LEFT
+        ) { item ->
+            closeMenu()
+            dispatchAction(activity, item)
+        }.apply {
             visibility = View.INVISIBLE
             layoutDirection = View.LAYOUT_DIRECTION_LTR
-            isHorizontalScrollBarEnabled = false
-            isVerticalScrollBarEnabled = false
-            clipToPadding = false
             elevation = dp(activity, 10).toFloat()
-            addView(
-                list,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
         }
         val dismissLayer = View(activity).apply {
             isClickable = true
@@ -463,7 +425,7 @@ object FloatingShortcutRuntime {
         bubble.bringToFront()
         // The visible bubble already has bounds. Place now so the next traversal shows
         // the menu without two extra main-loop/frame callbacks.
-        positionMenu(activity, decor, bubble, menu, list)
+        positionMenu(activity, decor, bubble, menu)
         val translation = menuAnimationTranslation(activity)
         menu.animate().cancel()
         menu.alpha = 0f
@@ -482,76 +444,6 @@ object FloatingShortcutRuntime {
             .translationY(0f)
             .setDuration(180L)
             .start()
-    }
-
-    private fun createActionView(
-        activity: Activity,
-        item: FloatingShortcutItem,
-        displayMode: String
-    ): View {
-        val showIcon = displayMode != FloatingShortcutSettings.DISPLAY_TEXT
-        val showText = displayMode != FloatingShortcutSettings.DISPLAY_ICON
-        val actionSize = actionSizeDp()
-        val actionColors = actionColors(activity)
-        val labelColors = labelColors(activity)
-        val iconColor = contrastColor(representativeColor(actionColors))
-        return LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            isClickable = true
-            isFocusable = true
-            minimumHeight = dp(activity, actionSize)
-            contentDescription = item.title
-            if (showText) {
-                addView(
-                    TextView(activity).apply {
-                        tag = ACTION_LABEL_TAG
-                        text = item.title
-                        gravity = Gravity.CENTER
-                        textSize = labelTextSizeSp().toFloat()
-                        maxLines = 1
-                        ellipsize = TextUtils.TruncateAt.END
-                        maxWidth = dp(activity, 180)
-                        minHeight = dp(activity, actionSize)
-                        setPadding(dp(activity, 11), dp(activity, 6), dp(activity, 11), dp(activity, 6))
-                        applyLabelColors(this, labelColors)
-                        background = actionSurface(activity, circle = false)
-                        isDuplicateParentStateEnabled = true
-                    },
-                    LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                )
-            }
-            if (showIcon) {
-                addView(
-                    FrameLayout(activity).apply {
-                        tag = ACTION_ICON_TAG
-                        background = actionSurface(activity, circle = true, circleColors = actionColors)
-                        isDuplicateParentStateEnabled = true
-                        addView(
-                            ImageView(activity).apply {
-                                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                                bindActionIcon(this, item, iconColor)
-                            },
-                            FrameLayout.LayoutParams(
-                                dp(activity, (actionSize * 0.57f).toInt().coerceAtLeast(20)),
-                                dp(activity, (actionSize * 0.57f).toInt().coerceAtLeast(20)),
-                                Gravity.CENTER
-                            )
-                        )
-                    },
-                    LinearLayout.LayoutParams(dp(activity, actionSize), dp(activity, actionSize)).apply {
-                        if (showText) marginStart = dp(activity, 8)
-                    }
-                )
-            }
-            setOnClickListener {
-                closeMenu()
-                dispatchAction(activity, item)
-            }
-        }
     }
 
     private fun cancelPendingAction() {
@@ -607,19 +499,17 @@ object FloatingShortcutRuntime {
         context: Context,
         decor: ViewGroup,
         bubble: View,
-        menu: View,
-        list: LinearLayout
+        menu: View
     ) {
         val margin = dp(context, 12)
         val gap = dp(context, 10)
         val bubbleParams = bubble.layoutParams as? FrameLayout.LayoutParams ?: return
         if (isHorizontalDirection()) {
-            positionHorizontalMenu(context, decor, bubble, bubbleParams, menu, list)
+            positionHorizontalMenu(context, decor, bubble, bubbleParams, menu)
             return
         }
         val bubbleCenter = bubbleParams.leftMargin + bubble.width / 2
         val iconOnRight = bubbleCenter >= decor.width / 2
-        orientActionViews(list, iconOnRight, context)
         val actionSize = actionSizeDp()
         val expandUp = expandDirection() == FloatingShortcutSettings.EXPAND_UP
         val availableHeight = if (expandUp) {
@@ -642,19 +532,6 @@ object FloatingShortcutRuntime {
             FloatingShortcutSettings.KEY_DISPLAY_MODE,
             FloatingShortcutSettings.DEFAULT_DISPLAY_MODE
         ) != FloatingShortcutSettings.DISPLAY_TEXT
-        val itemGravity = when {
-            !showIcons -> Gravity.CENTER_HORIZONTAL
-            iconOnRight -> Gravity.END
-            else -> Gravity.START
-        }
-        list.gravity = itemGravity
-        for (index in 0 until list.childCount) {
-            val child = list.getChildAt(index)
-            (child.layoutParams as? LinearLayout.LayoutParams)?.let { childParams ->
-                childParams.gravity = itemGravity
-                child.layoutParams = childParams
-            }
-        }
         val desiredLeft = when {
             !showIcons -> bubbleCenter - params.width / 2
             iconOnRight -> bubbleCenter + dp(context, actionSize / 2) - params.width
@@ -683,25 +560,15 @@ object FloatingShortcutRuntime {
         decor: ViewGroup,
         bubble: View,
         bubbleParams: FrameLayout.LayoutParams,
-        menu: View,
-        list: LinearLayout
+        menu: View
     ) {
         val margin = dp(context, 12)
         val gap = dp(context, 10)
         val expandLeft = expandDirection() == FloatingShortcutSettings.EXPAND_LEFT
         val bubbleCenterY = bubbleParams.topMargin + bubble.height / 2
-        orientActionViews(list, expandLeft, context)
-        list.gravity = Gravity.CENTER_VERTICAL
         val screenWidth = (decor.width - margin * 2).coerceAtLeast(1)
         val maxHeight = (decor.height - margin * 2).coerceAtLeast(1)
-        list.measure(
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST)
-        )
-        val widestAction = (0 until list.childCount).maxOfOrNull {
-            list.getChildAt(it).measuredWidth
-        } ?: dp(context, actionSizeDp())
-        val minimumWidth = (widestAction + list.paddingLeft + list.paddingRight)
+        val minimumWidth = dp(context, actionSizeDp())
             .coerceAtMost((screenWidth - bubble.width - gap).coerceAtLeast(1))
         // Keep at least one complete action accessible when opening toward a screen edge.
         val maxBubbleLeft = (decor.width - margin - bubble.width).coerceAtLeast(margin)
@@ -744,33 +611,6 @@ object FloatingShortcutRuntime {
         menu.layoutParams = params
         menu.pivotX = if (expandLeft) params.width.toFloat() else 0f
         menu.pivotY = (bubbleCenterY - params.topMargin).coerceIn(0, params.height).toFloat()
-    }
-
-    private fun orientActionViews(list: LinearLayout, iconOnRight: Boolean, context: Context) {
-        for (index in 0 until list.childCount) {
-            val action = list.getChildAt(index) as? LinearLayout ?: continue
-            val label = (0 until action.childCount)
-                .map(action::getChildAt)
-                .firstOrNull { it.tag == ACTION_LABEL_TAG }
-            val icon = (0 until action.childCount)
-                .map(action::getChildAt)
-                .firstOrNull { it.tag == ACTION_ICON_TAG }
-            if (label == null || icon == null) continue
-            val first = if (iconOnRight) label else icon
-            if (action.getChildAt(0) === first) continue
-            val labelParams = label.layoutParams as LinearLayout.LayoutParams
-            val iconParams = icon.layoutParams as LinearLayout.LayoutParams
-            labelParams.marginStart = if (iconOnRight) 0 else dp(context, 8)
-            iconParams.marginStart = if (iconOnRight) dp(context, 8) else 0
-            action.removeAllViews()
-            if (iconOnRight) {
-                action.addView(label, labelParams)
-                action.addView(icon, iconParams)
-            } else {
-                action.addView(icon, iconParams)
-                action.addView(label, labelParams)
-            }
-        }
     }
 
     private fun closeMenu(animated: Boolean = false) {
@@ -926,8 +766,7 @@ object FloatingShortcutRuntime {
 
     private fun repositionOpenMenu(bubble: View, decor: ViewGroup) {
         val menu = currentMenu.get() as? FrameLayout ?: return
-        val list = menu.getChildAt(0) as? LinearLayout ?: return
-        positionMenu(bubble.context, decor, bubble, menu, list)
+        positionMenu(bubble.context, decor, bubble, menu)
         menu.bringToFront()
         bubble.bringToFront()
     }
@@ -1013,16 +852,6 @@ object FloatingShortcutRuntime {
         FloatingShortcutIconLoader.bind(view, path, FloatingShortcutGlyphDrawable(FloatingShortcutGlyph.MENU, tint))
     }
 
-    private fun bindActionIcon(view: ImageView, item: FloatingShortcutItem, tint: Int) {
-        val path = if (isDark(view.context) && item.darkIconPath.isNotBlank()) {
-            item.darkIconPath
-        } else {
-            item.iconPath
-        }
-        val fallback = FloatingShortcutGlyphDrawable(FloatingShortcutGlyphs.forItem(item), tint)
-        FloatingShortcutIconLoader.bind(view, path, fallback)
-    }
-
     private fun ovalSurface(context: Context, colors: IntArray): Drawable {
         val tone = representativeColor(colors)
         return GradientDrawable(
@@ -1033,42 +862,6 @@ object FloatingShortcutRuntime {
             if (colors.size == 1) setColor(colors[0])
             setStroke(dp(context, 1), if (isLightColor(tone)) 0x18000000 else 0x28ffffff)
         }
-    }
-
-    private fun actionSurface(context: Context, circle: Boolean, circleColors: IntArray? = null): Drawable {
-        val surfaceColors = if (circle) {
-            circleColors ?: actionColors(context)
-        } else if (isDark(context)) {
-            intArrayOf(0xf2383b40.toInt())
-        } else {
-            intArrayOf(0xf5ffffff.toInt())
-        }
-        val surfaceTone = representativeColor(surfaceColors)
-        val base = GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            surfaceColors.takeIf { it.size > 1 }
-        ).apply {
-            if (circle) {
-                shape = GradientDrawable.OVAL
-            } else {
-                cornerRadius = dp(context, 14).toFloat()
-            }
-            if (surfaceColors.size == 1) setColor(surfaceColors[0])
-            setStroke(dp(context, 1), if (isLightColor(surfaceTone)) 0x16000000 else 0x24ffffff)
-        }
-        val mask = if (circle) {
-            GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.WHITE)
-            }
-        } else {
-            null
-        }
-        return RippleDrawable(
-            ColorStateList.valueOf(rippleColor(surfaceTone)),
-            base,
-            mask
-        )
     }
 
     private fun bubbleSizeDp(): Int = prefs?.getInt(
@@ -1115,59 +908,6 @@ object FloatingShortcutRuntime {
         ),
         Color.WHITE
     )
-
-    private fun actionColors(context: Context): IntArray {
-        val fallback = if (isDark(context)) 0xf2383b40.toInt() else 0xf5ffffff.toInt()
-        return parseColorSpec(
-            prefs?.getString(
-                FloatingShortcutSettings.KEY_ACTION_COLOR,
-                FloatingShortcutSettings.DEFAULT_ACTION_COLOR
-            ),
-            fallback
-        )
-    }
-
-    private fun labelTextSizeSp(): Int = prefs?.getInt(
-        FloatingShortcutSettings.KEY_LABEL_TEXT_SIZE,
-        FloatingShortcutSettings.DEFAULT_LABEL_TEXT_SIZE
-    )?.coerceIn(
-        FloatingShortcutSettings.MIN_LABEL_TEXT_SIZE,
-        FloatingShortcutSettings.MAX_LABEL_TEXT_SIZE
-    ) ?: FloatingShortcutSettings.DEFAULT_LABEL_TEXT_SIZE
-
-    private fun labelColors(context: Context): IntArray {
-        val fallback = if (isDark(context)) Color.WHITE else 0xff202124.toInt()
-        return parseColorSpec(
-            prefs?.getString(
-                FloatingShortcutSettings.KEY_LABEL_COLOR,
-                FloatingShortcutSettings.DEFAULT_LABEL_COLOR
-            ),
-            fallback
-        )
-    }
-
-    private fun applyLabelColors(view: TextView, colors: IntArray) {
-        view.paint.shader = null
-        view.setTextColor(colors[0])
-        if (colors.size < 2) return
-        view.post {
-            val availableWidth = (view.width - view.totalPaddingLeft - view.totalPaddingRight)
-                .toFloat()
-                .coerceAtLeast(1f)
-            val textWidth = view.paint.measureText(view.text.toString()).coerceIn(1f, availableWidth)
-            val startX = view.totalPaddingLeft.toFloat()
-            view.paint.shader = LinearGradient(
-                startX,
-                0f,
-                startX + textWidth,
-                0f,
-                colors[0],
-                colors[1],
-                Shader.TileMode.CLAMP
-            )
-            view.invalidate()
-        }
-    }
 
     private fun parseColorSpec(value: String?, fallback: Int): IntArray {
         val parts = value.orEmpty().split(',').take(2)
