@@ -340,13 +340,16 @@ internal fun rememberOpaqueViewBackdrop(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
 
-    val lease = remember(sourceView, band) {
-        SharedChatBackdropHub.acquire(
-            sourceView = sourceView,
-            band = band,
-            graphicsContext = graphicsContext
+    val holder = remember(sourceView, band) {
+        SharedBandLeaseHolder(
+            SharedChatBackdropHub.acquire(
+                sourceView = sourceView,
+                band = band,
+                graphicsContext = graphicsContext
+            )
         )
     }
+    val lease = holder.lease
     lease.updateParams(
         scrollTrackView = scrollTrackView,
         fillColorArgb = fillColorArgb,
@@ -354,12 +357,6 @@ internal fun rememberOpaqueViewBackdrop(
         density = density,
         layoutDirection = layoutDirection
     )
-
-    DisposableEffect(lease) {
-        onDispose {
-            SharedChatBackdropHub.release(lease)
-        }
-    }
 
     val lastRefreshTokenRef = remember(lease) { intArrayOf(refreshToken) }
     if (lastRefreshTokenRef[0] != refreshToken) {
@@ -369,7 +366,19 @@ internal fun rememberOpaqueViewBackdrop(
     return lease.backdrop
 }
 
-private object SharedChatBackdropHub {
+private class SharedBandLeaseHolder(
+    val lease: SharedBandLease
+) : androidx.compose.runtime.RememberObserver {
+    override fun onRemembered() = Unit
+    override fun onForgotten() {
+        SharedChatBackdropHub.release(lease)
+    }
+    override fun onAbandoned() {
+        SharedChatBackdropHub.release(lease)
+    }
+}
+
+internal object SharedChatBackdropHub {
     private val hubs = WeakHashMap<View, EnumMap<ChatBackdropBand, SharedBandSession>>()
     var lastAnyBandCaptureMs: Long = 0L
     var lastCapturedBand: ChatBackdropBand? = null
@@ -407,9 +416,34 @@ private object SharedChatBackdropHub {
             }
         }
     }
+
+    fun pruneStale(destroyedActivity: android.app.Activity? = null) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return
+        val iter = hubs.entries.iterator()
+        while (iter.hasNext()) {
+            val (view, byBand) = iter.next()
+            val ownedByDestroyed = destroyedActivity != null && isViewOwnedByActivity(view, destroyedActivity)
+            if (ownedByDestroyed || !view.isAttachedToWindow) {
+                byBand.values.forEach(SharedBandSession::dispose)
+                byBand.clear()
+                iter.remove()
+            }
+        }
+    }
+
+    private fun isViewOwnedByActivity(view: View, activity: android.app.Activity): Boolean {
+        val decor = activity.window?.decorView
+        if (decor != null && view.rootView === decor) return true
+        var ctx = view.context
+        while (ctx is android.content.ContextWrapper) {
+            if (ctx === activity) return true
+            ctx = ctx.baseContext
+        }
+        return ctx === activity
+    }
 }
 
-private class SharedBandLease(
+internal class SharedBandLease(
     val session: SharedBandSession,
     private val graphicsContext: GraphicsContext,
     val blurredLayer: GraphicsLayer,
@@ -439,11 +473,12 @@ private class SharedBandLease(
     }
 
     fun disposeLayer() {
+        backdrop.sourceView = null
         runCatching { graphicsContext.releaseGraphicsLayer(blurredLayer) }
     }
 }
 
-private class SharedBandSession(
+internal class SharedBandSession(
     val sourceView: View,
     val band: ChatBackdropBand,
     private val graphicsContext: GraphicsContext
@@ -544,6 +579,10 @@ private class SharedBandSession(
             cancelPendingTasks()
             subscribedObserver?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDrawListener)
             subscribedObserver = null
+            scrollTrackView = null
+            cachedWallpaperChildRef = null
+            cachedWallpaperImageRef = null
+            wallpaperScanDone = false
         }
     }
 
@@ -629,7 +668,15 @@ private class SharedBandSession(
             current.removeOnPreDrawListener(preDrawListener)
         }
         subscribedObserver = null
+        scrollTrackView = null
+        cachedWallpaperChildRef = null
+        cachedWallpaperImageRef = null
+        val remaining = leases.toList()
         leases.clear()
+        remaining.forEach {
+            it.released = true
+            it.disposeLayer()
+        }
         runCatching { graphicsContext.releaseGraphicsLayer(rawLayer) }
     }
 
@@ -1361,6 +1408,23 @@ internal class ChatEmbeddedComposeOwner :
 
     fun installComposition(view: ComposeView) {
         composeRuntime.value.install(view)
+    }
+
+    fun syncVisibility(host: View) {
+        if (composeRuntime.isInitialized()) {
+            composeRuntime.value.syncVisibility(host)
+        } else {
+            val current = lifecycleRegistry.currentState
+            if (current == Lifecycle.State.DESTROYED || !current.isAtLeast(Lifecycle.State.CREATED)) return
+            val target = when {
+                !host.isAttachedToWindow || host.windowVisibility != View.VISIBLE || host.visibility == View.GONE ->
+                    Lifecycle.State.CREATED
+                host.isShown -> Lifecycle.State.RESUMED
+                host.measuredWidth > 0 && host.measuredHeight > 0 -> Lifecycle.State.CREATED
+                else -> Lifecycle.State.STARTED
+            }
+            if (current != target) lifecycleRegistry.currentState = target
+        }
     }
 
     fun attach() {

@@ -1,5 +1,7 @@
 package h.Hchat.hooks.items.conversationtabs
 
+import h.Hchat.hooks.core.MethodHook
+import io.github.libxposed.api.XposedInterface.HookHandle
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -22,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import de.robv.android.xposed.XC_MethodHook
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.hooks.api.runtime.WeChatDatabaseListenerApi
 import h.Hchat.hooks.core.DexInstallScheduler
@@ -78,6 +79,12 @@ internal object ConversationTabsRuntime {
     private val hosts = WeakHashMap<Any, WeakReference<Host>>()
     private val bitmaps = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    fun clearBitmapCache() {
+        synchronized(reloadLock) {
+            bitmaps.evictAll()
+        }
     }
     @Volatile private var context: FeatureContext? = null
     private var hookedMainUi: Class<*>? = null
@@ -162,9 +169,9 @@ internal object ConversationTabsRuntime {
             HLog.e("$TAG 未找到 MainUI 的唯一 MainUIView 字段，标签分组未安装")
             return false
         }
-        val hooks = arrayListOf<XC_MethodHook.Unhook>()
+        val hooks = arrayListOf<HookHandle>()
         return runCatching {
-            hooks += HookRegistry.get().hook(layout, object : XC_MethodHook() {
+            hooks += HookRegistry.get().hook(layout, object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     if (param.hasThrowable() || !clazz.isInstance(param.thisObject)) return
                     val original = param.result as? View ?: return
@@ -173,7 +180,7 @@ internal object ConversationTabsRuntime {
                     reload()
                 }
             })
-            hooks += HookRegistry.get().hook(resume, object : XC_MethodHook() {
+            hooks += HookRegistry.get().hook(resume, object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     if (param.hasThrowable() || !clazz.isInstance(param.thisObject)) return
                     clearChangedAccount()
@@ -183,7 +190,7 @@ internal object ConversationTabsRuntime {
                     reload()
                 }
             })
-            hooks += HookRegistry.get().hook(destroy, object : XC_MethodHook() {
+            hooks += HookRegistry.get().hook(destroy, object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     if (!clazz.isInstance(param.thisObject)) return
                     hosts.remove(param.thisObject)?.get()?.let { removeHost(it) }
@@ -245,6 +252,17 @@ internal object ConversationTabsRuntime {
                 composeOwner.install(this)
                 composeOwner.install(composeView)
                 composeOwner.installComposition(composeView)
+                composeOwner.syncVisibility(this)
+            }
+
+            override fun onWindowVisibilityChanged(visibility: Int) {
+                super.onWindowVisibilityChanged(visibility)
+                composeOwner.syncVisibility(this)
+            }
+
+            override fun onVisibilityAggregated(isVisible: Boolean) {
+                super.onVisibilityAggregated(isVisible)
+                composeOwner.syncVisibility(this)
             }
 
             override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -434,7 +452,7 @@ internal object ConversationTabsRuntime {
         if (!host.root.isShown || actionBar == null || !actionBar.isShown ||
             actionBar.height <= 0 || host.fixedParent.height <= 0 ||
             list?.parent !== host.root || stripHeight <= 0) {
-            host.strip.visibility = View.INVISIBLE
+            host.strip.visibility = if (stripHeight > 0 && !host.root.isShown) View.GONE else View.INVISIBLE
             return true
         }
         val spacerHeightPx = (CONVERSATION_TABS_SPACER_HEIGHT_DP.value *

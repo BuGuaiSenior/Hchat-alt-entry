@@ -237,6 +237,7 @@ internal class FloatingChatFooterController(
 
         override fun onWindowVisibilityChanged(visibility: Int) {
             super.onWindowVisibilityChanged(visibility)
+            owner.syncVisibility(this)
             if (destroyed) return
             if (visibility != View.VISIBLE) {
                 windowBackgrounded = true
@@ -250,11 +251,17 @@ internal class FloatingChatFooterController(
             }
         }
 
+        override fun onVisibilityAggregated(isVisible: Boolean) {
+            super.onVisibilityAggregated(isVisible)
+            owner.syncVisibility(this)
+        }
+
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
             owner.install(this)
             owner.install(composeView)
             owner.installComposition(composeView)
+            owner.syncVisibility(this)
         }
     }
 
@@ -325,6 +332,7 @@ internal class FloatingChatFooterController(
         attached = false
         restore()
         (host.parent as? ViewGroup)?.removeView(host)
+        runCatching { composeView.disposeComposition() }
         refsCache = null
         sourceViewState = null
         scrollTrackState = null
@@ -332,6 +340,8 @@ internal class FloatingChatFooterController(
         owner.clear(host)
         owner.destroy()
     }
+
+    private var subscribedVtoRef: WeakReference<ViewTreeObserver>? = null
 
     private fun scheduleLayoutSync() {
         if (destroyed || !attached || layoutSyncScheduled) return
@@ -342,12 +352,16 @@ internal class FloatingChatFooterController(
     private fun attachListeners() {
         val vto = chatFooter.viewTreeObserver
         if (vto.isAlive) {
+            vto.removeOnPreDrawListener(preDrawListener)
             vto.addOnPreDrawListener(preDrawListener)
+            subscribedVtoRef = WeakReference(vto)
         }
         chatFooter.addOnLayoutChangeListener(layoutListener)
     }
 
     private fun detachListeners() {
+        subscribedVtoRef?.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDrawListener)
+        subscribedVtoRef = null
         val vto = chatFooter.viewTreeObserver
         if (vto.isAlive) {
             vto.removeOnPreDrawListener(preDrawListener)
@@ -356,18 +370,18 @@ internal class FloatingChatFooterController(
     }
 
     private fun canSkipPreDraw(): Boolean {
-        if (!fastPathValid || !active) return false
-        val config = configState
-        if (!config.enabled || config != lastAppliedConfig) return false
         val footerGroup = chatFooter as? ViewGroup ?: return false
-        if (!footerGroup.isAttachedToWindow ||
+        val hidden = !footerGroup.isAttachedToWindow ||
             footerGroup.windowVisibility != View.VISIBLE ||
             !footerGroup.isShown ||
             footerGroup.visibility != View.VISIBLE ||
             footerGroup.alpha <= 0.01f
-        ) {
-            return false
+        if (!active && hidden && host.visibility == View.GONE && sourceViewState == null) {
+            return true
         }
+        if (!fastPathValid || !active || hidden) return false
+        val config = configState
+        if (!config.enabled || config != lastAppliedConfig) return false
         if (host.parent !== footerGroup || host.visibility != View.VISIBLE) return false
         val refs = refsCache ?: return false
         if (refsChildSnapshot != footerGroup.childCount ||
@@ -516,7 +530,11 @@ internal class FloatingChatFooterController(
     private fun restore() {
         fastPathValid = false
         host.removeCallbacks(resumeRefreshRunnable)
-        val hadMutations = active || host.parent != null || savedBackgrounds.isNotEmpty() ||
+        val hadMutations = active ||
+            host.visibility != View.GONE ||
+            sourceViewState != null ||
+            scrollTrackState != null ||
+            savedBackgrounds.isNotEmpty() ||
             savedPanelBackgrounds.isNotEmpty() || hiddenPanelDividers.isNotEmpty() ||
             savedMargins.isNotEmpty() || savedPaddings.isNotEmpty() || savedHeights.isNotEmpty() ||
             savedClipChildren.isNotEmpty() || savedClipToPadding.isNotEmpty() ||
@@ -525,6 +543,9 @@ internal class FloatingChatFooterController(
         if (!hadMutations) return
 
         active = false
+        refsCache = null
+        sourceViewState = null
+        scrollTrackState = null
         panelGlassActiveState = false
         capsulesState = emptyList()
         if (host.visibility != View.GONE) {
