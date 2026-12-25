@@ -26,6 +26,7 @@ import android.widget.Toast
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.preferences.HchatStorage
 import h.Hchat.ui.SettingsUI
+import h.Hchat.ui.miuix.FloatingShortcutMiuixMenu
 import h.Hchat.ui.miuix.MiuixSettingsPage
 import h.Hchat.utils.HLog
 import java.lang.ref.WeakReference
@@ -244,11 +245,8 @@ object FloatingShortcutRuntime {
             val activity = resumedActivity.get()
                 ?: WeChatApis.currentActivity()?.currentActivity() ?: currentActivity.get()
             val shouldReattach = activity != null && enabled && shouldShow(activity)
-            val previous = currentActivity.get()
-            if (previous != null && (!shouldReattach || previous !== activity)) {
-            }
             detachNow(null)
-            if (shouldReattach && activity != null) attachNow(activity)
+            if (activity != null && shouldReattach) attachNow(activity)
         }
     }
 

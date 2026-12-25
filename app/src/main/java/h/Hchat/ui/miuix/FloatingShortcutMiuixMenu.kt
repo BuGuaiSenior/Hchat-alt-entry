@@ -126,6 +126,8 @@ object FloatingShortcutMiuixMenu {
             override fun onViewAttachedToWindow(v: View) = Unit
             override fun onViewDetachedFromWindow(v: View) {
                 runCatching { compose.disposeComposition() }
+                owner.clear(container)
+                owner.clear(compose)
                 owner.destroy()
             }
         })
@@ -354,6 +356,10 @@ object FloatingShortcutMiuixMenu {
 
         fun install(view: View) {
             EmbeddedComposeOwnerInstaller.install(view, this, this, this, this)
+        }
+
+        fun clear(view: View) {
+            EmbeddedComposeOwnerInstaller.clear(view)
         }
 
         fun attach() {
