@@ -500,8 +500,6 @@ import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.ui.UIRegistry
 import h.Hchat.utils.KavaReflector
 import h.Hchat.utils.KeywordReplacementRule
-import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XposedBridge
 import org.json.JSONArray
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
@@ -7735,6 +7733,19 @@ internal fun ConfigBackupCard(
                 }
             }
         )
+    }
+}
+
+@Composable
+internal fun ProjectLinksCard(context: Context) {
+    SettingsCard {
+        InfoRow(label = "Hchat 项目仓库", value = "GitHub", onClick = {
+            openExternalLink(context, "https://github.com/Hchat-dev/Hchat")
+        })
+        InsetDivider()
+        InfoRow(label = "102 分支", value = "GitHub", onClick = {
+            openExternalLink(context, "https://github.com/Hchat-dev/Hchat/tree/102")
+        })
     }
 }
 

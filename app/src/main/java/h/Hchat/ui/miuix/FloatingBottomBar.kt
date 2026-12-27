@@ -2,7 +2,13 @@
 
 package h.Hchat.ui.miuix
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -28,7 +34,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,6 +60,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -62,6 +71,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import h.Hchat.ui.miuix.liquid.InnerShadow
@@ -81,7 +93,6 @@ import top.yukonga.miuix.kmp.blur.highlight.LightPosition
 import top.yukonga.miuix.kmp.blur.highlight.LightSource
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.sensor.rememberDeviceTilt
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.PI
 import kotlin.math.abs
@@ -113,45 +124,156 @@ private val iosIndicatorSpecular: Highlight = Highlight(
     ),
 )
 
-// Mirrors miuix-blur HighlightStyle's LIGHT_REF — keep in sync.
 private const val LIGHT_REF_X = 0.5f
 private const val LIGHT_REF_Y = 0.7f
-private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f // |g_xy| > 0.1, ≈ 6° tilt
+private const val GRAVITY_DIR_THRESHOLD_SQ = 0.01f
+private const val TILT_MIN_INTERVAL_MS = 66L
+private const val TILT_DIRECTION_DEADBAND_COS = 0.9981f
+private const val TILT_SMOOTHING = 0.25f
 
-/** Tracks gravity for a `dualPeak` highlight's primary light, with an extra UV-clockwise offset on top. */
+private object SharedGravityTilt {
+    val directionState = mutableStateOf(Offset(0f, -1f))
+    private val lock = Any()
+    private val rotationMatrix = FloatArray(9)
+    private var activeConsumers = 0
+    private var sensorManager: SensorManager? = null
+    private var initialized = false
+    private var smoothGx = 0f
+    private var smoothGy = -1f
+    private var lastPublishedX = 0f
+    private var lastPublishedY = -1f
+    private var lastUpdateMs = 0L
+
+    private val listener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastUpdateMs < TILT_MIN_INTERVAL_MS) return
+            lastUpdateMs = now
+            SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+            val gx = -rotationMatrix[6]
+            val gy = -rotationMatrix[7]
+            if (!initialized) {
+                smoothGx = gx
+                smoothGy = gy
+                initialized = true
+            } else {
+                smoothGx += (gx - smoothGx) * TILT_SMOOTHING
+                smoothGy += (gy - smoothGy) * TILT_SMOOTHING
+            }
+            val gMagSq = smoothGx * smoothGx + smoothGy * smoothGy
+            val lx: Float
+            val ly: Float
+            if (gMagSq > GRAVITY_DIR_THRESHOLD_SQ) {
+                val invMag = 1f / sqrt(gMagSq)
+                lx = smoothGx * invMag
+                ly = smoothGy * invMag
+            } else {
+                lx = 0f
+                ly = -1f
+            }
+            val dot = lx * lastPublishedX + ly * lastPublishedY
+            if (dot < TILT_DIRECTION_DEADBAND_COS) {
+                lastPublishedX = lx
+                lastPublishedY = ly
+                directionState.value = Offset(lx, ly)
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    fun acquire(context: Context) {
+        synchronized(lock) {
+            activeConsumers++
+            if (activeConsumers != 1) return
+            val mgr = (context.applicationContext ?: context)
+                .getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+            val sensor = mgr.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return
+            initialized = false
+            lastUpdateMs = 0L
+            sensorManager = mgr
+            runCatching {
+                mgr.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI, 66_000)
+            }
+        }
+    }
+
+    fun release() {
+        synchronized(lock) {
+            if (activeConsumers <= 0) return
+            activeConsumers--
+            if (activeConsumers != 0) return
+            val mgr = sensorManager
+            sensorManager = null
+            initialized = false
+            if (mgr != null) {
+                runCatching { mgr.unregisterListener(listener) }
+            }
+        }
+    }
+}
+
+private fun rotateHighlight(base: Highlight, dir: Offset, extraDegrees: Float): Highlight {
+    val baseStyle = base.style as? BloomStroke ?: return base
+    val rad = extraDegrees * PI / 180.0
+    val c = cos(rad).toFloat()
+    val s = sin(rad).toFloat()
+    val lx = c * dir.x - s * dir.y
+    val ly = s * dir.x + c * dir.y
+    val rotatedPrimary = baseStyle.primaryLight.copy(
+        position = LightPosition(
+            x = LIGHT_REF_X + lx,
+            y = LIGHT_REF_Y + ly,
+            z = baseStyle.primaryLight.position.z,
+        ),
+    )
+    return base.copy(style = baseStyle.copy(primaryLight = rotatedPrimary))
+}
+
 @Composable
-private fun rememberGravityRotatedHighlight(
+private fun rememberGravityRotatedHighlightState(
     base: Highlight,
     extraDegrees: Float = 0f,
-): Highlight {
-    val baseStyle = base.style as BloomStroke
-    val tilt by rememberDeviceTilt()
-    val rotatedPrimary = remember(tilt, baseStyle.primaryLight, extraDegrees) {
-        val basePrimary = baseStyle.primaryLight
-        val gx = tilt.gravityX
-        val gy = tilt.gravityY
-        val gMagSq = gx * gx + gy * gy
-        val (lx0, ly0) = if (gMagSq > GRAVITY_DIR_THRESHOLD_SQ) {
-            val invMag = 1f / sqrt(gMagSq)
-            (gx * invMag) to (gy * invMag)
-        } else {
-            0f to -1f
+    enabled: Boolean = true,
+): State<Highlight> {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context, enabled) {
+        if (!enabled) {
+            return@DisposableEffect onDispose {}
         }
-        val rad = extraDegrees * PI / 180.0
-        val c = cos(rad).toFloat()
-        val s = sin(rad).toFloat()
-        val lx = c * lx0 - s * ly0
-        val ly = s * lx0 + c * ly0
-        basePrimary.copy(
-            position = LightPosition(
-                x = LIGHT_REF_X + lx,
-                y = LIGHT_REF_Y + ly,
-                z = basePrimary.position.z,
-            ),
-        )
+        var acquired = false
+        fun sync(active: Boolean) {
+            if (active && !acquired) {
+                acquired = true
+                SharedGravityTilt.acquire(context)
+            } else if (!active && acquired) {
+                acquired = false
+                SharedGravityTilt.release()
+            }
+        }
+        sync(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> sync(true)
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> sync(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            sync(false)
+        }
     }
-    return remember(base, rotatedPrimary) {
-        base.copy(style = baseStyle.copy(primaryLight = rotatedPrimary))
+    return remember(base, extraDegrees, enabled) {
+        if (!enabled) {
+            mutableStateOf(rotateHighlight(base, Offset(0f, -1f), extraDegrees))
+        } else {
+            derivedStateOf {
+                rotateHighlight(base, SharedGravityTilt.directionState.value, extraDegrees)
+            }
+        }
     }
 }
 
@@ -240,9 +362,14 @@ internal fun FloatingGlassBarSurface(
     val effectiveBlurEnabled = isBlurEnabled && Build.VERSION.SDK_INT >= 33
     val isInDark = isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
+    val baseSpecular = remember { iosIndicatorSpecular.copy(alpha = 0.75f) }
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     val containerColor = if (effectiveBlurEnabled) surfaceContainer.copy(alpha = 0.4f) else surfaceContainer
-    val highlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
+    val highlightState = rememberGravityRotatedHighlightState(
+        base = baseSpecular,
+        extraDegrees = -45f,
+        enabled = effectiveBlurEnabled
+    )
 
     Box(
         modifier = modifier
@@ -267,7 +394,7 @@ internal fun FloatingGlassBarSurface(
                                 refractionAmount = refractionAmount.toPx(),
                             )
                         },
-                        highlight = { highlight.copy(alpha = 0.75f) },
+                        highlight = { highlightState.value },
                         onDrawSurface = { drawRect(containerColor) },
                     )
                 } else {
@@ -301,11 +428,12 @@ fun FloatingBottomBar(
     val effectiveBlurEnabled = isBlurEnabled && Build.VERSION.SDK_INT >= 33
     val isInDark = isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
+    val baseSpecular = remember { iosIndicatorSpecular.copy(alpha = 0.75f) }
     val accentColor = MiuixTheme.colorScheme.primary
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     val containerColor = if (effectiveBlurEnabled) surfaceContainer.copy(0.4f) else surfaceContainer
+    val idlePillColor = if (!isInDark) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f)
 
-    val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
@@ -404,6 +532,13 @@ fun FloatingBottomBar(
         }
     }
 
+    val isPillLensActive by remember(dampedDragAnimation) {
+        derivedStateOf {
+            dampedDragAnimation.pressProgress > 0.001f ||
+                abs(dampedDragAnimation.value - currentExternalSelectedIndex.value.toFloat()) > 0.01f
+        }
+    }
+
     val interactiveHighlight = if (effectiveBlurEnabled) {
         remember(animationScope, tabWidthPx) {
             InteractiveHighlight(
@@ -421,10 +556,19 @@ fun FloatingBottomBar(
         null
     }
 
-    val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
-    val pillHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = 90f)
+    val baseHighlightState = rememberGravityRotatedHighlightState(
+        base = baseSpecular,
+        extraDegrees = -45f,
+        enabled = effectiveBlurEnabled
+    )
+    val pillHighlightState = rememberGravityRotatedHighlightState(
+        base = iosIndicatorSpecular,
+        extraDegrees = 90f,
+        enabled = effectiveBlurEnabled && isPillLensActive
+    )
 
-    val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
+    val tabsBackdrop = if (effectiveBlurEnabled && isPillLensActive) rememberLayerBackdrop() else null
+    val combinedBackdrop = if (tabsBackdrop != null) rememberCombinedBackdrop(backdrop, tabsBackdrop) else null
 
     Box(
         modifier = if (floating) modifier.width(IntrinsicSize.Min) else modifier.fillMaxWidth(),
@@ -459,7 +603,7 @@ fun FloatingBottomBar(
                                     refractionAmount = refractionAmount.toPx(),
                                 )
                             },
-                            highlight = { baseHighlight.copy(alpha = 0.75f) },
+                            highlight = { baseHighlightState.value },
                             layerBlock = {
                                 val width = size.width.coerceAtLeast(1f)
                                 val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDragAnimation.pressProgress)
@@ -480,7 +624,7 @@ fun FloatingBottomBar(
             content(selectDirectly)
         }
 
-        if (effectiveBlurEnabled) {
+        if (tabsBackdrop != null) {
             CompositionLocalProvider(
                 LocalFloatingBottomBarTabScale provides {
                     lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
@@ -529,42 +673,53 @@ fun FloatingBottomBar(
                         }
                         .then(interactiveHighlight?.gestureModifier ?: Modifier)
                         .then(dampedDragAnimation.modifier)
-                        .drawBackdrop(
-                            backdrop = combinedBackdrop,
-                            shape = { pillShape },
-                            effects = {
-                                val progress = dampedDragAnimation.pressProgress
-                                lens(
-                                    refractionHeight = 10.dp.toPx() * progress,
-                                    refractionAmount = 14.dp.toPx() * progress,
-                                    depthEffect = true,
-                                    chromaticAberration = 0.5f,
-                                )
-                            },
-                            highlight = { pillHighlight.copy(alpha = dampedDragAnimation.pressProgress) },
-                            layerBlock = {
-                                scaleX = dampedDragAnimation.scaleX
-                                scaleY = dampedDragAnimation.scaleY
-                                val velocity = dampedDragAnimation.velocity / 10f
-                                scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                                scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                            },
-                            onDrawSurface = {
-                                val progress = dampedDragAnimation.pressProgress
-                                drawRect(
-                                    color = if (!isInDark) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f),
-                                    alpha = 1f - progress,
-                                )
-                                drawRect(Color.Black.copy(alpha = 0.03f * progress))
-                            },
+                        .then(
+                            if (combinedBackdrop != null) {
+                                Modifier
+                                    .drawBackdrop(
+                                        backdrop = combinedBackdrop,
+                                        shape = { pillShape },
+                                        effects = {
+                                            val progress = dampedDragAnimation.pressProgress
+                                            lens(
+                                                refractionHeight = 10.dp.toPx() * progress,
+                                                refractionAmount = 14.dp.toPx() * progress,
+                                                depthEffect = true,
+                                                chromaticAberration = 0.5f,
+                                            )
+                                        },
+                                        highlight = {
+                                            pillHighlightState.value.copy(alpha = dampedDragAnimation.pressProgress)
+                                        },
+                                        layerBlock = {
+                                            scaleX = dampedDragAnimation.scaleX
+                                            scaleY = dampedDragAnimation.scaleY
+                                            val velocity = dampedDragAnimation.velocity / 10f
+                                            scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+                                            scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                                        },
+                                        onDrawSurface = {
+                                            val progress = dampedDragAnimation.pressProgress
+                                            drawRect(
+                                                color = idlePillColor,
+                                                alpha = 1f - progress,
+                                            )
+                                            drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                                        },
+                                    )
+                                    .innerShadow(shape = pillShape) {
+                                        InnerShadow(
+                                            radius = 8.dp * dampedDragAnimation.pressProgress,
+                                            color = Color.Black.copy(alpha = 0.15f),
+                                            alpha = dampedDragAnimation.pressProgress,
+                                        )
+                                    }
+                            } else {
+                                Modifier
+                                    .clip(pillShape)
+                                    .background(idlePillColor, pillShape)
+                            }
                         )
-                        .innerShadow(shape = pillShape) {
-                            InnerShadow(
-                                radius = 8.dp * dampedDragAnimation.pressProgress,
-                                color = Color.Black.copy(alpha = 0.15f),
-                                alpha = dampedDragAnimation.pressProgress,
-                            )
-                        }
                         .height(indicatorHeight)
                         .width(tabWidthDp)
                 )
@@ -619,11 +774,12 @@ fun ScrollableFloatingLiquidBar(
     val effectiveBlurEnabled = isBlurEnabled && Build.VERSION.SDK_INT >= 33
     val isInDark = isSystemInDarkTheme()
     val pillShape = remember { CircleShape }
+    val baseSpecular = remember { iosIndicatorSpecular.copy(alpha = 0.75f) }
     val accentColor = MiuixTheme.colorScheme.primary
     val surfaceContainer = MiuixTheme.colorScheme.surfaceContainer
     val containerColor = if (effectiveBlurEnabled) surfaceContainer.copy(0.4f) else surfaceContainer
+    val idlePillColor = if (!isInDark) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f)
 
-    val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
@@ -770,6 +926,14 @@ fun ScrollableFloatingLiquidBar(
         }
     }
 
+    val isPillLensActive by remember(dampedDragAnimation) {
+        derivedStateOf {
+            isDraggingPill ||
+                dampedDragAnimation.pressProgress > 0.001f ||
+                abs(dampedDragAnimation.value - currentExternalSelectedIndex.value.toFloat()) > 0.01f
+        }
+    }
+
     val interactiveHighlight = if (effectiveBlurEnabled) {
         remember(animationScope, tabWidthPx) {
             InteractiveHighlight(
@@ -787,9 +951,18 @@ fun ScrollableFloatingLiquidBar(
         null
     }
 
-    val baseHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = -45f)
-    val pillHighlight = rememberGravityRotatedHighlight(iosIndicatorSpecular, extraDegrees = 90f)
-    val combinedBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
+    val baseHighlightState = rememberGravityRotatedHighlightState(
+        base = baseSpecular,
+        extraDegrees = -45f,
+        enabled = effectiveBlurEnabled
+    )
+    val pillHighlightState = rememberGravityRotatedHighlightState(
+        base = iosIndicatorSpecular,
+        extraDegrees = 90f,
+        enabled = effectiveBlurEnabled && isPillLensActive
+    )
+    val tabsBackdrop = if (effectiveBlurEnabled && isPillLensActive) rememberLayerBackdrop() else null
+    val combinedBackdrop = if (tabsBackdrop != null) rememberCombinedBackdrop(backdrop, tabsBackdrop) else null
 
     Box(
         modifier = modifier
@@ -823,7 +996,7 @@ fun ScrollableFloatingLiquidBar(
                                     refractionAmount = refractionAmount.toPx(),
                                 )
                             },
-                            highlight = { baseHighlight.copy(alpha = 0.75f) },
+                            highlight = { baseHighlightState.value },
                             layerBlock = {
                                 val width = size.width.coerceAtLeast(1f)
                                 val s = lerp(1f, 1f + 16.dp.toPx() / width, dampedDragAnimation.pressProgress)
@@ -864,7 +1037,7 @@ fun ScrollableFloatingLiquidBar(
                     content(selectDirectly)
                 }
 
-                if (effectiveBlurEnabled) {
+                if (tabsBackdrop != null) {
                     CompositionLocalProvider(
                         LocalFloatingBottomBarTabScale provides {
                             lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
@@ -929,42 +1102,53 @@ fun ScrollableFloatingLiquidBar(
                             Modifier
                                 .then(interactiveHighlight?.gestureModifier ?: Modifier)
                                 .then(dampedDragAnimation.modifier)
-                                .drawBackdrop(
-                                    backdrop = combinedBackdrop,
-                                    shape = { pillShape },
-                                    effects = {
-                                        val progress = dampedDragAnimation.pressProgress
-                                        lens(
-                                            refractionHeight = 10.dp.toPx() * progress,
-                                            refractionAmount = 14.dp.toPx() * progress,
-                                            depthEffect = true,
-                                            chromaticAberration = 0.5f,
-                                        )
-                                    },
-                                    highlight = { pillHighlight.copy(alpha = dampedDragAnimation.pressProgress) },
-                                    layerBlock = {
-                                        scaleX = dampedDragAnimation.scaleX
-                                        scaleY = dampedDragAnimation.scaleY
-                                        val velocity = dampedDragAnimation.velocity / 10f
-                                        scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                                        scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                                    },
-                                    onDrawSurface = {
-                                        val progress = dampedDragAnimation.pressProgress
-                                        drawRect(
-                                            color = if (!isInDark) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.1f),
-                                            alpha = 1f - progress,
-                                        )
-                                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
-                                    },
+                                .then(
+                                    if (combinedBackdrop != null) {
+                                        Modifier
+                                            .drawBackdrop(
+                                                backdrop = combinedBackdrop,
+                                                shape = { pillShape },
+                                                effects = {
+                                                    val progress = dampedDragAnimation.pressProgress
+                                                    lens(
+                                                        refractionHeight = 10.dp.toPx() * progress,
+                                                        refractionAmount = 14.dp.toPx() * progress,
+                                                        depthEffect = true,
+                                                        chromaticAberration = 0.5f,
+                                                    )
+                                                },
+                                                highlight = {
+                                                    pillHighlightState.value.copy(alpha = dampedDragAnimation.pressProgress)
+                                                },
+                                                layerBlock = {
+                                                    scaleX = dampedDragAnimation.scaleX
+                                                    scaleY = dampedDragAnimation.scaleY
+                                                    val velocity = dampedDragAnimation.velocity / 10f
+                                                    scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+                                                    scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                                                },
+                                                onDrawSurface = {
+                                                    val progress = dampedDragAnimation.pressProgress
+                                                    drawRect(
+                                                        color = idlePillColor,
+                                                        alpha = 1f - progress,
+                                                    )
+                                                    drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                                                },
+                                            )
+                                            .innerShadow(shape = pillShape) {
+                                                InnerShadow(
+                                                    radius = 8.dp * dampedDragAnimation.pressProgress,
+                                                    color = Color.Black.copy(alpha = 0.15f),
+                                                    alpha = dampedDragAnimation.pressProgress,
+                                                )
+                                            }
+                                    } else {
+                                        Modifier
+                                            .clip(pillShape)
+                                            .background(idlePillColor, pillShape)
+                                    }
                                 )
-                                .innerShadow(shape = pillShape) {
-                                    InnerShadow(
-                                        radius = 8.dp * dampedDragAnimation.pressProgress,
-                                        color = Color.Black.copy(alpha = 0.15f),
-                                        alpha = dampedDragAnimation.pressProgress,
-                                    )
-                                }
                                 .height(indicatorHeight)
                                 .width(itemWidth)
                         )

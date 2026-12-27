@@ -53,6 +53,10 @@ internal object QuickToolbarNativeBridge {
 
     fun isSelfInitializingGrid(): Boolean = initializingGrid.get() == true
 
+    fun clearIconCache() {
+        iconCache.clear()
+    }
+
     fun extractItems(
         chatFooter: View,
         targets: QuickToolbarTargets,

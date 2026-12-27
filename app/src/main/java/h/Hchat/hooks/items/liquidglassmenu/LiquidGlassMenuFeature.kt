@@ -20,7 +20,6 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.PopupWindow
 import android.widget.TextView
-import de.robv.android.xposed.XC_MethodHook
 import h.Hchat.dexkit.DexMethodCache
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.hooks.core.BaseFeature
@@ -80,18 +79,17 @@ private class LiquidGlassMenuController(
             return false
         }
         return runCatching {
-            HookRegistry.get().hook(tryShowMethod, object : XC_MethodHook() {
-                override fun afterHookedMethod(param: MethodHookParam) {
-                    val instance = param.thisObject ?: return
+            HookRegistry.get().intercept(tryShowMethod, "${LiquidGlassMenuFeature.ID}.try_show") { chain ->
+                val result = chain.proceed()
+                runCatching {
+                    val instance = chain.thisObject ?: return@runCatching
                     val config = LiquidGlassMenuSettings.read(prefs)
-                    if (!config.enabled) return
-                    runCatching {
-                        styleShowingPopups(instance, config)
-                    }.onFailure { error ->
-                        HLog.e("$TAG 应用长按菜单液态玻璃失败: ${error.message}", error)
-                    }
+                    if (config.enabled) styleShowingPopups(instance, config)
+                }.onFailure { error ->
+                    HLog.e("$TAG 应用长按菜单液态玻璃失败: ${error.message}", error)
                 }
-            })
+                result
+            }
             installed = true
             true
         }.getOrElse { error ->
@@ -214,8 +212,10 @@ private class LiquidGlassMenuController(
 
         val vto = targetCard.viewTreeObserver
         if (vto.isAlive) {
+            val vtoRef = WeakReference(vto)
             vto.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
                 override fun onPreDraw(): Boolean {
+                    vtoRef.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
                     val card = cardRef.get()
                     if (card != null && card.viewTreeObserver.isAlive) {
                         card.viewTreeObserver.removeOnPreDrawListener(this)
@@ -469,6 +469,9 @@ private class LiquidGlassMenuController(
             override fun onViewAttachedToWindow(v: View) = Unit
             override fun onViewDetachedFromWindow(v: View) {
                 v.removeOnAttachStateChangeListener(this)
+                if (v.background is LiquidGlassDrawable) {
+                    v.background = null
+                }
                 if (!bitmap.isRecycled) {
                     bitmap.recycle()
                 }
