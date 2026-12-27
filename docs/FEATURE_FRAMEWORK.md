@@ -186,16 +186,13 @@ sh ./gradlew :app:assembleRelease --no-daemon --no-watch-fs -x lintVitalAnalyzeR
 
 当前 Gradle 接入方式：
 
-- `settings.gradle.kts` 保留 Google、Maven Central 和 JitPack。宿主入口通过 `compileOnly("io.github.libxposed:api:102.0.0")` 编译，运行时由框架提供 API。模块应用通过 `implementation("io.github.libxposed:service:102.0.0")` 接入框架服务。
+- `settings.gradle.kts` 保留 Google、Maven Central 和 JitPack。宿主入口通过 `compileOnly("io.github.libxposed:api:102.0.0")` 编译，运行时由框架提供 API。
 - `app/src/main/resources/META-INF/xposed/` 中的 `module.prop` 将最低和目标 API 均设为 102；`java_init.list` 声明入口 `h.Hchat.ModuleEntry`，`scope.list` 默认仅包含 `com.tencent.mm`。不要恢复旧版入口或清除这些资源。
 - `ModuleEntry` 继承 `XposedModule`。`onModuleLoaded` 保存进程名并绑定日志和 Hook 注册表；`onPackageReady` 在应用类加载器就绪后检查首包、包名和进程，再安装早期 Hook。功能通过 `FeatureContext.packageReadyParam()` 获取包信息。
-- `autoHotReload=true` 允许框架在覆盖安装时发起请求。只有已完成 `Application.onCreate` 入口初始化的调试主进程和轻量 `:appbrand*` 进程可接受。完整主进程持有 native、外部回调及长期后台任务，不能用 `destroyAll()` 代替完整释放。
-- 「娱乐 → 调试 → 热重载」可以预约下一次主进程启动进入调试模式，「实用 → 界面 → 入口设置」保留跳转。开关默认关闭，使用微信私有目录 `<dataDir>/.hchat-main-reload-once`，不参与配置导出。只有首包主进程能在 `onPackageReady` 删除并消费标记，后续热重载不再读取标记。仅协议已同意且未开启平板模式、屏蔽热更新时可进入；条件不符时回到完整启动流程。
-- `ReloadApplication` 只在模块应用中注册服务监听。可从「热重载 → 热重载管理」或框架模块设置进入 `ReloadActivity`，查看微信进程状态并按进程手动请求重载。远程组 `hchat.reload` 的 `allow_main_trial` 和 `allow_app_brand` 由模块端写入，微信端只读，默认允许。主进程在消费预约时检查权限，两类进程在接受重载前再检查。无远程能力时按本地规则运行，读配置异常时拒绝本次请求。远程配置不替代 FastKV 功能开关。
-- `MainHotReload` 按全局和功能开关同步安装去除朋友圈广告、解除状态词长度限制、跳过小程序视频广告；只用已有缓存恢复全局小程序开屏广告、虚拟定位、禁止拍一拍、拦截正在输入上报、移除通话媒体限制、模拟相机扫码。缓存不匹配只跳过相应功能。调试模式不启动完整功能管理器、设置页、脚本、DexKit 扫描或异常记录器。小程序进程的开屏广告先尝试缓存，失败再调度重试并阻止该代重载。
-- `onHotReloading` 在 `HookRegistry` 注册锁下检查在途回调、阻断原因和宿主类加载器；FastKV 独立线程池退出空闲工作线程后才关闭存储。交接宿主 `Application` 和类加载器弱引用、观察结果字符串，不保留旧模块强引用。框架不接受此格式时回退至只交接 `Application`。下一次重载才检查前一代是否已回收，不强制 GC，不将暂未回收判定为泄漏。退役后旧调用快照直接放行，禁止旧代再安装 Hook。仅非目标首包和不支持的 32 位进程调用 `detach()`，已安装早期 Hook 的进程保留生命周期回调以明确拒绝不安全的重载。
-- `ReloadReport` 分别统计已安装、未开启和失败的功能，单个功能失败时清理其部分注册的 Hook。手动重载通过请求自带的 `Messenger` 尝试回传摘要，未收到结果不推断功能成功。完成切换的主进程、小程序分别在微信私有目录保留 `.hchat-last-main-reload`、`.hchat-last-mini-reload` 及各自的 `.1` 至 `.4` 历史摘要，多个小程序共用五条。轮转和诊断读取共用跨进程文件锁，失败的文件移动会记入 HLog。拒绝切换时以回传或日志为准。
-- 框架不会重放包生命周期。`onHotReloaded` 重新绑定入口，不重跑 Tinker attach；先清理无可复用 ID 的句柄，按目标方法和带优先级的稳定 ID 匹配，逐个调用 `replaceHook` 原子替换，最后解除未复用的旧句柄。原子性只覆盖单个 Hook。准备失败时清理旧句柄；旧句柄清理失败时停止接管、撤销新安装并阻止继续重载。
+- `autoHotReload=true` 让 API 102 框架在覆盖安装后自动请求热重载。微信主进程和 `:appbrand*` 子进程完成初始化且具备安全释放条件后，才接受切换。
+- `onHotReloading` 通过 `HookRegistry` 检查阻断原因，暂停新的回调并等待在途回调。主进程释放功能、监听器、缓存、DexKit 桥和事件注册。两类进程都关闭 FastKV 存储，并向新版本交接宿主 `Application`、APK 路径和宿主类加载器。框架只接受 `Application` 时，从宿主恢复路径和类加载器。退役后旧调用直接放行，旧代安装任务失效。
+- `onHotReloaded` 重新绑定框架，兼容旧版交接数据。主进程通过 `initModuleSync` 恢复完整功能，小程序进程通过 `initializeAppBrandProcess` 恢复轻量运行时。小程序功能安装失败时按归属清理部分安装的 Hook，继续处理其他功能。开屏广告缓存安装失败时调度补装并阻止本代再次重载。
+- 框架不会重放包生命周期。`restoreHooks` 先清理无可复用 ID 的句柄，按目标方法和带优先级的稳定 ID 匹配，逐个调用 `replaceHook` 原子替换，最后解除未复用的旧句柄。准备失败时清理旧句柄。接管期间清理失败时撤销新安装并阻止继续重载。
 - 可热重载路径新增线程、native 或外部回调前，必须先调用 `HookRegistry.get().preventHotReload(reason)`，除非已提供可验证的退出机制。此标记在本代不可逆，不能只按覆盖安装时的开关状态推断旧资源是否存在。回归入口：`node scripts/run_script_lifecycle_tests.cjs <Kotlin 编译器依赖目录>`。
 - `me.yun.silk.SilkCodec`、`me.yun.silk.AacCodec` 放在 `app/src/main/java/me/yun/silk/`
 - 本分支只支持 `arm64-v8a` 和 64 位微信进程，不再支持 ARM32 / 32 位微信。Native 库只维护 `arm64-v8a`；`libsilk_codec.so`、`libhchat_crash.so` 放在 `app/src/main/jniLibs/arm64-v8a/`，Gradle 依赖中的 native 库也只打包这一 ABI。
@@ -1232,7 +1229,7 @@ private fun FeatureSettingsPage(
 - 点击视频号菜单时只从当前回调参数、点击监听对象的直属字段和一层 holder 字段提取媒体，不做无界对象图扫描，避免误复制或下载相邻视频。当前 `FinderItem` 的普通媒体 JSON 缺少 `media_cdn_info.pcdn_url` 时，会按相同下标读取 `getMediaExtList()` 并合并扩展媒体里的 PCDN 直链；扩展数据仍无直链时继续使用现有密链、密钥和详情补全流程。
 - `alt-entry` 的视频号视频下载会从媒体 `spec` 中优先选择 `codingFormat=h265` 的规格，并把对应 `fileFormat` 作为 `X-snsvideoflag` 请求参数写入原始 CDN 密链后下载解密，避免 PCDN 或默认空规格返回 H.266/VVC 视频。没有 H.265 规格或原始密链不可用时保留原下载流程；规格字段已横向确认微信 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74`、`8.0.76`。
 - 视频号聊天分享 XML 先隔离完整 `finderFeed` 节，再用 PullParser `nextText()` 直接读取 `mediaList/media` 叶子字段。ARSCLib 会把 `org.xmlpull.v1` 实现带入最终 APK，R8 full mode 如果混淆这套公共接口，会把 Android `Xml.newPullParser()` 返回的系统解析器错误强转为 APK 内置实现，运行时触发 `ClassCastException`；发布规则必须完整 keep `org.xmlpull.v1.**`，让视频号和普通视频 XML 在 R8 与无 R8 下都通过系统接口调用。解析异常按 10 秒限频记录原始 Throwable、输入长度和内容哈希，不能再静默转换成 `null`；媒体入口、补齐成功、普通未命中和回调检测的临时诊断日志不保留。
-- 娱乐页签内二级 `群聊` 分组包含实名尾巴、群昵称自定义颜色和群成员头衔；`状态` 分组包含解除状态词长度限制；`聊天` 分组包含修改聊天记录；`抓包` 分组包含 Protobuf 抓包/发包。`调试` 分组包含热重载和捕获异常日志。
+- 娱乐页签内二级 `群聊` 分组包含实名尾巴、群昵称自定义颜色和群成员头衔；`状态` 分组包含解除状态词长度限制；`聊天` 分组包含修改聊天记录；`抓包` 分组包含 Protobuf 抓包/发包。`调试` 分组包含捕获异常日志。
 - `设置` 页签把全局 UI 选项存到 `Hchat_miuix_ui`：`floating_nav` 和 `glass_nav`。
 - 模块自己的设置使用 `HchatStorage.preferences(context, name)`。日常读写由 FastKV 处理，路径在微信私有 `Hchat/` 目录，不在 Android `shared_prefs/`。
 - FastKV 可能为同一个配置名创建 `.kva/.kvb` 文件。`HchatStorage` 不再迁移旧存储数据。功能代码不要直接实例化 FastKV。
@@ -1942,10 +1939,9 @@ WeChatApis.runtime().tasks().runThrottled("example_rate:$talker", 3000) {
 
 高频或需要热重载交接的内置 Hook 使用 `HookRegistry.get().intercept(method, id) { chain -> … }`。ID 在同一目标、同一优先级内必须稳定且区分功能；重复注册只保留最新回调。这条路径使用框架的 `PROTECTIVE` 异常模式。只读时直接调用 `chain.proceed()`，需要改参时再复制参数；下游抛错不能重试。
 
-- `FeatureManager` 使用 `withOwner` 关联同步安装，`DexInstallScheduler` 在后台安装时恢复归属；自行启动的线程不会自动继承归属。无归属的命名 Hook 按 ID 前缀归组，其余归入共享入口。面板区分同代同槽位替换与跨代交接，注册失败按归属保留最近的类型和方法名（最多 32 组）。
+- `FeatureManager` 使用 `withOwner` 关联同步安装，`DexInstallScheduler` 在后台安装时恢复归属；自行启动的线程不会自动继承归属。无归属的命名 Hook 按 ID 前缀归组，其余归入共享入口。
 - `LiveHookFeature` 仅用于不依赖共享任务的简单功能。去除朋友圈广告、解除状态词长度限制、跳过小程序视频广告在完整主进程监听各自的 FastKV 开关，关闭时按归属卸载，销毁时注销监听，过期代次禁止重新安装。已有页面内容不会回滚，其他进程不会同步安装。
-- 启动耗时只覆盖功能管理器的本轮初始化和同步安装。后台安装另计耗时与尝试次数，不包含队列等待。方法缓存每次读取只记一次；列表至少一个成员解析成功即算命中，写入和清理不计数。
-- `HookMonitor` 只在本进程显式开启采样后，每个句柄首条及此后每 64 次抽一次，扣除下游执行时间。统计只保留在当前注册句柄上，不采集业务参数。适配层回调异常及采样时可辨认的原生回调异常在 10 秒内累计 5 次后，该 Hook 直通 30 秒。原方法抛出的异常不计为回调失败。
+- `HookMonitor` 保护 `MethodHook` 的前置和后置回调。同一句柄的回调在 10 秒内累计抛错 5 次后，该 Hook 直通 30 秒。原方法抛出的异常不计为回调失败。
 
 需要独立注册多个回调的脚本及其他 before/after 路径仍通过 `HookRegistry` 注册 `MethodHook`，返回框架的 `HookHandle`。回调修改 `param.args` 后由适配层调用一次 `chain.proceed`；在前置回调中设置结果或异常则跳过后续调用链。
 

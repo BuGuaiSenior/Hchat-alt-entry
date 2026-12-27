@@ -1,9 +1,6 @@
 import h.Hchat.hooks.core.HookRegistry
-import h.Hchat.hooks.core.HookMonitor
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.LiveHookFeature
-import h.Hchat.hooks.core.RuntimeStats
-import h.Hchat.hooks.core.ReloadReport
 import h.Hchat.hooks.core.MethodHook
 import h.Hchat.utils.HLog
 import io.github.libxposed.api.XposedInterface
@@ -45,8 +42,8 @@ private class Framework : XposedInterface {
     var lastHandle: Handle? = null
     lateinit var lastHooker: XposedInterface.Hooker
 
-    override fun log(priority: Int, tag: String, message: String, error: Throwable) {
-        failures.add(error)
+    override fun log(priority: Int, tag: String, message: String, error: Throwable?) {
+        if (error != null) failures.add(error)
     }
 
     override fun deoptimize(method: Executable): Boolean {
@@ -173,7 +170,7 @@ private fun verifyChain(framework: Framework) {
 }
 
 private fun verifyLiveFeature(registry: HookRegistry) {
-    val host = android.content.Context(java.io.File("."))
+    val host = android.content.Context()
     val context = FeatureContext(host)
     var enabled = false
     val feature = object : LiveHookFeature("prefs", "toggle") {
@@ -185,8 +182,6 @@ private fun verifyLiveFeature(registry: HookRegistry) {
         }
     }
     val prefs = host.preferences
-    RuntimeStats.begin()
-    RuntimeStats.init("feature", "feature", System.nanoTime(), true)
     feature.install(context)
     check(!registry.hasOwner("feature"))
     val listener = prefs.listeners.single()
@@ -197,7 +192,6 @@ private fun verifyLiveFeature(registry: HookRegistry) {
         check(registry.size() == 1)
         listener.onSharedPreferenceChanged(prefs, "toggle")
         check(registry.size() == 2 && registry.hasOwner("feature"))
-        check(RuntimeStats.snapshot().single().state == "已开启")
         enabled = false
         listener.onSharedPreferenceChanged(prefs, null)
         check(!registry.hasOwner("feature") && other.active)
@@ -213,7 +207,7 @@ private fun verifyLiveFeature(registry: HookRegistry) {
     println("PASS: 100 live toggles, unrelated hook retained, stale listener blocked and unregistered")
 }
 
-private fun verifyDiagnostics(registry: HookRegistry) {
+private fun verifyOwnerAndFailureHandling(registry: HookRegistry) {
     val one = registry.withOwner("first") {
         val handle = registry.hook(target, object : MethodHook() {}) as Handle
         registry.withOwner("second") { registry.intercept(target, "test") { it.proceed() } }
@@ -224,40 +218,42 @@ private fun verifyDiagnostics(registry: HookRegistry) {
     check(registry.unhookOwner("first") && !one.active && registry.hasOwner("second"))
     val other = registry.intercept(target, "test") { it.proceed() } as Handle
     check(registry.size() == 1 && !registry.hasOwner("second"))
-    check(registry.replacements() == 1)
-    check(!HookMonitor.sampling)
     check(other.callback.intercept(Call { it }) == 1)
-    check(registry.hooks().single().samples == 0L)
-    HookMonitor.sampling = true
     val original = IllegalStateException("host")
-    repeat(65) {
-        check(runCatching { other.callback.intercept(Call { throw original }) }.exceptionOrNull() === original)
-    }
-    val info = registry.hooks().single()
-    check(info.samples == 2L && info.errors == 0 && info.totalNanos >= info.peakNanos)
-    HookMonitor.sampling = false
+    check(runCatching { other.callback.intercept(Call { throw original }) }.exceptionOrNull() === original)
     registry.unhook(other)
+    var attempts = 0
     val broken = registry.hook(target, object : MethodHook() {
-        override fun beforeHookedMethod(param: MethodHookParam) { error("module callback") }
+        override fun beforeHookedMethod(param: MethodHookParam) {
+            attempts++
+            error("module callback")
+        }
     }) as Handle
     repeat(6) { check(broken.callback.intercept(Call { it }) == 1) }
-    check(registry.hooks().single().let { it.errors == 5 && it.cooling })
+    check(attempts == 5)
     registry.unhook(broken)
-    val report = ReloadReport()
-    check(report.attempt("off", { false }) { error("disabled") })
-    check(report.attempt("on", { true }) { registry.intercept(target, "keep") { it.proceed() }; true })
-    check(!report.attempt("partial", { true }) { registry.intercept(target, "drop") { it.proceed() }; false })
-    check(!report.complete && report.summary().contains("部分成功"))
-    check(registry.size() == 1 && registry.hasOwner("on") && !registry.hasOwner("partial"))
+    check(registry.installForOwner("off", { false }) { error("disabled") })
+    check(registry.installForOwner("on", { true }) {
+        registry.intercept(target, "keep") { it.proceed() }
+        true
+    })
+    check(!registry.installForOwner("partial", { true }) {
+        registry.intercept(target, "drop") { it.proceed() }
+        false
+    })
+    check(!registry.installForOwner("failed", { true }) {
+        registry.intercept(target, "throw") { it.proceed() }
+        error("installation failed")
+    })
+    check(registry.size() == 1 && registry.hasOwner("on"))
+    check(!registry.hasOwner("partial") && !registry.hasOwner("failed"))
     registry.unhookAll()
-    println("PASS: owner boundaries, sampling, downstream errors, callback cooldown and partial reload cleanup")
+    println("PASS: owner boundaries, downstream errors, callback cooldown and partial reload cleanup")
 }
 
 private fun verifyHotReload(registry: HookRegistry, framework: Framework, blocked: Boolean) {
-    check(!registry.allowsHotReload())
     check(registry.retireForHotReload { error("not enabled") } != null)
     registry.enableHotReload()
-    check(registry.allowsHotReload())
     val generation = registry.installationGeneration()
     val callback = object : MethodHook(XposedInterface.PRIORITY_HIGHEST) {
         override fun beforeHookedMethod(param: MethodHookParam) { param.args[0] = 2 }
@@ -268,7 +264,6 @@ private fun verifyHotReload(registry: HookRegistry, framework: Framework, blocke
     if (blocked) {
         registry.preventHotReload("worker started")
         registry.preventHotReload("another worker")
-        check(!registry.allowsHotReload())
         check(registry.retireForHotReload { error("worker active") } == "worker started")
         check(registry.isInstallationGenerationActive(generation) && handle.active)
         check(snapshot.intercept(Call { it }) == 2)
@@ -298,7 +293,6 @@ private fun verifyHotReload(registry: HookRegistry, framework: Framework, blocke
     val failure = IllegalStateException("original failed")
     check(runCatching { snapshot.intercept(Call { throw failure }) }.exceptionOrNull() === failure)
     check(registry.retireForHotReload { true } == null)
-    check(!registry.allowsHotReload())
     check(registry.size() == 0 && !registry.isInstallationGenerationActive(generation))
     check(!registry.isInstallationGenerationActive(registry.installationGeneration()))
     check(registry.retireForHotReload { error("already retired") } != null)
@@ -342,7 +336,8 @@ private fun verifyNamed(registry: HookRegistry, fail: Boolean) {
     }
     check(retained.replaced && !obsolete.replaced)
     if (fail) {
-        check(result.isFailure && !registry.allowsHotReload())
+        check(result.isFailure)
+        check(registry.retireForHotReload { error("handoff failed") } != null)
         check(registry.size() == 0 && restored?.active == false)
     } else {
         check(result.getOrThrow() && restored?.active == true && !obsolete.active)
@@ -379,19 +374,17 @@ fun main(args: Array<String>) {
         return
     }
     verifyChain(framework)
-    verifyDiagnostics(registry)
+    verifyOwnerAndFailureHandling(registry)
     verifyLiveFeature(registry)
-    val info = registry.frameworkInfo()
-    check(info != null && info.apiVersion == XposedInterface.API_102 && info.supportsRemote && info.hasApiProtection)
-    check(registry.deoptimize(target) && registry.deoptimized() == 1 && framework.deoptimized.single() == target)
+    check(registry.deoptimize(target) && framework.deoptimized.single() == target)
     check(registry.invokeOrigin(target, "abcd", 2) == "cd")
     check(registry.invokeSpecial(target, "abcd", 1) == "bcd")
     check(registry.newInstanceOrigin(String::class.java.getConstructor(String::class.java), "ok") == "ok")
     val clinit = registry.interceptClassInitializer(String::class.java, "clinit_test") { it.proceed() } as Handle
-    check(clinit.active && registry.hooks().any { it.nativeHook })
+    check(clinit.active && clinit.id != null && registry.size() == 1)
     registry.unhook(clinit)
     val batch = registry.interceptAllMethods(String::class.java, "substring", "sub_all") { it.proceed() }
-    check(batch.size == 2 && registry.hooks().all { it.nativeHook })
+    check(batch.size == 2 && batch.all { it.id != null } && registry.size() == 2)
     batch.forEach(registry::unhook)
     check(registry.size() == 0)
     val method = String::class.java.getMethod("length")
@@ -400,7 +393,6 @@ fun main(args: Array<String>) {
     check(framework.priority == XposedInterface.PRIORITY_HIGHEST)
     framework.failAfter = 1
     check(runCatching { registry.hookAllMethods(String::class.java, "substring", callback) }.isFailure)
-    check(registry.failures().single().contains("substring"))
     check(registry.size() == 1 && framework.lastHandle?.active == false)
     framework.failAfter = null
     val constructors = registry.hookAllConstructors(String::class.java, callback)

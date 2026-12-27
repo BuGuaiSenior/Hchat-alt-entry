@@ -32,24 +32,16 @@ abstract class LiveHookFeature(private val prefsName: String, private val key: S
         if (prefs == null || !registry.isInstallationGenerationActive(generation)) return
         try {
             registry.withInstallationGeneration(generation) {
-                if (!enabled(current)) {
+                val installed = enabled(current) && registry.withOwner(id) { installHooks(current) }
+                if (!installed) {
                     onHooksDisabled(current)
-                    val removed = registry.unhookOwner(id)
-                    RuntimeStats.switch(id, if (removed) "已关闭 · 无挂钩" else "卸载未完成，请重启")
-                } else {
-                    val installed = registry.withOwner(id) { installHooks(current) }
-                    if (!installed) {
-                        onHooksDisabled(current)
-                        registry.unhookOwner(id)
-                    }
-                    RuntimeStats.switch(id, if (installed) "已开启" else "安装失败，请重试")
+                    registry.unhookOwner(id)
                 }
             }
         } catch (error: Throwable) {
             if (!registry.isInstallationGenerationActive(generation)) return
             onHooksDisabled(current)
             registry.unhookOwner(id)
-            RuntimeStats.switch(id, "切换失败，请重试")
             HLog.e("[Hchat:Live] $id 切换失败", error)
         }
     }

@@ -2,7 +2,6 @@ package h.Hchat;
 
 import android.app.Application;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Process;
 
 import h.Hchat.crash.CrashReportRuntime;
@@ -13,11 +12,7 @@ import h.Hchat.hooks.core.FeatureContext;
 import h.Hchat.hooks.core.DexInstallScheduler;
 import h.Hchat.hooks.core.FeatureManager;
 import h.Hchat.hooks.core.HchatMemoryTrimmer;
-import h.Hchat.hooks.core.HookMonitor;
 import h.Hchat.hooks.core.HookRegistry;
-import h.Hchat.hooks.core.MainHotReload;
-import h.Hchat.hooks.core.ReloadReport;
-import h.Hchat.reload.ReloadFeedback;
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature;
 import h.Hchat.hooks.items.custombottombar.CustomBottomBarFeature;
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsFeature;
@@ -34,7 +29,6 @@ import h.Hchat.hooks.items.tablet.WeChatTabletFeature;
 import h.Hchat.loader.utils.NativeLibraryLoader;
 import h.Hchat.preferences.ConfigStore;
 import h.Hchat.preferences.HchatStorage;
-import h.Hchat.preferences.ReloadPolicy;
 import h.Hchat.preferences.TermsGate;
 import h.Hchat.dexkit.DexBridgeHolder;
 import h.Hchat.event.EventBus;
@@ -48,7 +42,6 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModule;
 
 /**
@@ -75,17 +68,9 @@ public class ModuleEntry extends XposedModule {
     private String processName;
     private volatile String reloadApkPath;
     private volatile ClassLoader reloadClassLoader;
-    private java.lang.ref.WeakReference<?> previousLoader;
-    private String previousObservation;
     private volatile Application reloadApplication;
     private volatile FeatureManager featureManager;
     private volatile FeatureContext featureContext;
-    private SharedPreferences remotePolicyPrefs;
-    private final SharedPreferences.OnSharedPreferenceChangeListener remotePolicyListener = (prefs, key) -> {
-        if (key == null || ReloadPolicy.SAMPLING.equals(key)) {
-            HookMonitor.Companion.setSampling(prefs.getBoolean(ReloadPolicy.SAMPLING, false));
-        }
-    };
 
     @Override
     public void onModuleLoaded(ModuleLoadedParam param) {
@@ -97,29 +82,6 @@ public class ModuleEntry extends XposedModule {
         HLog.bind(this);
         NativeLibraryLoader.bindModuleApk(getModuleApplicationInfo().sourceDir);
         HookRegistry.get().bind(this);
-        bindRemotePolicy();
-    }
-
-    private void bindRemotePolicy() {
-        try {
-            if ((getFrameworkProperties() & XposedInterface.PROP_CAP_REMOTE) == 0) return;
-            SharedPreferences prefs = getRemotePreferences(ReloadPolicy.GROUP);
-            HookMonitor.Companion.setSampling(prefs.getBoolean(ReloadPolicy.SAMPLING, false));
-            prefs.registerOnSharedPreferenceChangeListener(remotePolicyListener);
-            remotePolicyPrefs = prefs;
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private void unbindRemotePolicy() {
-        SharedPreferences prefs = remotePolicyPrefs;
-        remotePolicyPrefs = null;
-        if (prefs != null) {
-            try {
-                prefs.unregisterOnSharedPreferenceChangeListener(remotePolicyListener);
-            } catch (Throwable ignored) {
-            }
-        }
     }
 
     private boolean prepareHotReload() {
@@ -137,7 +99,6 @@ public class ModuleEntry extends XposedModule {
         if (app == null) {
             if (processName != null && (processName.equals(WECHAT_PKG) || processName.contains(":appbrand"))) {
                 HLog.i(TAG + " 当前进程尚未初始化完成，请稍后重试或重启: " + processName);
-                reportRejection(param, "进程尚未初始化完成，请稍后重试");
             }
             return false;
         }
@@ -166,97 +127,54 @@ public class ModuleEntry extends XposedModule {
                     eventBus.clearAll();
                     uiRegistry.clear();
                 }
-                String observation = previousLoader == null ? null : previousLoader.get() == null
-                        ? "上次切换的旧类加载器已回收" : "上次切换的旧类加载器尚未回收，不能据此判断泄漏";
                 String apkPath = reloadApkPath != null ? reloadApkPath : app.getApplicationInfo().sourceDir;
                 try {
                     param.setSavedInstanceState(new Object[]{
                             app,
                             apkPath,
-                            reloadClassLoader != null ? reloadClassLoader : app.getClassLoader(),
-                            new java.lang.ref.WeakReference<>(getClass().getClassLoader()),
-                            observation
+                            reloadClassLoader != null ? reloadClassLoader : app.getClassLoader()
                     });
                 } catch (IllegalArgumentException unsupported) {
                     param.setSavedInstanceState(app);
                 }
                 return HchatStorage.INSTANCE.closeForHotReload();
             }, true);
-            if (reason == null) {
-                unbindRemotePolicy();
-                return true;
-            }
+            if (reason == null) return true;
             HLog.e(TAG + " 拒绝热重载: " + processName + "，" + reason);
-            reportRejection(param, reason);
         } catch (Throwable error) {
             HLog.e(TAG + " 热重载准备失败: " + processName, error);
-            reportRejection(param, "清理旧状态或存储关闭失败，请重启");
         }
         return false;
     }
 
-    private void reportRejection(HotReloadingParam param, String reason) {
-        try {
-            ReloadFeedback.send(param.getExtras(), "未切换：" + reason);
-        } catch (Throwable error) {
-            HLog.e(TAG + " 拒绝原因回传不可用", error);
-        }
-    }
-
     @Override
     public void onHotReloaded(HotReloadedParam param) {
-        ReloadReport report = new ReloadReport();
         boolean restored;
         try {
             restored = HookRegistry.get().restoreHooks(param.getOldHookHandles(), () -> {
                 bindModule(param);
                 if (!prepareHotReload()) throw new IllegalStateException("热重载存储初始化失败: " + processName);
-            }, () -> restoreProcess(param, report));
+            }, () -> restoreProcess(param));
         } catch (RuntimeException | Error error) {
-            reportResult(param, "接管失败，请重启进程。失败类型：" + error.getClass().getSimpleName());
+            HLog.e(TAG + " 热重载接管失败: " + processName, error);
             throw error;
         }
-        boolean main = reloadApplication != null && reloadApplication.getPackageName().equals(processName);
-        String summary = main
-                ? "全量热重载完成 · 功能 " + (featureManager != null ? featureManager.installedFeatures().size() : 0) + " 项 · Hook " + HookRegistry.get().size()
-                : report.summary() + " · Hook " + HookRegistry.get().size();
-        if (previousObservation != null) summary += "\n" + previousObservation;
-        reportResult(param, summary);
-        String label = main ? "主进程" : "小程序";
         if (restored) {
-            HLog.i(TAG + " " + label + "热重载完成: " + processName + "，Hook 数量: " + HookRegistry.get().size());
+            HLog.i(TAG + " 热重载完成: " + processName);
         } else {
-            HLog.e(TAG + " " + label + "热重载后部分功能未恢复，请重启进程: " + processName);
+            HLog.e(TAG + " 热重载后部分功能未恢复，请重启进程: " + processName);
         }
     }
 
-    private void reportResult(HotReloadedParam param, String summary) {
-        try {
-            ReloadFeedback.send(param.getExtras(), summary);
-        } catch (Throwable error) {
-            HLog.e(TAG + " 重载结果回传不可用", error);
-        }
-        if (reloadApplication != null) {
-            ReloadFeedback.save(reloadApplication, reloadApplication.getPackageName().equals(processName), summary);
-        }
-    }
-
-    private boolean restoreProcess(HotReloadedParam param, ReloadReport report) {
+    private boolean restoreProcess(HotReloadedParam param) {
         Object state = param.getSavedInstanceState();
         String savedApkPath = null;
         ClassLoader savedClassLoader = null;
-        if (state instanceof Object[] parts) {
-            if (parts.length == 5 && parts[3] instanceof java.lang.ref.WeakReference<?> weak) {
-                state = parts[0];
-                savedApkPath = parts[1] instanceof String s ? s : null;
-                savedClassLoader = parts[2] instanceof ClassLoader cl ? cl : null;
-                previousLoader = weak;
-                previousObservation = parts[4] instanceof String status ? status : null;
-            } else if (parts.length == 3 && parts[1] instanceof java.lang.ref.WeakReference<?> weak) {
-                state = parts[0];
-                previousLoader = weak;
-                previousObservation = parts[2] instanceof String status ? status : null;
-            }
+        // 旧版数组可能附带诊断信息，按类型提取可复用的宿主数据。
+        if (state instanceof Object[] parts && (parts.length == 3 || parts.length == 5)) {
+            state = parts[0];
+            savedApkPath = parts[1] instanceof String path ? path : null;
+            savedClassLoader = parts[2] instanceof ClassLoader loader ? loader : null;
         }
         if (!(state instanceof Application app)
                 || !isWeChatPackage(app.getPackageName())
@@ -270,7 +188,7 @@ public class ModuleEntry extends XposedModule {
         reloadApkPath = apkPath;
         reloadClassLoader = hostClassLoader;
         if (!main) {
-            return initializeReloadableProcess(app, hostClassLoader, false, report);
+            return initializeAppBrandProcess(app, hostClassLoader);
         }
         if (TermsGate.INSTANCE.isAccepted(app)) {
             CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
@@ -402,7 +320,7 @@ public class ModuleEntry extends XposedModule {
                         if (loader == null) {
                             loader = resolveHostClassLoader(context, ready);
                         }
-                        installAppBrandProcessHook(context, loader, false, new ReloadReport());
+                        installAppBrandProcessHook(context, loader, false);
                         return result;
                     }
             );
@@ -417,7 +335,7 @@ public class ModuleEntry extends XposedModule {
                         Object result = chain.proceed();
                         Application app = (Application) chain.getThisObject();
                         if (app != null && ready.getPackageName().equals(app.getPackageName())) {
-                            initializeReloadableProcess(app, resolveHostClassLoader(app, ready), false, new ReloadReport());
+                            initializeAppBrandProcess(app, resolveHostClassLoader(app, ready));
                         }
                         return result;
                     }
@@ -427,8 +345,8 @@ public class ModuleEntry extends XposedModule {
         }
     }
 
-    private boolean initializeReloadableProcess(Application app, ClassLoader loader, boolean main, ReloadReport report) {
-        boolean restored = main ? MainHotReload.install(app, loader, report) : installAppBrandProcessHook(app, loader, true, report);
+    private boolean initializeAppBrandProcess(Application app, ClassLoader loader) {
+        boolean restored = installAppBrandProcessHook(app, loader, true);
         reloadClassLoader = loader;
         reloadApplication = app;
         return restored;
@@ -436,18 +354,23 @@ public class ModuleEntry extends XposedModule {
 
     private boolean installAppBrandProcessHook(Context context,
                                               ClassLoader classLoader,
-                                              boolean applicationReady, ReloadReport report) {
+                                              boolean applicationReady) {
         if (!TermsGate.INSTANCE.isAccepted(context)) return true;
-        report.attempt(FakeMiniProgramBaseLibFeature.ID, () -> FakeMiniProgramBaseLibFeature.isEnabled(context),
+        HookRegistry registry = HookRegistry.get();
+        boolean complete = registry.installForOwner(FakeMiniProgramBaseLibFeature.ID,
+                () -> FakeMiniProgramBaseLibFeature.isEnabled(context),
                 () -> FakeMiniProgramBaseLibFeature.installAppBrandProcessHook(context, classLoader));
-        report.attempt(SkipMiniProgramVideoAdsFeature.ID, () -> SkipMiniProgramVideoAdsFeature.isEnabled(context),
+        complete &= registry.installForOwner(SkipMiniProgramVideoAdsFeature.ID,
+                () -> SkipMiniProgramVideoAdsFeature.isEnabled(context),
                 () -> SkipMiniProgramVideoAdsFeature.install(context, classLoader));
-        if (!report.attempt(SkipGlobalMiniProgramSplashAdsFeature.ID, () -> SkipGlobalMiniProgramSplashAdsFeature.isEnabled(context),
+        if (!registry.installForOwner(SkipGlobalMiniProgramSplashAdsFeature.ID,
+                () -> SkipGlobalMiniProgramSplashAdsFeature.isEnabled(context),
                 () -> SkipGlobalMiniProgramSplashAdsFeature.installCached(context, classLoader))) {
-            HookRegistry.get().preventHotReload("小程序开屏任务已调度");
+            complete = false;
+            registry.preventHotReload("小程序开屏任务已调度");
             SkipGlobalMiniProgramSplashAdsFeature.scheduleAppBrandProcessHook(context, classLoader);
         }
-        report.attempt(FakeLocationFeature.ID, () -> FakeLocationFeature.isEnabled(context),
+        complete &= registry.installForOwner(FakeLocationFeature.ID, () -> FakeLocationFeature.isEnabled(context),
                 () -> FakeLocationFeature.installCached(context, classLoader));
         if (applicationReady) {
             ScriptPluginRuntime.installAppBrandProcess(
@@ -456,10 +379,7 @@ public class ModuleEntry extends XposedModule {
                     processName
             );
         }
-        if (!report.getComplete() && applicationReady) {
-            HLog.e(TAG + " 小程序进程Hook安装失败: " + processName + "，" + report.summary());
-        }
-        return report.getComplete();
+        return complete;
     }
 
     // ============ 模块初始化 ============

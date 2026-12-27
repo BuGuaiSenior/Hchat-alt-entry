@@ -2,7 +2,6 @@ package h.Hchat.dexkit
 
 import android.content.Context
 import android.content.SharedPreferences
-import h.Hchat.dexkit.DexCacheStats.Outcome
 import h.Hchat.hooks.api.runtime.WeChatVersionApi
 import h.Hchat.preferences.HchatStorage
 import org.luckypray.dexkit.wrap.DexMethod
@@ -11,11 +10,6 @@ import java.lang.reflect.Method
 
 object DexMethodCache {
     private const val CACHE_KEY = "cache.key"
-    private val stats = DexCacheStats()
-
-    fun statsSummary(): String = stats.summary()
-
-    fun resetStats() = stats.reset()
 
     fun prefs(context: Context, name: String): SharedPreferences {
         return HchatStorage.preferences(context, name)
@@ -216,39 +210,18 @@ object DexMethodCache {
         crossProcess: Boolean = false,
         resolve: (String) -> T?
     ): T? {
-        var outcome = Outcome.READ_ERROR
-        try {
-            if (runtimeKey.isBlank()) {
-                outcome = Outcome.NO_RUNTIME_KEY
-                return null
-            }
-            val cachedKey = prefs.getString(CACHE_KEY, "").orEmpty()
-            val matches = if (crossProcess) {
-                sameRuntimeAcrossProcesses(cachedKey, runtimeKey)
-            } else {
-                sameRuntime(cachedKey, runtimeKey)
-            }
-            val canRead = matches || (!crossProcess && updateRuntimeKey(prefs, runtimeKey))
-            val descriptor = if (canRead) prefs.getString(name, "") else null
-            if (descriptor.isNullOrBlank()) {
-                outcome = when {
-                    !canRead && !crossProcess -> Outcome.KEY_UPDATE_FAILED
-                    cachedKey.isBlank() -> Outcome.NO_CACHED_KEY
-                    !matches -> Outcome.RUNTIME_MISMATCH
-                    else -> Outcome.NO_DESCRIPTOR
-                }
-                return null
-            }
-            val result = resolve(descriptor)
-            outcome = if (result == null || (result is List<*> && result.isEmpty())) {
-                Outcome.RESOLUTION_FAILED
-            } else {
-                Outcome.HIT
-            }
-            return result
-        } finally {
-            stats.record(outcome)
+        if (runtimeKey.isBlank()) return null
+        val cachedKey = prefs.getString(CACHE_KEY, "").orEmpty()
+        val matches = if (crossProcess) {
+            sameRuntimeAcrossProcesses(cachedKey, runtimeKey)
+        } else {
+            sameRuntime(cachedKey, runtimeKey)
         }
+        val canRead = matches || (!crossProcess && updateRuntimeKey(prefs, runtimeKey))
+        if (!canRead) return null
+        val descriptor = prefs.getString(name, "")
+        if (descriptor.isNullOrBlank()) return null
+        return resolve(descriptor)
     }
 
     private fun updateRuntimeKey(prefs: SharedPreferences, runtimeKey: String): Boolean {

@@ -152,12 +152,7 @@ object DexInstallScheduler {
                 val registry = HookRegistry.get()
                 val owner = state.owner ?: key
                 ok = registry.withInstallationGeneration(state.generation) {
-                    val started = System.nanoTime()
-                    try {
-                        registry.withOwner(owner, installer)
-                    } finally {
-                        RuntimeStats.async(owner, started)
-                    }
+                    registry.withOwner(owner, installer)
                 }
             }
         } catch (_: CancellationException) {

@@ -484,7 +484,6 @@ import h.Hchat.hooks.items.selectedmessages.SelectedMessagesFeature
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesRuntimeCoordinator
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesSettings
 import h.Hchat.hooks.items.settings.PluginAgentEntryProvider
-import h.Hchat.hooks.items.settings.ReloadSettingsProvider
 import h.Hchat.hooks.items.settings.SettingsEntrySettings
 import h.Hchat.hooks.items.settings.SettingsFeature
 import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadFeature
@@ -1306,7 +1305,6 @@ object MiuixSettingsPage {
                                 FeatureSettingsPage(
                                     context = activity,
                                     provider = targetPage.provider,
-                                    onOpenReload = { openDetail(DetailPage.Feature(ReloadSettingsProvider())) },
                                     onBack = {
                                         popDetail()
                                     },
@@ -3299,7 +3297,7 @@ internal fun entertainmentFeatureGroups(
         ),
         FeatureGroupEntry(
             title = "调试",
-            providers = entertainmentProviders.filterByIds(ReloadSettingsProvider.ID, CrashReportSettingsProvider.ID)
+            providers = entertainmentProviders.filterByIds(CrashReportSettingsProvider.ID)
         )
     ).filter { it.providers.isNotEmpty() }
 }
@@ -4005,9 +4003,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "模糊半径", "折射强度", "边缘色散", "白玻璃", "自适应浅色"
         )
         RoundAvatarFeature.ID -> listOf("圆角头像", "圆形头像", "头像圆角", "头像弧度", "朋友圈头像", "公众号头像", "通知头像")
-        ReloadSettingsProvider.ID -> listOf(
-            "主进程热重载", "热重载管理", "远程设置", "API 102", "Hook", "性能采样", "启动耗时", "缓存统计"
-        )
         SettingsFeature.ID -> listOf(
             "设置入口",
             "微信设置入口",
@@ -4677,7 +4672,6 @@ internal fun FeatureSettingsPage(
     context: Context,
     provider: FeatureSettingsProvider,
     onBack: () -> Unit,
-    onOpenReload: () -> Unit,
     onOpenScriptPluginAgent: () -> Unit = {},
     onOpenScriptPluginMarket: () -> Unit = {},
     onOpenScriptPluginManager: () -> Unit = {}
@@ -4710,8 +4704,7 @@ internal fun FeatureSettingsPage(
         AutoViewOriginalFeature.ID -> AutoViewOriginalMiuixPage(context, provider, onBack)
         RemoveForwardLimitFeature.ID -> RemoveForwardLimitMiuixPage(context, provider, onBack)
         AtAllNotificationBlockFeature.ID -> AtAllNotificationBlockMiuixPage(context, provider, onBack)
-        SettingsFeature.ID -> SettingsEntryMiuixPage(context, provider, onBack, onOpenReload)
-        ReloadSettingsProvider.ID -> ReloadDiagnosticsPage(context, onBack)
+        SettingsFeature.ID -> SettingsEntryMiuixPage(context, provider, onBack)
         PluginAgentEntryProvider.ID -> PluginAgentEntryMiuixPage(context, provider, onBack)
         FloatingShortcutFeature.ID -> FloatingShortcutMiuixPage(context, provider, onBack)
         MessageDetailsSettingsProvider.FEATURE_ID -> MessageDetailsConfigPage(
@@ -9827,8 +9820,7 @@ internal fun HideChatMenuMiuixPage(
 internal fun SettingsEntryMiuixPage(
     context: Context,
     provider: FeatureSettingsProvider,
-    onBack: () -> Unit,
-    onOpenReload: () -> Unit
+    onBack: () -> Unit
 ) {
     val sp = remember { HchatStorage.preferences(context, SettingsEntrySettings.PREFS_NAME) }
     val listState = rememberLazyListState()

@@ -13,46 +13,15 @@ const java = process.env.JAVA || 'java';
 const root = path.resolve(__dirname, '..');
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'hchat-lifecycle-tests-'));
 const stub = 'scripts/tests/script_lifecycle/';
-function reloadFeature(folder, type, id, installer) {
-    const source = path.join(output, type + '.kt');
-    const install = installer ? 'fun ' + installer + '(context: Context, loader: ClassLoader) = context.install(ID, loader)' : '';
-    fs.writeFileSync(source, [
-        'package h.Hchat.hooks.items.' + folder,
-        'import android.content.Context',
-        'object ' + type + ' {',
-        '    const val ID = "' + id + '"',
-        '    fun isEnabled(context: Context) = ID in context.enabled',
-        '    ' + install,
-        '}'
-    ].join('\n'));
-    return source;
-}
 const tests = [
     ['hooks', 'HookRegistryRegressionKt', [
         'app/src/main/java/h/Hchat/hooks/core/HookRegistry.kt',
         'app/src/main/java/h/Hchat/hooks/core/HookMonitor.kt',
-        'app/src/main/java/h/Hchat/hooks/core/MainHotReload.kt',
-        'app/src/main/java/h/Hchat/hooks/core/ReloadReport.kt',
-        'app/src/main/java/h/Hchat/hooks/core/RuntimeStats.kt',
         'app/src/main/java/h/Hchat/hooks/core/LiveHookFeature.kt',
         'scripts/tests/message_block/ReflectionStub.kt',
         'scripts/tests/hook_registry/ReloadContext.kt',
         'scripts/tests/hook_registry/ReloadPreferences.kt',
         'scripts/tests/hook_registry/LiveFeatureStub.kt',
-        'scripts/tests/hook_registry/MainHotReloadRegression.kt',
-        reloadFeature('tablet', 'WeChatTabletFeature', 'tablet'),
-        reloadFeature('hotupdate', 'DisableHotUpdateFeature', 'disable_hot_update'),
-        reloadFeature('moments', 'RemoveMomentsAdsFeature', 'remove_moments_ads', 'install'),
-        reloadFeature('statuslimit', 'StatusTextLimitFeature', 'status_text_limit', 'install'),
-        reloadFeature('miniprogramvideoad', 'SkipMiniProgramVideoAdsFeature', 'skip_mini_program_video_ads', 'install'),
-        reloadFeature('autooriginal', 'AutoOriginalImageFeature', 'auto_original_image', 'install'),
-        reloadFeature('miniprogramsplashad', 'SkipGlobalMiniProgramSplashAdsFeature', 'skip_global_mini_program_splash_ads', 'installCached'),
-        reloadFeature('fakelocation', 'FakeLocationFeature', 'fake_location', 'installCached'),
-        reloadFeature('patblock', 'PatBlockFeature', 'disable_pat', 'installCached'),
-        reloadFeature('typingreport', 'TypingReportBlockFeature', 'block_typing_report', 'installCached'),
-        reloadFeature('callmedialimit', 'CallMediaLimitFeature', 'call_media_limit', 'installCached'),
-        reloadFeature('fakescancamera', 'FakeScanCameraFeature', 'fake_scan_camera', 'installCached'),
-        reloadFeature('fakevoiceduration', 'FakeVoiceDurationFeature', 'fake_voice_duration', 'installCached'),
         'scripts/tests/hook_registry/HookRegistryRegression.kt'
     ]],
     ['delays', 'h.Hchat.hooks.items.script.DelayRegressionKt', [
@@ -62,13 +31,6 @@ const tests = [
     ['messages', 'h.Hchat.hooks.items.script.MessageRegressionKt', [
         'app/src/main/java/h/Hchat/hooks/items/script/ScriptMessageHook.kt',
         ...['AndroidStub', 'HLogStub', 'FeatureStub', 'FinderStub', 'MessageApiStub', 'ScriptRuntimeStub', 'MessageRegression'].map(name => stub + name + '.kt')
-    ]],
-    ['reload-feedback', 'ReloadFeedbackRegressionKt', [
-        'app/src/main/java/h/Hchat/reload/ReloadFeedback.kt',
-        'scripts/tests/reload_feedback/AndroidContext.kt',
-        'scripts/tests/reload_feedback/AndroidOs.kt',
-        'scripts/tests/reload_feedback/HLogStub.kt',
-        'scripts/tests/reload_feedback/ReloadFeedbackRegression.kt'
     ]]
 ];
 function run(args, command = java) {
@@ -95,7 +57,6 @@ for (const [name, main, sources] of tests) {
         run(['-cp', jar + path.delimiter + classpath, main, 'named']);
         run(['-cp', jar + path.delimiter + classpath, main, 'preflight']);
         run(['-cp', jar + path.delimiter + classpath, main, 'failed']);
-        run(['-cp', jar + path.delimiter + classpath, 'MainHotReloadRegressionKt', output]);
     }
 }
 console.log('Test artifacts: ' + output);

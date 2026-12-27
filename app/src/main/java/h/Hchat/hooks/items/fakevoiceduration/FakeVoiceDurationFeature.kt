@@ -73,10 +73,6 @@ class FakeVoiceDurationFeature : LiveHookFeature(
         }
 
         @JvmStatic
-        fun installCached(context: Context, loader: ClassLoader): Boolean =
-            FakeVoiceDurationRuntime(context, loader) { msg, err -> HLog.e("[Hchat:$ID] $msg", err) }.install()
-
-        @JvmStatic
         fun durationMillis(context: Context?): Int {
             if (context == null) return FakeVoiceDurationSettings.DEFAULT_DURATION_SECONDS * 1000
             val sp = HchatStorage.preferences(context, FakeVoiceDurationSettings.PREFS_NAME)

@@ -60,8 +60,6 @@ class FakeScanCameraFeature : LiveHookFeature(
 
         fun isEnabled(context: Context): Boolean = HchatStorage.preferences(context, FakeScanCameraSettings.PREFS_NAME)
             .getBoolean(FakeScanCameraSettings.KEY_ENABLE, FakeScanCameraSettings.DEFAULT_ENABLE)
-
-        fun installCached(context: Context, loader: ClassLoader): Boolean = FakeScanCameraHooker(context, loader).install()
     }
 }
 

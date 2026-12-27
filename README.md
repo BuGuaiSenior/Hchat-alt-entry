@@ -120,7 +120,6 @@ Hchat/
 │   ├── hooks/items/           # 各独立功能模块
 │   ├── dexkit/                # DexKit 特征定位与本地方法缓存
 │   ├── ui/                    # Miuix Compose 设置界面
-│   ├── reload/                # 模块端 API 102 控制台与反馈
 │   └── utils/                 # 反射、日志与通用工具
 ├── app/src/main/resources/META-INF/xposed/   # API 102 模块元数据
 ├── app/src/main/jniLibs/arm64-v8a/           # Native 依赖库

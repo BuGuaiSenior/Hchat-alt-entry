@@ -8,7 +8,6 @@ import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
 import h.Hchat.hooks.core.LiveHookFeature
 import h.Hchat.preferences.HchatStorage
-import h.Hchat.utils.HLog
 import org.luckypray.dexkit.DexKitBridge
 import org.luckypray.dexkit.query.FindMethod
 import org.luckypray.dexkit.query.matchers.MethodMatcher
@@ -64,9 +63,6 @@ class TypingReportBlockFeature : LiveHookFeature(
 
         fun isEnabled(context: Context): Boolean = HchatStorage.preferences(context, TypingReportBlockSettings.PREFS_NAME)
             .getBoolean(TypingReportBlockSettings.KEY_ENABLE, TypingReportBlockSettings.DEFAULT_ENABLE)
-
-        fun installCached(context: Context, loader: ClassLoader): Boolean =
-            TypingReportBlockHooker(context, loader) { message, error -> HLog.e("[Hchat:$ID] $message", error) }.install()
     }
 }
 
