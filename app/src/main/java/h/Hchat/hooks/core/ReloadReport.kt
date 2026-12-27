@@ -58,7 +58,8 @@ class ReloadReport {
             "block_typing_report" to "拦截正在输入上报",
             "call_media_limit" to "移除通话媒体限制",
             "fake_scan_camera" to "模拟相机扫码",
-            "fake_mini_program_base_lib" to "兼容低版本小程序"
+            "fake_mini_program_base_lib" to "兼容低版本小程序",
+            "fake_login_version" to "登录版本兼容"
         )
     }
 }

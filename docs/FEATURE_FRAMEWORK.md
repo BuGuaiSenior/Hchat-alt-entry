@@ -2157,3 +2157,10 @@ DexClub 横向核验如下，表内混淆名称仅作 APK 证据，运行时代�
   - 所有 `OnLayoutChangeListener` 均经 `post` 合并到布局完成后执行，三个控制器的 `canSkipPreDraw()` 在滚动空闲路径上仅比较本地原始几何/平移字段（零对象分配；顶栏 `computeContentTopSignature` 节流至 `400ms` 并辅以容器布局监听），避免每帧遍历子树或调用 `getLocationInWindow()`。
   - `ChatLiquidGlassSurface` 通过 `SharedChatBackdropHub` 按 `(sourceView, band)` 共享 `0.25×` 原始采样 `GraphicsLayer`，并在开启 `CompositingStrategy.Offscreen` 硬件纹理缓存的带级 `blurredLayer` 上用原生 `RenderEffect`（高斯模糊 + 色彩饱和增强）一次性完成整带预模糊；各独立胶囊不再调用逐胶囊高斯模糊，彻底规避 `miuix-blur` 默认 6dp 落入 `BOUNDARY_SIGMA` 双层 crossfade 及每帧重复模糊导致的离屏渲染倍增。每个胶囊仅保留单次 `downscaleFactor = 2` 的折射着色器（折射为 0 时直接 `drawBehind` 零 FBO 绘制）与 `BloomStroke` 单峰高光；`OnPreDrawListener` 只做 O(1) 滚动位移检测，通过 `postOnAnimation` 异步合并采样并按滚动速度自适应节奏（快速甩动 `120ms`、慢速拖动 `56ms`、跨带错帧 `20ms`、停滚 `40ms` 补采），直接绘制可见壁纸与相交的 1–2 条消息子视图。
 - 横向核验范围：静态结构与字节码检查覆盖本机已下载的微信 `8.0.49` 与 `8.0.81`（其余版本因本机无对应 APK 未覆盖）；实际滚动帧率、面板展开/气泡/长按菜单玻璃观感、表情与加号胶囊分离间距、前后台切换与工具栏开关响应速度仍需真机安装验证。
+
+
+## 登录版本兼容
+
+杂项中的“登录版本兼容”默认开启且在 `TermsGate` 协议同意前即放行加载，开启时仅修改 manualauth、secmanualauth、autoauth 和 secautoauth 认证请求的 BaseRequest.clientVersion，关闭开关后恢复微信原始版本号，其它网络请求继续使用微信原始版本号。当前伪装值来自本机微信 8.0.81 APK（versionCode 3240，客户端版本 0x28005131）。
+
+8.0.49 与 8.0.81 APK 的 dexsql 证据确认 manualauth / secmanualauth CGI 类型分别为 0x2bd / 0xfc，autoauth / secautoauth 分别为 0x2be / 0x2fb。两版的 fillBaseReq 都在认证请求序列化前写入 BaseRequest.clientVersion，并从请求对象读取 getType()。功能通过 `fillBaseReq` 方法名与 `summerauths check cgi` 子串联合定位并校验父类/接口方法签名，筛选四种认证 CGI 替换版本号，定位结果按微信运行时身份缓存。已在真机微信 8.0.49 验证生效。

@@ -1,6 +1,7 @@
 package h.Hchat.hooks.core
 
 import h.Hchat.event.Events
+import h.Hchat.hooks.items.fakeloginversion.FakeLoginVersionFeature
 import h.Hchat.hooks.items.settings.SettingsFeature
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupHomeProjection
 import h.Hchat.preferences.TermsGate
@@ -33,7 +34,10 @@ class FeatureManager {
         val initializedFeatures = ArrayList<Feature>()
         for (feature in features) {
             val displayName = safeName(feature)
-            if (!termsAccepted && feature.featureId() != SettingsFeature.ID) {
+            if (!termsAccepted &&
+                feature.featureId() != SettingsFeature.ID &&
+                feature.featureId() != FakeLoginVersionFeature.ID
+            ) {
                 continue
             }
             val initStart = System.nanoTime()

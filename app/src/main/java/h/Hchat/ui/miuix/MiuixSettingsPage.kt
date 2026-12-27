@@ -347,6 +347,8 @@ import h.Hchat.hooks.items.messageblock.MessageBlockTemplate
 import h.Hchat.hooks.items.messageforward.MessageForwardFeature
 import h.Hchat.hooks.items.messageforward.MessageForwardSettings
 import h.Hchat.hooks.items.miniprogrambaselib.FakeMiniProgramBaseLibFeature
+import h.Hchat.hooks.items.fakeloginversion.FakeLoginVersionFeature
+import h.Hchat.hooks.items.fakeloginversion.FakeLoginVersionSettings
 import h.Hchat.hooks.items.miniprogrambaselib.FakeMiniProgramBaseLibSettings
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFeature
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
@@ -3252,6 +3254,7 @@ internal fun practicalFeatureGroups(
                 WeChatTabletFeature.ID,
                 DisableHotUpdateFeature.ID,
                 FakeMiniProgramBaseLibFeature.ID,
+                FakeLoginVersionFeature.ID,
                 SkipMiniProgramVideoAdsFeature.ID,
                 SkipGlobalMiniProgramSplashAdsFeature.ID,
                 FakeLocationFeature.ID,
@@ -4766,6 +4769,7 @@ internal fun FeatureSettingsPage(
         FakeVoiceDurationFeature.ID -> FakeVoiceDurationMiuixPage(context, provider, onBack)
         VoicePreviewFeature.ID -> VoicePreviewMiuixPage(context, provider, onBack)
         FakeMiniProgramBaseLibFeature.ID -> FakeMiniProgramBaseLibMiuixPage(context, provider, onBack)
+        FakeLoginVersionFeature.ID -> FakeLoginVersionMiuixPage(context, provider, onBack)
         SkipMiniProgramVideoAdsFeature.ID -> SkipMiniProgramVideoAdsMiuixPage(context, provider, onBack)
         SkipGlobalMiniProgramSplashAdsFeature.ID -> SkipGlobalMiniProgramSplashAdsMiuixPage(context, provider, onBack)
         FakeLocationFeature.ID -> FakeLocationMiuixPage(context, provider, onBack)
@@ -16132,5 +16136,54 @@ internal fun ZombieCheckMainPage(
                 }
             }
         )
+    }
+}
+
+@Composable
+internal fun FakeLoginVersionMiuixPage(
+    context: Context,
+    provider: FeatureSettingsProvider,
+    onBack: () -> Unit
+) {
+    val sp = remember { HchatStorage.preferences(context, FakeLoginVersionSettings.PREFS_NAME) }
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
+    var enabled by remember {
+        mutableStateOf(
+            sp.getBoolean(
+                FakeLoginVersionSettings.KEY_ENABLE,
+                FakeLoginVersionSettings.DEFAULT_ENABLE
+            )
+        )
+    }
+    PageScaffold(
+        title = provider.title(),
+        largeTitle = provider.title(),
+        scrollBehavior = scrollBehavior,
+        bottomBar = { BottomActionBar("返回", onBack) }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 84.dp
+            )
+        ) {
+            item { SmallTitle(text = "登录") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        checked = enabled,
+                        title = "登录版本兼容",
+                        summary = "仅修改四种登录认证请求的客户端版本号，兼容旧版微信登录检查",
+                        onCheckedChange = {
+                            enabled = it
+                            sp.edit().putBoolean(FakeLoginVersionSettings.KEY_ENABLE, it).apply()
+                        }
+                    )
+                }
+            }
+        }
     }
 }
