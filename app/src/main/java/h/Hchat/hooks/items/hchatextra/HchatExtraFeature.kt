@@ -72,6 +72,7 @@ class HchatExtraFeature : BaseFeature() {
         HchatExtraSettings.migrateLegacyPreferences(context.hostContext())
         registerSettingsProvider(MessageDetailsSettingsProvider())
         registerSettingsProvider(GroupMemberHistorySettingsProvider())
+        registerSettingsProvider(GroupMemberInviterSettingsProvider())
         registerSettingsProvider(RedPacketDetailsSettingsProvider())
         registerSettingsProvider(SkipWebRiskSettingsProvider())
     }
@@ -527,18 +528,32 @@ private class HchatExtraHooker(
         KavaReflector.findMethodRecursive(clazz, "initView")?.let { method ->
             hooked = hookAfterOnce(method) { param ->
                 val activity = param.thisObject as? Activity ?: return@hookAfterOnce
-                if (!enabled(HchatExtraSettings.KEY_GROUP_MEMBER_HISTORY, HchatExtraSettings.DEFAULT_GROUP_MEMBER_HISTORY)) return@hookAfterOnce
-                installGroupMemberHistoryFromList(activity)
+                if (enabled(HchatExtraSettings.KEY_GROUP_MEMBER_HISTORY, HchatExtraSettings.DEFAULT_GROUP_MEMBER_HISTORY)) {
+                    installGroupMemberHistoryFromList(activity)
+                }
+                if (enabled(HchatExtraSettings.KEY_GROUP_MEMBER_INVITER, HchatExtraSettings.DEFAULT_GROUP_MEMBER_INVITER)) {
+                    installGroupMemberInviterFromList(activity)
+                }
             } || hooked
         }
         methodsRecursive(clazz).firstOrNull { it.name == "onPreferenceTreeClick" }?.let { method ->
             hooked = hookOnce(method) { param ->
                 val activity = param.thisObject as? Activity ?: return@hookOnce
-                if (!enabled(HchatExtraSettings.KEY_GROUP_MEMBER_HISTORY, HchatExtraSettings.DEFAULT_GROUP_MEMBER_HISTORY)) return@hookOnce
-                val pref = groupHistoryClickedPreference(param.args)
-                    ?: return@hookOnce
-                openGroupMemberHistory(activity)
-                param.result = true
+                if (enabled(HchatExtraSettings.KEY_GROUP_MEMBER_HISTORY, HchatExtraSettings.DEFAULT_GROUP_MEMBER_HISTORY)) {
+                    val pref = groupHistoryClickedPreference(param.args)
+                    if (pref != null) {
+                        openGroupMemberHistory(activity)
+                        param.result = true
+                        return@hookOnce
+                    }
+                }
+                if (enabled(HchatExtraSettings.KEY_GROUP_MEMBER_INVITER, HchatExtraSettings.DEFAULT_GROUP_MEMBER_INVITER)) {
+                    val pref = groupInviterClickedPreference(param.args)
+                    if (pref != null) {
+                        openGroupMemberInviter(activity)
+                        param.result = true
+                    }
+                }
             } || hooked
         }
         if (!hooked && firstInstall) hookedClasses.remove(clazz)
@@ -2399,8 +2414,153 @@ private class HchatExtraHooker(
         if (intent.getStringExtra("Contact_ChatRoomId") == groupId) return true
         if (intent.getStringExtra("Chat_User") == groupId) return true
         if (intent.getStringExtra("Contact_User") == groupId) return false
-        return intent.getStringExtra("Contact_ChatRoomId")?.endsWith("@chatroom") == true ||
-            intent.getStringExtra("Chat_User")?.endsWith("@chatroom") == true
+        return intent.getStringExtra("Contact_ChatRoomId")?.let {
+            it.endsWith("@chatroom") || it.endsWith("@im.chatroom")
+        } == true ||
+            intent.getStringExtra("Chat_User")?.let {
+                it.endsWith("@chatroom") || it.endsWith("@im.chatroom")
+            } == true
+    }
+
+    private data class GroupMemberContext(
+        val groupId: String,
+        val memberId: String
+    )
+
+    private fun currentGroupMemberContext(activity: Activity): GroupMemberContext? {
+        val groupId = WeChatApis.chatPage()?.currentTalker().orEmpty()
+        if (!groupId.endsWith("@chatroom") && !groupId.endsWith("@im.chatroom")) return null
+        if (!isGroupMemberProfile(activity, groupId)) return null
+        val memberId = currentWxId(activity) ?: return null
+        if (memberId.endsWith("@chatroom") || memberId.endsWith("@im.chatroom") || memberId == groupId) {
+            return null
+        }
+        return GroupMemberContext(groupId, memberId)
+    }
+
+    private fun installGroupMemberInviterFromList(activity: Activity) {
+        val member = currentGroupMemberContext(activity) ?: return
+        val listView = findListView(activity.window?.decorView as? ViewGroup)
+        val adapter = listView?.adapter
+        if (adapter != null && injectGroupMemberInviter(activity, adapter, member)) return
+        val screen = KavaReflector.invokeMethod(activity, "getPreferenceScreen") ?: return
+        injectGroupMemberInviter(activity, screen, member)
+    }
+
+    private fun injectGroupMemberInviter(
+        activity: Activity,
+        container: Any,
+        member: GroupMemberContext
+    ): Boolean {
+        val existing = findAdapterPreference(container, PREF_GROUP_MEMBER_INVITER, "邀请人")
+        val value = groupMemberInviterValue(member)
+        if (existing != null) {
+            KavaReflector.writeField(existing, "q", PREF_GROUP_MEMBER_INVITER)
+            setGroupInviterPreferenceTexts(existing, value)
+            setGroupInviterPreferenceClick(existing, activity)
+            notifyGroupMemberInviterChanged(container)
+            return true
+        }
+        val prefClass = KavaReflector.loadClass(
+            "com.tencent.mm.ui.base.preference.KeyValuePreference",
+            context.hostClassLoader()
+        ) ?: KavaReflector.loadClass(
+            "com.tencent.mm.ui.base.preference.Preference",
+            context.hostClassLoader()
+        ) ?: return false
+        val pref = KavaReflector.newInstance(
+            KavaReflector.findConstructor(prefClass, Context::class.java),
+            activity
+        ) ?: return false
+        KavaReflector.invokeMethod(pref, "setKey", PREF_GROUP_MEMBER_INVITER)
+        KavaReflector.writeField(pref, "q", PREF_GROUP_MEMBER_INVITER)
+        setGroupInviterPreferenceTexts(pref, value)
+        setGroupInviterPreferenceClick(pref, activity)
+        if (prefClass.name.endsWith(".Preference")) {
+            copyLayoutResource(firstAdapterPreference(container), pref)
+        }
+        val added = addPreference(container, pref, adapterCount(container))
+        if (added) notifyGroupMemberInviterChanged(container)
+        return added
+    }
+
+    private fun setGroupInviterPreferenceTexts(pref: Any, value: String) {
+        // 8.0.81 的 Preference 使用混淆字段：h=标题，m=摘要。
+        // KeyValuePreference 的 c0(String) 会额外覆盖标题，这里不能泛化调用它。
+        KavaReflector.writeField(pref, "h", "邀请人")
+        KavaReflector.writeField(pref, "m", value)
+    }
+
+    /**
+     * 邀请人来自 chatroom.roomdata 的成员字段 4。
+     * 返回值同时处理“无记录”和“inviter == self（扫码/自行进群）”。
+     */
+    private fun groupMemberInviterValue(member: GroupMemberContext): String {
+        val raw = runCatching {
+            WeChatApis.chatrooms()?.getMemberInviterRaw(member.groupId, member.memberId).orEmpty()
+        }.getOrDefault("")
+        return when {
+            raw.isBlank() -> "无记录"
+            raw == member.memberId -> "扫码/自行进群"
+            else -> {
+                val contacts = WeChatApis.contacts()
+                val name = runCatching {
+                    contacts?.getDisplayName(raw).orEmpty()
+                }.getOrDefault("").ifBlank { raw }
+                val groupNick = runCatching {
+                    contacts?.getGroupMemberDisplayName(member.groupId, raw).orEmpty()
+                }.getOrDefault("")
+                if (groupNick.isNotBlank() && groupNick != name) "$name（$groupNick）" else name
+            }
+        }
+    }
+
+    private fun setGroupInviterPreferenceClick(pref: Any, activity: Activity) {
+        methodsRecursive(pref.javaClass)
+            .firstOrNull { method ->
+                method.parameterTypes.size == 1 &&
+                    View.OnClickListener::class.java.isAssignableFrom(method.parameterTypes[0]) &&
+                    method.returnType == Void.TYPE
+            }
+            ?.let { method ->
+                KavaReflector.invoke(method, pref, View.OnClickListener {
+                    openGroupMemberInviter(activity)
+                })
+            }
+    }
+
+    private fun groupInviterClickedPreference(args: Array<Any?>?): Any? {
+        val pref = args?.getOrNull(1)?.takeIf(::isGroupInviterPreference)
+        if (pref != null) return pref
+        return args?.firstOrNull(::isGroupInviterPreference)
+    }
+
+    private fun isGroupInviterPreference(pref: Any?): Boolean {
+        if (pref == null) return false
+        return preferenceKey(pref) == PREF_GROUP_MEMBER_INVITER ||
+            preferenceTitle(pref) == "邀请人"
+    }
+
+    private fun openGroupMemberInviter(activity: Activity) {
+        val member = currentGroupMemberContext(activity) ?: return
+        val raw = runCatching {
+            WeChatApis.chatrooms()?.getMemberInviterRaw(member.groupId, member.memberId).orEmpty()
+        }.getOrDefault("")
+        when {
+            raw.isBlank() -> Toast.makeText(activity, "无邀请人记录", Toast.LENGTH_SHORT).show()
+            raw == member.memberId -> Toast.makeText(activity, "该成员为扫码/自行进群", Toast.LENGTH_SHORT).show()
+            else -> if (WeChatApis.ui()?.openContactProfile(raw) != true) {
+                Toast.makeText(activity, "打开邀请人资料失败", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun notifyGroupMemberInviterChanged(container: Any) {
+        if (container is android.widget.Adapter) {
+            notifyAdapterChanged(container)
+        } else {
+            notifyPreferenceChanged(container)
+        }
     }
 
     private fun messageType(message: Any): Int {
@@ -3720,6 +3880,7 @@ private class HchatExtraHooker(
 
     companion object {
         private const val PREF_GROUP_MEMBER_HISTORY = "hchat_group_member_history"
+        private const val PREF_GROUP_MEMBER_INVITER = "hchat_group_member_inviter"
         private const val TAG_MESSAGE_DETAILS_VIEW = "hchat_message_details_view"
         private const val LV_BUFFER_STRING_MAX_LENGTH = 3072
         private val MESSAGE_DETAILS_TOKEN_PATTERN = Regex("\\$\\{([A-Za-z][A-Za-z0-9]*)\\}|\\$([A-Za-z][A-Za-z0-9]*)")

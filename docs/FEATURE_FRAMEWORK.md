@@ -435,6 +435,12 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 - 群聊资料页横向确认 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74` 都使用 `com.tencent.mm.chatroom.ui.ChatroomInfoUI`，并保留 `RoomInfo_Id`；ID 优先读取 Intent 的 `RoomInfo_Id`。
 - 注入 UI 时不要写死微信 Preference 混淆方法名；好友资料页继续按列表/滚动容器前插入，群聊资料页必须插入微信 `PreferenceScreen`，优先按 `expand_room_member`（更多群员）位置把 ID 行插在其上方，其次回退 `see_room_member` / `room_name`，不能再往普通根布局塞 View，避免固定到页面顶部。
 
+群成员邀请人：
+
+- `群成员邀请人` 是 `界面` 分组里的独立开关，默认关闭；开启后从群聊进入某个成员资料页时，在资料页末尾（“添加到通讯录”上方）插入一行 `邀请人`。
+- 邀请人来源为微信本地 `chatroom.roomdata` Blob 的 protobuf：顶层字段 1 是群成员，成员字段 1 为 wxid、字段 4 为邀请人 wxid。该字段可能为空（群主/早期成员无记录），也可能等于成员本人（扫码/自行进群），不要把这些情况误判为普通邀请人。
+- 显示名称优先使用联系人备注/昵称，再在群昵称与主名称不同时附带群昵称；点击该行会尝试打开发起邀请者的资料页。
+
 滑动手势：
 
 - `滑动手势` 属于实用功能，设置页包含 `左滑引用回复`、`右滑复读` 和 `长按菜单复读` 三个独立开关，默认都关闭；用户可以只启用其中一种复读触发方式。消息行定位优先 hook `MicroMsg.ChattingDataAdapterV3` 的 `_onBindViewHolder` 绑定方法，保存当前行根 View、talker、本地 msgId 和适配器里的原生消息对象；8.0.74 等版本的内部列表项可能是包装对象，必须递归拆出内部 `com.tencent.mm.storage.*` 原生消息对象。8.0.49 的 `i0`、8.0.58 的 `j`、8.0.66 至 8.0.77 的 `k` 均提供 `getItem(int)`；8.0.77 的 `getItem(int)` 桥接到 `K0(int): com.tencent.mm.storage.e9`，不能把同类的 `J0(int): void` 当作消息读取方法缓存。

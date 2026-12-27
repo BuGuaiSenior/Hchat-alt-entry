@@ -515,6 +515,7 @@ import h.Hchat.hooks.items.typingreport.TypingReportBlockSettings
 import h.Hchat.hooks.items.voiceforward.VoiceForwardFeature
 import h.Hchat.hooks.items.voiceforward.VoiceForwardSettings
 import h.Hchat.hooks.items.hchatextra.GroupMemberHistorySettingsProvider
+import h.Hchat.hooks.items.hchatextra.GroupMemberInviterSettingsProvider
 import h.Hchat.hooks.items.hchatextra.MessageDetailsSettingsProvider
 import h.Hchat.hooks.items.hchatextra.RedPacketDetailsSettingsProvider
 import h.Hchat.hooks.items.hchatextra.SkipWebRiskSettingsProvider
@@ -3260,6 +3261,7 @@ internal fun practicalFeatureGroups(
                 ScreenShotMenuBlockFeature.ID,
                 ProfileIdFeature.ID,
                 GroupMemberHistorySettingsProvider.FEATURE_ID,
+                GroupMemberInviterSettingsProvider.FEATURE_ID,
                 QuickContactEditFeature.ID,
                 QuickGroupChatLabelFeature.ID,
                 QuickMomentsFeature.ID,
@@ -3938,6 +3940,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "消息显示时间", "消息显示详情", "消息详情", "消息时间", "消息类型", "时间格式", "时间颜色", "显示位置", "点击显详情"
         )
         GroupMemberHistorySettingsProvider.FEATURE_ID -> listOf("历史发言记录", "群成员历史发言", "群成员资料")
+        GroupMemberInviterSettingsProvider.FEATURE_ID -> listOf("邀请人", "邀请者", "群成员邀请人", "入群邀请")
         AtAllNotificationBlockFeature.ID -> listOf("屏蔽艾特所有人", "屏蔽@所有人", "艾特全体", "通知拦截")
         QuoteDeleteClearFeature.ID -> listOf("删除键清引用", "清除引用", "引用消息", "删除引用")
         EmojiCollectionLimitFeature.ID -> listOf("表情收藏", "收藏上限", "5000")
@@ -4764,6 +4767,14 @@ internal fun FeatureSettingsPage(
             key = HchatExtraSettings.KEY_GROUP_MEMBER_HISTORY,
             defaultValue = HchatExtraSettings.DEFAULT_GROUP_MEMBER_HISTORY,
             summary = "在群成员资料页添加历史发言记录入口",
+            onBack = onBack
+        )
+        GroupMemberInviterSettingsProvider.FEATURE_ID -> HchatExtraToggleMiuixPage(
+            context = context,
+            provider = provider,
+            key = HchatExtraSettings.KEY_GROUP_MEMBER_INVITER,
+            defaultValue = HchatExtraSettings.DEFAULT_GROUP_MEMBER_INVITER,
+            summary = "在群成员资料页显示邀请该成员入群的邀请人",
             onBack = onBack
         )
         RedPacketDetailsSettingsProvider.FEATURE_ID -> HchatExtraToggleMiuixPage(

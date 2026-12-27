@@ -162,10 +162,19 @@ public final class WeChatChatroomApi {
 
     public String getMemberInviter(String chatroomId, String memberWxId) {
         if (TextUtils.isEmpty(chatroomId) || TextUtils.isEmpty(memberWxId)) return "";
+        String inviter = getMemberInviterRaw(chatroomId, memberWxId);
+        return memberWxId.equals(inviter) ? "" : inviter;
+    }
+
+    /**
+     * 原始邀请人字段。与 getMemberInviter 不同，这里保留 inviter == member 的
+     * “自行进群/扫码进群”标记，供资料页展示使用。
+     */
+    public String getMemberInviterRaw(String chatroomId, String memberWxId) {
+        if (TextUtils.isEmpty(chatroomId) || TextUtils.isEmpty(memberWxId)) return "";
         RoomDataMember member = getRoomDataMembers(chatroomId).get(memberWxId);
         if (member == null || TextUtils.isEmpty(member.inviterWxId)) return "";
-        String inviter = member.inviterWxId.trim();
-        return memberWxId.equals(inviter) ? "" : inviter;
+        return member.inviterWxId.trim();
     }
 
     public List<String> getAdminMemberIds(String chatroomId) {
