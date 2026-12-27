@@ -10,6 +10,15 @@ internal data class HchatUpdateHistoryEntry(
  */
 internal val HCHAT_UPDATE_HISTORY: List<HchatUpdateHistoryEntry> = listOf(
     HchatUpdateHistoryEntry(
+        "6.91",
+        listOf(
+            "适配新版 libxposed API 102，优化主进程内存占用并修复多处泄漏",
+            "新增群成员邀请人显示，在资料页底部显示邀请人并可点击打开其资料页",
+            "悬浮聊天顶栏新增会话头像，头像与原生标题整体居中",
+            "新增登录版本兼容功能，适配旧版微信登录检查"
+        )
+    ),
+    HchatUpdateHistoryEntry(
         "6.90",
         listOf(
             "修复自动归拢企业微信群聊时部分企业群无法识别的问题"
