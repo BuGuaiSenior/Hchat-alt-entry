@@ -4,13 +4,13 @@
 
 # Hchat
 
-**基于 Xposed / LSPosed 的微信功能增强模块**
+**基于 LSPosed 的微信功能增强模块**
 
-**Xposed API 82** · **DexKit** 智能定位 · **Miuix Compose** 界面 · 内置脚本插件引擎
+基于 **libxposed API 102** · **DexKit** 智能定位 · **Miuix Compose** 界面 · 内置脚本插件引擎
 
 [![Android](https://img.shields.io/badge/Android-8.1%2B%20(API%2027%2B)-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![ABI](https://img.shields.io/badge/ABI-arm64--v8a-blue)]()
-[![Xposed](https://img.shields.io/badge/Xposed-API%2082%20(LSPosed)-6C5CE7)](https://github.com/LSPosed/LSPosed)
+[![API](https://img.shields.io/badge/libxposed-API%20102-6C5CE7)](https://github.com/libxposed/api)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Compose%20%2B%20Miuix-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -25,8 +25,8 @@
 - **液态玻璃与界面定制**：采用 Miuix 设计语言，提供液态玻璃聊天气泡、长按菜单与标签分组栏，支持悬浮聊天顶栏/底栏、自定义底栏、圆角头像以及首页/消息文字颜色定制。
 - **聊天与效率增强**：消息防撤回、朋友圈防撤回、滑动手势引用、快捷工具栏、快捷已读、聊天/标签分组、会话时间样式、语音转发保存与预览、自动勾选/查看原图、扩展表情收藏上限、链接解析等。
 - **自动化与净化**：自动抢红包/收款/礼物、自动回复、定时任务、群发助手、消息自动转发、关键词通知、进退群与改名监控；去除朋友圈、公众号文章/信息流及小程序广告。
-- **脚本插件生态**：内置 BeanShell 脚本引擎与 AI Agent 辅助开发，支持在微信内直接管理与加载自定义扩展脚本。
-- **智能定位与缓存**：基于 `DexKit` 特征检索与本地方法缓存，适配多版本微信并尽量降低启动开销。
+- **脚本插件生态**：内置 BeanShell 脚本引擎与 AI Agent 辅助开发，支持在微信内直接管理与热加载自定义扩展脚本。
+- **现代 API 102 架构**：全面迁移至 `libxposed API 102`，原生 `Chain` 拦截与异常保护，搭配 `DexKit` 特征定位与本地缓存，默认支持主进程与小程序全量热重载（覆盖安装免重启微信）。
 
 ---
 
@@ -53,15 +53,16 @@
 ### 环境要求
 
 - **系统**：Android 8.1+（`minSdk 27`），仅支持 **64 位（`arm64-v8a`）** 微信进程
-- **框架**：LSPosed 等支持传统 Xposed API 82 的框架
+- **框架**：支持 **libxposed API 102** 的 Xposed 框架（如对应版本的 LSPosed）
 - **目标应用**：微信（`com.tencent.mm` 及同前缀分身）
 
 ### 使用步骤
 
 1. 下载并安装最新版 Hchat Release APK。
 2. 打开 LSPosed 管理器，启用 **Hchat** 模块并勾选作用域 **微信（`com.tencent.mm`）**。
-3. 强行停止并重新打开微信（每次覆盖安装新版后均需重启一次微信生效）。
+3. **首次安装**后强行停止并重新打开微信。
 4. 进入微信 **「我 → 设置 → Hchat」**，或在首页右上角 **「+」菜单** 中打开模块设置。
+5. 后续覆盖安装新版 Hchat 时，默认自动触发全量热重载，无需手动开关或重启微信。
 
 ---
 
@@ -69,9 +70,9 @@
 
 | 分支 | 说明 | Xposed API |
 | --- | --- | --- |
-| `main` | 默认主分支，完整功能版本 | 传统 API 82 |
+| `main` | 默认主分支，完整功能版本，支持免重启热重载 | libxposed API 102 |
+| `102` | 个人精简分支（基于 `my-only` 迁移至 `libxposed API 102`，支持免重启热重载） | libxposed API 102 |
 | `my-only` | 个人精简分支（移除公众号广告、链接解析、表情上限、旧版输入框等项） | 传统 API 82 |
-| `102` | 基于 `my-only` 迁移至 `libxposed API 102`，支持免重启热重载 | libxposed API 102 |
 
 ---
 
@@ -79,7 +80,8 @@
 
 Hchat 内置 BeanShell 脚本运行时，脚本存放于微信数据目录下的 `Hchat/脚本插件/`。
 
-- 推荐使用模块封装的 `hookBefore`、`hookAfter`、`hookReplace` 等统一接口，便于后续平滑兼容新版框架。
+- 使用 `hookBefore`、`hookAfter`、`hookReplace` 等封装接口的脚本可直接兼容 API 102。
+- 直接引用旧版 `de.robv.android.xposed.*` 类的脚本需按新版接口迁移。
 - 完整脚本开发文档：
   - [脚本插件 API 文档](docs/SCRIPT_PLUGIN_API.md)
   - [脚本 Agent 开发指南](app/src/main/assets/script_plugin_agent_guide.md)
@@ -112,17 +114,18 @@ cd Hchat
 ```text
 Hchat/
 ├── app/src/main/java/h/Hchat/
-│   ├── ModuleEntry.java       # Xposed API 82 模块入口
-│   ├── hooks/core/            # HookRegistry 与功能调度
+│   ├── ModuleEntry.java       # libxposed API 102 模块入口与热重载调度
+│   ├── hooks/core/            # HookRegistry、功能调度与实时开关基类
 │   ├── hooks/api/             # 可复用的微信底层 API 封装
 │   ├── hooks/items/           # 各独立功能模块
 │   ├── dexkit/                # DexKit 特征定位与本地方法缓存
 │   ├── ui/                    # Miuix Compose 设置界面
+│   ├── reload/                # 模块端 API 102 控制台与反馈
 │   └── utils/                 # 反射、日志与通用工具
-├── app/src/main/assets/xposed_init           # Xposed 入口声明
+├── app/src/main/resources/META-INF/xposed/   # API 102 模块元数据
 ├── app/src/main/jniLibs/arm64-v8a/           # Native 依赖库
 ├── docs/                                     # 架构、API 与开发文档
-└── scripts/                                  # 回归测试与辅助脚本
+└── scripts/                                  # 生命周期与 Hook 回归测试
 ```
 
 ### 开发文档

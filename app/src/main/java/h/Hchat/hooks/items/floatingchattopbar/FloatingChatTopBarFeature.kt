@@ -1,5 +1,7 @@
 package h.Hchat.hooks.items.floatingchattopbar
 
+import h.Hchat.hooks.core.MethodHook
+import io.github.libxposed.api.XposedInterface.HookHandle
 import android.app.Activity
 import android.app.Application
 import android.content.SharedPreferences
@@ -8,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import de.robv.android.xposed.XC_MethodHook
 import h.Hchat.event.Events
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.hooks.core.BaseFeature
@@ -69,7 +70,7 @@ private class FloatingChatTopBarRuntime(
     private val attachedFooters = Collections.synchronizedMap(WeakHashMap<View, Boolean>())
     private val controllers = Collections.synchronizedMap(WeakHashMap<View, FloatingChatTopBarController>())
     private val detachListeners = Collections.synchronizedMap(WeakHashMap<View, View.OnAttachStateChangeListener>())
-    private val hooks = ArrayList<XC_MethodHook.Unhook>()
+    private val hooks = ArrayList<HookHandle>()
 
     @Volatile
     private var active = true
@@ -197,10 +198,10 @@ private class FloatingChatTopBarRuntime(
             return false
         }
 
-        val installedHooks = ArrayList<XC_MethodHook.Unhook>(3)
+        val installedHooks = ArrayList<HookHandle>(3)
         try {
             installedHooks.add(
-                HookRegistry.get().hook(attachMethod, object : XC_MethodHook() {
+                HookRegistry.get().hook(attachMethod, object : MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         val footer = param.thisObject as? View ?: return
                         if (!chatFooterClass.isInstance(footer)) return
@@ -210,7 +211,7 @@ private class FloatingChatTopBarRuntime(
             )
             if (detachMethod != null) {
                 installedHooks.add(
-                    HookRegistry.get().hook(detachMethod, object : XC_MethodHook() {
+                    HookRegistry.get().hook(detachMethod, object : MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             val footer = param.thisObject as? View ?: return
                             if (!chatFooterClass.isInstance(footer)) return
@@ -221,7 +222,7 @@ private class FloatingChatTopBarRuntime(
             }
             if (setUserNameMethod != null) {
                 installedHooks.add(
-                    HookRegistry.get().hook(setUserNameMethod, object : XC_MethodHook() {
+                    HookRegistry.get().hook(setUserNameMethod, object : MethodHook() {
                         override fun afterHookedMethod(param: MethodHookParam) {
                             val footer = param.thisObject as? View ?: return
                             if (!chatFooterClass.isInstance(footer)) return

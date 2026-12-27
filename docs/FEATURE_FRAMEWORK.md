@@ -186,7 +186,17 @@ sh ./gradlew :app:assembleRelease --no-daemon --no-watch-fs -x lintVitalAnalyzeR
 
 当前 Gradle 接入方式：
 
-- `settings.gradle.kts` 需要保留 `mavenCentral()`、`maven { url = uri("https://api.xposed.info/") }`，并额外加入 `maven { url = uri("https://jitpack.io") }`
+- `settings.gradle.kts` 保留 Google、Maven Central 和 JitPack。宿主入口通过 `compileOnly("io.github.libxposed:api:102.0.0")` 编译，运行时由框架提供 API。模块应用通过 `implementation("io.github.libxposed:service:102.0.0")` 接入框架服务。
+- `app/src/main/resources/META-INF/xposed/` 中的 `module.prop` 将最低和目标 API 均设为 102；`java_init.list` 声明入口 `h.Hchat.ModuleEntry`，`scope.list` 默认仅包含 `com.tencent.mm`。不要恢复旧版入口或清除这些资源。
+- `ModuleEntry` 继承 `XposedModule`。`onModuleLoaded` 保存进程名并绑定日志和 Hook 注册表；`onPackageReady` 在应用类加载器就绪后检查首包、包名和进程，再安装早期 Hook。功能通过 `FeatureContext.packageReadyParam()` 获取包信息。
+- `autoHotReload=true` 允许框架在覆盖安装时发起请求。只有已完成 `Application.onCreate` 入口初始化的调试主进程和轻量 `:appbrand*` 进程可接受。完整主进程持有 native、外部回调及长期后台任务，不能用 `destroyAll()` 代替完整释放。
+- 「娱乐 → 调试 → 热重载」可以预约下一次主进程启动进入调试模式，「实用 → 界面 → 入口设置」保留跳转。开关默认关闭，使用微信私有目录 `<dataDir>/.hchat-main-reload-once`，不参与配置导出。只有首包主进程能在 `onPackageReady` 删除并消费标记，后续热重载不再读取标记。仅协议已同意且未开启平板模式、屏蔽热更新时可进入；条件不符时回到完整启动流程。
+- `ReloadApplication` 只在模块应用中注册服务监听。可从「热重载 → 热重载管理」或框架模块设置进入 `ReloadActivity`，查看微信进程状态并按进程手动请求重载。远程组 `hchat.reload` 的 `allow_main_trial` 和 `allow_app_brand` 由模块端写入，微信端只读，默认允许。主进程在消费预约时检查权限，两类进程在接受重载前再检查。无远程能力时按本地规则运行，读配置异常时拒绝本次请求。远程配置不替代 FastKV 功能开关。
+- `MainHotReload` 按全局和功能开关同步安装去除朋友圈广告、解除状态词长度限制、跳过小程序视频广告；只用已有缓存恢复全局小程序开屏广告、虚拟定位、禁止拍一拍、拦截正在输入上报、移除通话媒体限制、模拟相机扫码。缓存不匹配只跳过相应功能。调试模式不启动完整功能管理器、设置页、脚本、DexKit 扫描或异常记录器。小程序进程的开屏广告先尝试缓存，失败再调度重试并阻止该代重载。
+- `onHotReloading` 在 `HookRegistry` 注册锁下检查在途回调、阻断原因和宿主类加载器；FastKV 独立线程池退出空闲工作线程后才关闭存储。交接宿主 `Application` 和类加载器弱引用、观察结果字符串，不保留旧模块强引用。框架不接受此格式时回退至只交接 `Application`。下一次重载才检查前一代是否已回收，不强制 GC，不将暂未回收判定为泄漏。退役后旧调用快照直接放行，禁止旧代再安装 Hook。仅非目标首包和不支持的 32 位进程调用 `detach()`，已安装早期 Hook 的进程保留生命周期回调以明确拒绝不安全的重载。
+- `ReloadReport` 分别统计已安装、未开启和失败的功能，单个功能失败时清理其部分注册的 Hook。手动重载通过请求自带的 `Messenger` 尝试回传摘要，未收到结果不推断功能成功。完成切换的主进程、小程序分别在微信私有目录保留 `.hchat-last-main-reload`、`.hchat-last-mini-reload` 及各自的 `.1` 至 `.4` 历史摘要，多个小程序共用五条。轮转和诊断读取共用跨进程文件锁，失败的文件移动会记入 HLog。拒绝切换时以回传或日志为准。
+- 框架不会重放包生命周期。`onHotReloaded` 重新绑定入口，不重跑 Tinker attach；先清理无可复用 ID 的句柄，按目标方法和带优先级的稳定 ID 匹配，逐个调用 `replaceHook` 原子替换，最后解除未复用的旧句柄。原子性只覆盖单个 Hook。准备失败时清理旧句柄；旧句柄清理失败时停止接管、撤销新安装并阻止继续重载。
+- 可热重载路径新增线程、native 或外部回调前，必须先调用 `HookRegistry.get().preventHotReload(reason)`，除非已提供可验证的退出机制。此标记在本代不可逆，不能只按覆盖安装时的开关状态推断旧资源是否存在。回归入口：`node scripts/run_script_lifecycle_tests.cjs <Kotlin 编译器依赖目录>`。
 - `me.yun.silk.SilkCodec`、`me.yun.silk.AacCodec` 放在 `app/src/main/java/me/yun/silk/`
 - 本分支只支持 `arm64-v8a` 和 64 位微信进程，不再支持 ARM32 / 32 位微信。Native 库只维护 `arm64-v8a`；`libsilk_codec.so`、`libhchat_crash.so` 放在 `app/src/main/jniLibs/arm64-v8a/`，Gradle 依赖中的 native 库也只打包这一 ABI。
 - `libsilk_codec.so` 使用上游 1.0.6 的 16KB ELF LOAD 段对齐产物，`arm64-v8a` 的段对齐为 `0x4000`；16KB 兼容由链接器页大小参数保证，不再对普通音频缓冲区强制执行 16KB 堆内存对齐。
@@ -249,7 +259,7 @@ done
 
 ## 日志规则
 
-LSPosed 只有 `XposedBridge.log(Throwable)` 会按错误日志显示。模块自身的失败、异常、未找到、未命中、不可用等错误日志必须统一使用 `h.Hchat.utils.HLog.e(...)`，不要直接 `XposedBridge.log(String)`。普通运行状态不输出到 LSPosed；抓包内容只写入抓包文件。用户脚本主动 `log()` 和明确开启的调试输出仍保留普通字符串日志，避免把调试信息全部标红。
+模块自身的失败、异常、未找到、未命中、不可用等错误日志统一使用 `h.Hchat.utils.HLog.e(...)`。API 102 通过 `XposedInterface.log` 传递错误级别、原文和异常对象，框架尚未绑定时回退到 Android 日志。普通运行状态不输出到 LSPosed；抓包内容只写入抓包文件。用户脚本主动 `log()` 和明确开启的调试输出使用 `HLog.i(...)`。
 
 `捕获异常日志` 位于 `娱乐 > 调试`，默认关闭。开启后，模块在用户同意协议后于微信主进程启动期安装异常记录器；运行中开启也会立即补装。Java 捕获器在 `Application.onCreate` 原方法执行前安装，未捕获异常会写入完整线程堆栈；Native 捕获器覆盖 `SIGSEGV`、`SIGABRT`、`SIGBUS`、`SIGILL`、`SIGFPE`、`SIGSYS`，只用无堆分配的信号现场代码保存信号、可读 `si_code`、发送方、线程名、故障地址、关键寄存器、`pc/lr` 所属 so 与文件偏移、可执行内存映射，并在 ARM64 上保存最多 32 层经过可读栈映射校验的 frame-pointer 回溯；`SIGABRT` 不再把无意义的 `siginfo` 联合字段显示为故障地址。记录完成后继续转交微信原处理器，不能阻断系统 tombstone。Android 11 及以上同时读取 `ApplicationExitInfo`：Native 异常补充退出 PID/UID、内存和系统 tombstone，系统明确记录为 `REASON_ANR` 的异常退出则单独生成 ANR 报告并附带系统 ANR trace；ANR 不使用固定时长的主线程看门狗推断，避免把短暂卡顿、调试暂停或系统负载误报为 ANR。记录保存在微信私有目录 `Hchat/crash/`，下次进入稳定 Activity 后用 Miuix 弹窗展示；点击日志区域或“复制日志”会复制完整内容，用户关闭弹窗后归档为 `last_crash.log` 并避免重复弹出，Activity 切换或写盘失败时保留待展示记录。关闭开关会立即取消待展示弹窗并清理尚未归档的 Java、Native、ANR 记录，同时推进退出记录基线，后续重新开启不会补弹关闭期间的旧异常；`last_crash.log` 继续保留。`OutOfMemoryError` 的 `Failed to allocate` 类型不记录、不弹窗。
 
@@ -286,7 +296,7 @@ Protobuf 抓包复用 `ProtobufPacketHook` 的唯一网络入口，通过 `onPro
 
 插件列表里的单插件开关必须实时生效：新插件默认关闭，打开时立刻执行对应目录的 `main.java`，关闭时立刻卸载对应插件。加载失败时自动关闭该插件，Toast 文案固定为 `加载[插件名]失败，已自动关闭`，不要在 Toast 里显示完整异常。插件加载失败必须写入当前插件目录的 `log.txt`，内容保留异常类型和简短 message，不写完整堆栈。`log(...)` 必须写入当前插件目录的 `log.txt`，并同步输出到 LSPosed 日志；`toast(...)` 自动带上当前插件名前缀。
 
-脚本运行时默认导入 `XposedBridge`、`XposedHelpers`、`XC_MethodHook`，同时注入 `XposedBridgeClass`、`XposedHelpersClass`、`XC_MethodHookClass`，脚本可以直接使用 LSPosed/Xposed 原生写法。为了贴近 WA 的脚本体验，还提供轻量封装：`findClass(className)`、`hookBefore(member, callback)`、`hookAfter(member, callback)`、`hookReplace(member, callback)`、`unhook(handle)`。通过这些封装注册的 hook 会按插件 ID 记录，插件关闭或加载失败时会自动清理。
+脚本运行时默认导入 `XposedInterface`、`MethodHook`、`KavaReflector`，并注入对应的 `XposedInterfaceClass`、`MethodHookClass`、`KavaReflectorClass`。这些是类引用，不是框架实例。使用 `findClass(className)`、`hookBefore(member, callback)`、`hookAfter(member, callback)`、`hookReplace(member, callback)`、`unhook(handle)` 管理 Hook。回调参数为模块的 `MethodHook.MethodHookParam`，不再提供旧版框架类。
 
 脚本支持调用模块共享 DexKit，不要在脚本里自行初始化 DexKit。运行时会注入 `dexKit`、`dexKitBridge`、`dexFinder`、`dexBridgeHolder`，以及 `DexKitBridgeClass`、`DexFinderClass`、`DexBridgeHolderClass`。WA 风格简化函数包括 `findClassList(usingStrings)` 和 `findMemberList(usingStrings)`，参数兼容 WA 常见的 `{"keyword"}` 大括号数组、字符串、数组、`Object[]` 或 `List`；返回值分别是可直接使用的 `Class<?>` 列表和可直接配合 `hookBefore/hookAfter` 的 `Member` 列表。`findMemberList` 会同时收集方法命中和类命中的构造函数/方法，尽量保持旧 WA 插件不改写即可迁移。
 
@@ -697,7 +707,7 @@ String avatar = getAvatarUrl("wxid_xxx", true);
 
 - `伪造语音时长` 属于 `语音` 分组，设置单位为秒，范围 1-60；输入框只在开关开启后显示。运行时通过 `MicroMsg.SceneVoice.Recorder` 与 `Stop file success: ` 两个精确字符串定位微信原生录音器类，再从该类中选择唯一的非静态、无参、返回 `long` 的录音长度方法，并在方法执行前直接返回设置的毫秒数；不固定混淆类名、方法名或字段名。已横向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76 的录音器类均只有一个符合条件的方法，且 `Recorder.stop()` 会调用它作为语音长度；8.0.49 与 8.0.76 导出实现均为当前 `elapsedRealtime` 减去录音开始时间。定位结果写入独立 DexKit 缓存。开关开启后，Hchat 公共语音发送 API 在完成 `voiceinfo` 时也统一写入设置值，因此右滑复读、收藏语音、自动回复、红包回复、定时任务和脚本发送等模块语音均使用伪造显示时长；文件真实时长或调用方传入时长仍用于长语音/CDN发送判断，不改变实际音频内容。
 - `兼容低版本小程序` 属于 `杂项` 分组，默认关闭，只保留两条已确认有效的路径。第一条与 WeKit 一致：主进程创建小程序启动请求时，把 `CgiLaunchWxaApp` 的整数 `libVersion` 参数固定替换为 `9999`，使服务端按兼容的基础库版本继续启动；通过 `MicroMsg.AppBrand.CgiLaunchWxaApp|func:1122` 与完整构造日志精确定位 17 参数构造器。第二条处理小程序自己的升级判断：adidas 阿迪达斯 397 版会读取 `wx.getAppBaseInfo().SDKVersion`，低于 `3.5.5` 时调用 `wx.updateWeChatApp()`；当前 3.4.10 基础库会转换为 `private_openUrl` 打开微信官方升级页。功能通过 `private_openUrl`、`rawUrl`、`geta8key_open_webview_appid` 定位该 JSAPI，只在目标为 `support.weixin.qq.com/update` 或 `szsupport.weixin.qq.com/update` 时清空 URL，让原方法返回失败回调并释放跳转锁。公共 WebView 入口不再拦截，因为直接跳过 WebView 只能隐藏升级页，无法恢复已被中止的小程序启动流程。主进程完成两个入口的 DexKit 定位与缓存，`:appbrand*` 子进程从跨进程缓存安装 JSAPI Hook，不额外创建 DexKit。两个入口已横向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76，每版均唯一命中。此前未解决复现样本的 Page/Service 初始化 JSON、`getPublicLibVersion.clientVersion` 和 `SDKVersion` 写入保持删除。功能不修改 `WAVersion.json`、不替换真实基础库，也不补充低版本微信缺失的 JS API；越过版本判断后仍可能因真实能力缺失而无法使用。修改设置后需强制停止并重启微信。
-- `跳过小程序视频广告` 属于 `杂项` 分组，默认关闭。功能在主进程和 `:appbrand*` 子进程精确 Hook `com.tencent.mm.appbrand.commonjni.AppBrandJsBridgeBinding.subscribeHandler(String,String,int,String)`；收到 `onVideoTimeUpdate` 时解析第二个字符串参数的 JSON，把 `position` 改为 `60`、`duration` 改为 `1` 后交给原生 JS 分发，使视频广告满足播放完成条件。该非混淆类名、方法名、四参数签名、`mJsRuntimeInst` 字段读取和 `nativeSubscribeHandler` 调用已横向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76，均保持一致；入口使用精确反射定位，不运行 DexKit。修改设置后需强制停止并重启微信。
+- `跳过小程序视频广告` 属于 `杂项` 分组，默认关闭。功能在主进程和 `:appbrand*` 子进程精确 Hook `com.tencent.mm.appbrand.commonjni.AppBrandJsBridgeBinding.subscribeHandler(String,String,int,String)`；收到 `onVideoTimeUpdate` 时解析第二个字符串参数的 JSON，把 `position` 改为 `60`、`duration` 改为 `1` 后交给原生 JS 分发，使视频广告满足播放完成条件。该非混淆类名、方法名、四参数签名、`mJsRuntimeInst` 字段读取和 `nativeSubscribeHandler` 调用已横向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76，均保持一致；入口使用精确反射定位，不运行 DexKit。完整模式下，主进程的开关即时生效。已打开的小程序需重载对应进程或重启微信。
 - `跳过全局小程序开屏广告` 属于 `杂项` 分组，默认关闭。功能拦截微信 `AppBrandSplashAd` 的全局广告资格判断，开关开启时直接返回 `false`，使小程序不进入开屏广告创建和展示链路。主进程通过 `MicroMsg.AppBrandAdUtils[AppBrandSplashAd]` 与 `isAdContact, appId:%s, canShowAd:%s` 两个精确字符串唯一定位单参数布尔方法，并写入运行环境隔离的 DexKit 缓存；`:appbrand*` 子进程从跨进程缓存重新解析并安装同一 Hook，缓存尚未生成时通过统一 `DexInstallScheduler` 有限补装，不在子进程创建 DexKit。该入口已横向确认微信 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74`、`8.0.76` 均唯一命中；8.0.49 参数为小程序运行时，后续版本参数为 `AppBrandInitConfigWC`，运行时不固定混淆类名或参数类型。修改设置后需强制停止并重启微信。
 - `虚拟定位` 同步自下游 `liuyuehua666/Hchat2`，位于 `杂项` 分组并默认关闭。设置页可通过微信原生 `com.tencent.mm.plugin.location.ui.RedirectUI` 和 `map_view_type=8` 搜索选点，也可手动输入纬度 `-90~90`、经度 `-180~180`。选点结果优先读取结构化的 `kwebmap_slat` / `kwebmap_lng`，再读取 `KLocationIntent` 中七版稳定的纬度 `d`、经度 `e` 字段，并保留下游字符串格式解析作为末级兼容。运行时用 `MicroMsg.SLocationListener`、`MicroMsg.SLocationListenerWgs84`、`MicroMsg.DefaultTencentLocationManager` 三组精确字符串锚点定位 `onLocationChanged(TencentLocation,int,String)`，把描述符写入 `DexMethodCache`；收到首个定位对象时只 Hook 其具体非抽象 `getLatitude()` / `getLongitude()`，关闭功能时保持原值。主进程负责 DexKit 定位，`:appbrand*` 子进程通过跨进程缓存重新解析同一批方法，不在子进程创建 DexKit，因此同时覆盖微信普通页面和小程序定位。回调结构、`RedirectUI`、`map_view_type`、`KLocationIntent` 及结构化经纬度返回字段已横向确认 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.76。
 - `语音转发保存` 属于实用功能，设置页拆成 `聊天语音转发`、`聊天语音保存`、`多选语音转发`、`多选语音合并`、`收藏语音转发`、`收藏语音保存` 六个开关；旧版总开关只继续作为原有五项的默认值，新增加的多选语音合并默认关闭。开启后普通聊天语音和收藏语音长按菜单按开关显示 `转发[H]`、`保存[H]`；多选至少两条语音时显示 `合并语音[H]`，点击后通过模块弹窗选择转发或保存。合并过程在后台按多选顺序把每条语音统一解码为 24 kHz 单声道 PCM，再重新编码为一条 Silk 语音，不直接拼接原始 Silk 或 MP3 文件；选择转发时先显示联系人选择器，用户确认目标后再后台合并，并通过 `WeChatApis.media().voices().send(...)` 作为一条微信语音消息发送，避免转码期间阻塞联系人选择；选择保存时才转换为 MP3 并写入 `/storage/emulated/0/Android/media/com.tencent.mm/Hchat/Voice/Hchat_merged_voice_时间.mp3`。转发使用的临时 Silk 在发送或取消后清理，合并加载窗关闭后必须等下一帧再执行发送或后续界面操作，弹窗根视图的清理失败不能遗留全屏触摸遮罩。通用转发功能的 `转发收藏` 开启时，收藏语音长按菜单只保留通用 `转发[H]` 和原有保存项，避免重复。单条和多选语音转发都在独立单线程队列中逐条执行，每次发送之间保留 500ms 间隔；公共语音 API 只把微信要求的最终发送步骤切回主线程，不再在一个主线程消息中遍历完整收件人列表。聊天语音时长与右滑复读共用 `VoiceMessageDurationResolver`，优先读取当前原生消息对象字段，再解析 `fileName:duration:flag` content，均无时长时按 FileName 读取原生 `voiceinfo.VoiceLength`；联系人选择用 Miuix `WindowDialog`，列表需要有头像、搜索以及 `全部 / 好友 / 群聊 / 标签` 分组筛选，标签分组可先选某个好友标签，再勾选该标签里的一个或多个好友发送；底部全选/取消全选只作用于当前筛选和搜索结果，底栏按钮不能使用过低的固定高度导致系统字体缩放时裁字；单条保存仍在后台转成 MP3 并写入同一 `Voice` 目录。
@@ -845,7 +855,7 @@ Object text = invokeMethod("hello", "substring", 2, new Object[]{1, 3});
 Object builder = createInstance(StringBuilder.class, 1, new Object[]{"Hchat"});
 ```
 
-通过 `hookBefore`、`hookAfter`、`hookReplace` 注册的 Hook 会在插件关闭或加载失败时自动清理。脚本也可以直接使用原生 `XposedBridge` / `XposedHelpers` / `XC_MethodHook`、Java 反射，以及 `KavaReflector`。DexKit 只能使用模块共享实例，不要在脚本里自行初始化。
+通过 `hookBefore`、`hookAfter`、`hookReplace` 注册的 Hook 会在插件关闭或加载失败时自动清理。提前释放时使用 `unhook(handle)`，以便同时移除插件和注册表中的引用。反射使用 `KavaReflector`；DexKit 只能使用模块共享实例，不要在脚本里自行初始化。
 
 ### 脚本插件 API 范围
 
@@ -1222,7 +1232,7 @@ private fun FeatureSettingsPage(
 - 点击视频号菜单时只从当前回调参数、点击监听对象的直属字段和一层 holder 字段提取媒体，不做无界对象图扫描，避免误复制或下载相邻视频。当前 `FinderItem` 的普通媒体 JSON 缺少 `media_cdn_info.pcdn_url` 时，会按相同下标读取 `getMediaExtList()` 并合并扩展媒体里的 PCDN 直链；扩展数据仍无直链时继续使用现有密链、密钥和详情补全流程。
 - `alt-entry` 的视频号视频下载会从媒体 `spec` 中优先选择 `codingFormat=h265` 的规格，并把对应 `fileFormat` 作为 `X-snsvideoflag` 请求参数写入原始 CDN 密链后下载解密，避免 PCDN 或默认空规格返回 H.266/VVC 视频。没有 H.265 规格或原始密链不可用时保留原下载流程；规格字段已横向确认微信 `8.0.49`、`8.0.58`、`8.0.66`、`8.0.68`、`8.0.72`、`8.0.74`、`8.0.76`。
 - 视频号聊天分享 XML 先隔离完整 `finderFeed` 节，再用 PullParser `nextText()` 直接读取 `mediaList/media` 叶子字段。ARSCLib 会把 `org.xmlpull.v1` 实现带入最终 APK，R8 full mode 如果混淆这套公共接口，会把 Android `Xml.newPullParser()` 返回的系统解析器错误强转为 APK 内置实现，运行时触发 `ClassCastException`；发布规则必须完整 keep `org.xmlpull.v1.**`，让视频号和普通视频 XML 在 R8 与无 R8 下都通过系统接口调用。解析异常按 10 秒限频记录原始 Throwable、输入长度和内容哈希，不能再静默转换成 `null`；媒体入口、补齐成功、普通未命中和回调检测的临时诊断日志不保留。
-- 娱乐页签内二级 `群聊` 分组包含实名尾巴、群昵称自定义颜色和群成员头衔；`状态` 分组包含解除状态词长度限制；`聊天` 分组包含修改聊天记录；`抓包` 分组包含 Protobuf 抓包/发包。
+- 娱乐页签内二级 `群聊` 分组包含实名尾巴、群昵称自定义颜色和群成员头衔；`状态` 分组包含解除状态词长度限制；`聊天` 分组包含修改聊天记录；`抓包` 分组包含 Protobuf 抓包/发包。`调试` 分组包含热重载和捕获异常日志。
 - `设置` 页签把全局 UI 选项存到 `Hchat_miuix_ui`：`floating_nav` 和 `glass_nav`。
 - 模块自己的设置使用 `HchatStorage.preferences(context, name)`。日常读写由 FastKV 处理，路径在微信私有 `Hchat/` 目录，不在 Android `shared_prefs/`。
 - FastKV 可能为同一个配置名创建 `.kva/.kvb` 文件。`HchatStorage` 不再迁移旧存储数据。功能代码不要直接实例化 FastKV。
@@ -1385,7 +1395,7 @@ APKSIGNER=$(find "$SDK/build-tools" -path '*/apksigner' -type f 2>/dev/null | so
 - 通过 `subscribe` 注册的 EventBus 订阅
 - 传给 `trackSubscription` 的 API 订阅
 
-原始 Xposed Hook 应使用 `HookRegistry.get().hook(...)`，单独解除时使用 `HookRegistry.get().unhook(handle)`，同时释放 Xposed 注册和模块注册表中的强引用。脚本手动解除、关闭及加载失败清理均走该入口，避免反复重载保留旧回调及解释器。
+原始 Xposed Hook 应通过 `HookRegistry` 注册，单独解除时使用 `HookRegistry.get().unhook(handle)`，同时释放 Xposed 注册和模块注册表中的强引用。脚本手动解除、关闭及加载失败清理均走该入口，避免反复重载保留旧回调及解释器。
 
 普通功能的延迟任务、去重和限频统一使用 `WeChatApis.runtime().tasks()`，不要在功能内自建 timer。脚本 `delay()` 因需要按每次加载实例取消，使用独立的生命周期管理：主进程仍在主线程回调，小程序进程使用共享的两线程调度器，关闭、重载及加载失败取消该实例尚未执行的任务。每实例最多等待 128 项、每进程最多等待 512 项，超限跳过并限频记录；已开始执行的用户脚本不能被强制终止，旧实例不能继续追加延迟任务。
 
@@ -1436,7 +1446,7 @@ sFastMyWxid
 - DexKit 成功命中日志必须放在 `VERBOSE=false` 或冒烟/调试开关后面。
 - 启动兼容性检查可以自动运行，但只能打印缺失项。
 - 数据库变更等高频事件必须按表过滤并限频。
-- 除非相关调试设置已开启，功能代码不要为普通业务流程调用 `XposedBridge.log(...)`。
+- 除非相关调试设置已开启，功能代码不要为普通业务流程调用 `HLog.i(...)`。
 
 ## 群昵称自定义颜色
 
@@ -1930,10 +1940,17 @@ WeChatApis.runtime().tasks().runThrottled("example_rate:$talker", 3000) {
 }
 ```
 
-安装 Xposed Hook：
+高频或需要热重载交接的内置 Hook 使用 `HookRegistry.get().intercept(method, id) { chain -> … }`。ID 在同一目标、同一优先级内必须稳定且区分功能；重复注册只保留最新回调。这条路径使用框架的 `PROTECTIVE` 异常模式。只读时直接调用 `chain.proceed()`，需要改参时再复制参数；下游抛错不能重试。
+
+- `FeatureManager` 使用 `withOwner` 关联同步安装，`DexInstallScheduler` 在后台安装时恢复归属；自行启动的线程不会自动继承归属。无归属的命名 Hook 按 ID 前缀归组，其余归入共享入口。面板区分同代同槽位替换与跨代交接，注册失败按归属保留最近的类型和方法名（最多 32 组）。
+- `LiveHookFeature` 仅用于不依赖共享任务的简单功能。去除朋友圈广告、解除状态词长度限制、跳过小程序视频广告在完整主进程监听各自的 FastKV 开关，关闭时按归属卸载，销毁时注销监听，过期代次禁止重新安装。已有页面内容不会回滚，其他进程不会同步安装。
+- 启动耗时只覆盖功能管理器的本轮初始化和同步安装。后台安装另计耗时与尝试次数，不包含队列等待。方法缓存每次读取只记一次；列表至少一个成员解析成功即算命中，写入和清理不计数。
+- `HookMonitor` 只在本进程显式开启采样后，每个句柄首条及此后每 64 次抽一次，扣除下游执行时间。统计只保留在当前注册句柄上，不采集业务参数。适配层回调异常及采样时可辨认的原生回调异常在 10 秒内累计 5 次后，该 Hook 直通 30 秒。原方法抛出的异常不计为回调失败。
+
+需要独立注册多个回调的脚本及其他 before/after 路径仍通过 `HookRegistry` 注册 `MethodHook`，返回框架的 `HookHandle`。回调修改 `param.args` 后由适配层调用一次 `chain.proceed`；在前置回调中设置结果或异常则跳过后续调用链。
 
 ```kotlin
-HookRegistry.get().hook(method, object : XC_MethodHook() {
+HookRegistry.get().hook(method, object : MethodHook() {
     override fun afterHookedMethod(param: MethodHookParam) {
         // hook body
     }
@@ -2025,7 +2042,7 @@ fun onEvent() {
 
 DexFinder 将 Protobuf 基类描述与其它类一起保存到现有版本/热更新/加载器指纹限定的缓存；旧缓存没有该项时补定位一次，之后复用。公共 API 缓存命中后的其它补定位保持执行。
 
-NativeLibraryLoader 只记录同一模块 ClassLoader 下已经成功加载的库；后续调用跳过 APK 路径查找、ZIP 打开、跨进程文件锁和目录清理，失败及异常不缓存，仍可重试。ARM 32/64 位选择与原提取校验流程保持一致。
+模块在 `onModuleLoaded` 中读取 API 102 的 `getModuleApplicationInfo().sourceDir`，Native 库、终端和资源读取共用该路径；不要从类加载器字符串推测模块位置。微信 DexKit 查询仍使用 `PackageReadyParam` 中的宿主 APK 路径。NativeLibraryLoader 仅缓存同一模块 ClassLoader 成功加载的库，失败可以重试。本分支只支持 64 位微信和 arm64-v8a。
 
 以上为 2026-09-11 的历史记录；当前 `alt-entry` 已改为仅支持 `arm64-v8a` 和 64 位微信进程，ABI 支持范围以本文当前 Gradle 接入约定为准。
 
