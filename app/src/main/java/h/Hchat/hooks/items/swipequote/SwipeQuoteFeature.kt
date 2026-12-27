@@ -533,7 +533,13 @@ private class SwipeQuoteAdapter(
         // would clear the state before RecyclerView dispatches it to itself.
         if (fromIntercept &&
             (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL)
-        ) return state.dragging
+        ) {
+            if (!state.dragging) {
+                state.hit = null
+                state.tracking = false
+            }
+            return state.dragging
+        }
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 resetSwipeVisual(state)
@@ -560,6 +566,7 @@ private class SwipeQuoteAdapter(
                 if (!state.dragging && abs(dy) > dp(32f) && abs(dy) > abs(dx) * 1.2f) {
                     resetSwipeVisual(state)
                     state.tracking = false
+                    state.hit = null
                     return false
                 }
                 if (!state.dragging) {
@@ -593,7 +600,7 @@ private class SwipeQuoteAdapter(
                 val activeHit = state.hit ?: hit
                 val triggered = if (event.actionMasked == MotionEvent.ACTION_UP && state.armed && activeHit != null) {
                     when (state.direction) {
-                        SwipeDirection.LEFT_QUOTE -> showNativeQuote(activeHit.row, activeHit.target)
+                        SwipeDirection.LEFT_QUOTE -> activeHit.row?.let { showNativeQuote(it, activeHit.target) } == true
                         SwipeDirection.RIGHT_REPEAT -> repeatNativeMessage(activeHit.target)
                         SwipeDirection.NONE -> false
                     }
@@ -620,7 +627,7 @@ private class SwipeQuoteAdapter(
     }
 
     private fun updateSwipeVisual(state: TouchState, hit: QuoteHit, drag: Float) {
-        val row = hit.row
+        val row = hit.row ?: return
         if (state.visualRow !== row) {
             resetSwipeVisual(state)
             state.visualRow = row
@@ -1564,9 +1571,19 @@ private class SwipeQuoteAdapter(
         }
     }
 
-    private data class QuoteHit(val row: View, val target: QuoteTarget)
+    private class QuoteHit(row: View, val target: QuoteTarget) {
+        private val rowRef = WeakReference(row)
+        val row: View? get() = rowRef.get()
+    }
 
-    private data class QuoteTarget(val talker: String, val msgId: Long, val nativeMessage: Any?)
+    private class QuoteTarget(
+        val talker: String,
+        val msgId: Long,
+        nativeMessage: Any?
+    ) {
+        private val nativeMessageRef = nativeMessage?.let(::WeakReference)
+        val nativeMessage: Any? get() = nativeMessageRef?.get()
+    }
 
     private data class RepeatMessageSelection(
         val message: WeChatMessage,
@@ -1584,7 +1601,12 @@ private class SwipeQuoteAdapter(
         var downX = 0f
         var downY = 0f
         var hit: QuoteHit? = null
-        var visualRow: View? = null
+        private var visualRowRef: WeakReference<View>? = null
+        var visualRow: View?
+            get() = visualRowRef?.get()
+            set(value) {
+                visualRowRef = value?.let(::WeakReference)
+            }
         var startTranslationX = 0f
         var direction = SwipeDirection.NONE
         var tracking = false

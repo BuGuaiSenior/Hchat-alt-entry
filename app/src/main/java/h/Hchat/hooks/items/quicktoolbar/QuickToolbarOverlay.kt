@@ -240,6 +240,7 @@ internal class QuickToolbarOverlay(
 
         override fun onWindowVisibilityChanged(visibility: Int) {
             super.onWindowVisibilityChanged(visibility)
+            owner.syncVisibility(this)
             if (destroyed) return
             if (visibility != View.VISIBLE) {
                 windowBackgrounded = true
@@ -253,11 +254,17 @@ internal class QuickToolbarOverlay(
             }
         }
 
+        override fun onVisibilityAggregated(isVisible: Boolean) {
+            super.onVisibilityAggregated(isVisible)
+            owner.syncVisibility(this)
+        }
+
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
             owner.install(this)
             owner.install(composeView)
             owner.installComposition(composeView)
+            owner.syncVisibility(this)
             fastPathValid = false
             scheduleLayoutSync()
         }
@@ -358,6 +365,7 @@ internal class QuickToolbarOverlay(
         ChatFooterChromeCoordinator.clearToolbar(chatFooter)
         restoreFooterDivider()
         (host.parent as? ViewGroup)?.removeView(host)
+        runCatching { composeView.disposeComposition() }
         attachedParentRef = null
         backdropSourceState = null
         scrollTrackState = null
@@ -380,6 +388,8 @@ internal class QuickToolbarOverlay(
         if (host.visibility != View.GONE) {
             host.visibility = View.GONE
         }
+        backdropSourceState = null
+        scrollTrackState = null
         ChatFooterChromeCoordinator.clearToolbar(chatFooter)
         restoreFooterDivider()
     }
@@ -474,16 +484,22 @@ internal class QuickToolbarOverlay(
         }
     }
 
+    private var subscribedVtoRef: WeakReference<ViewTreeObserver>? = null
+
     private fun attachListeners() {
         val vto = chatFooter.viewTreeObserver
         if (vto.isAlive) {
+            vto.removeOnPreDrawListener(preDrawListener)
             vto.addOnPreDrawListener(preDrawListener)
+            subscribedVtoRef = WeakReference(vto)
         }
         chatFooter.addOnLayoutChangeListener(layoutListener)
         host.addOnLayoutChangeListener(layoutListener)
     }
 
     private fun detachListeners() {
+        subscribedVtoRef?.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDrawListener)
+        subscribedVtoRef = null
         val vto = chatFooter.viewTreeObserver
         if (vto.isAlive) {
             vto.removeOnPreDrawListener(preDrawListener)
@@ -493,19 +509,19 @@ internal class QuickToolbarOverlay(
     }
 
     private fun canSkipPreDraw(): Boolean {
-        if (!fastPathValid || cachedVisibleCount <= 0) return false
-        val parent = attachedParentRef?.get() ?: return false
-        if (host.parent !== parent || host.visibility != View.VISIBLE) return false
-        val cfg = configState
-        if (!cfg.enabled || cfg != lastAppliedConfig) return false
-        if (!chatFooter.isAttachedToWindow ||
+        val hidden = !chatFooter.isAttachedToWindow ||
             chatFooter.windowVisibility != View.VISIBLE ||
             !chatFooter.isShown ||
             chatFooter.visibility != View.VISIBLE ||
             chatFooter.alpha <= 0.01f
-        ) {
-            return false
+        if (hidden && host.visibility == View.GONE && backdropSourceState == null) {
+            return true
         }
+        if (!fastPathValid || cachedVisibleCount <= 0 || hidden) return false
+        val parent = attachedParentRef?.get() ?: return false
+        if (host.parent !== parent || host.visibility != View.VISIBLE) return false
+        val cfg = configState
+        if (!cfg.enabled || cfg != lastAppliedConfig) return false
         if (backdropSourceState?.isAttachedToWindow != true) return false
         if (isNightMode(activity ?: context) != isDarkState) return false
         val floatingActive = ChatFooterChromeCoordinator.isFloatingFooterActive(chatFooter)

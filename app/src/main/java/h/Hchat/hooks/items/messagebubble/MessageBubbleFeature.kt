@@ -106,9 +106,10 @@ private class MessageBubbleRenderer(
             HookRegistry.get().hook(method, object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     val state = captureBindState(param.args)
+                    val priorGlass = state.root?.let(::captureBoundLiquidGlass)
                     state.root?.let(::restoreBoundBubble)
                     val stack = bindStates.get() ?: ArrayDeque<BindState>().also(bindStates::set)
-                    stack.addLast(state)
+                    stack.addLast(state.copy(priorGlass = priorGlass))
                 }
 
                 override fun afterHookedMethod(param: MethodHookParam) {
@@ -117,7 +118,7 @@ private class MessageBubbleRenderer(
                     if (stack.isEmpty()) bindStates.remove()
                     val boundHolder = state.root?.tag?.takeIf(::isNativeMessageHolder)
                         ?: state.nativeHolder
-                    applyBubble(param.args, state.copy(nativeHolder = boundHolder))
+                    applyBubble(param.args, state.copy(nativeHolder = boundHolder), state.priorGlass)
                 }
             })
             adapterBindInstalled = true
@@ -135,6 +136,20 @@ private class MessageBubbleRenderer(
         return BindState(root, nativeHolder)
     }
 
+    private fun captureBoundLiquidGlass(root: View): java.util.IdentityHashMap<View, LiquidGlassDrawable>? {
+        val bound = root.getTag(R.id.hchat_message_bubble_target) ?: return null
+        var map: java.util.IdentityHashMap<View, LiquidGlassDrawable>? = null
+        fun record(v: View) {
+            val bg = v.background as? LiquidGlassDrawable ?: return
+            (map ?: java.util.IdentityHashMap<View, LiquidGlassDrawable>(2).also { map = it })[v] = bg
+        }
+        when (bound) {
+            is View -> record(bound)
+            is Collection<*> -> bound.filterIsInstance<View>().forEach(::record)
+        }
+        return map
+    }
+
     private fun restoreBoundBubble(root: View) {
         when (val bound = root.getTag(R.id.hchat_message_bubble_target)) {
             is View -> restoreOriginal(bound)
@@ -143,7 +158,11 @@ private class MessageBubbleRenderer(
         root.setTag(R.id.hchat_message_bubble_target, null)
     }
 
-    private fun applyBubble(args: Array<Any?>?, state: BindState) {
+    private fun applyBubble(
+        args: Array<Any?>?,
+        state: BindState,
+        priorGlass: java.util.IdentityHashMap<View, LiquidGlassDrawable>? = null
+    ) {
         val root = state.root ?: return
         val message = resolveNativeMessageFromArgs(args)
         val messageType = message?.let {
@@ -235,7 +254,8 @@ private class MessageBubbleRenderer(
                     kind = kind,
                     outgoing = outgoing,
                     darkMode = darkMode,
-                    config = liquidGlassConfig
+                    config = liquidGlassConfig,
+                    reusable = priorGlass?.get(target)
                 )
                 val recommendedColor = if (autoTextContrast) {
                     if (darkMode) Color.WHITE else Color.BLACK
@@ -274,7 +294,8 @@ private class MessageBubbleRenderer(
         kind: MessageBubbleKind,
         outgoing: Boolean,
         darkMode: Boolean,
-        config: MessageBubbleLiquidGlassConfig
+        config: MessageBubbleLiquidGlassConfig,
+        reusable: LiquidGlassDrawable? = null
     ): Drawable {
         val density = target.resources.displayMetrics.density
         val alphaFactor = config.glassAlpha / 100f
@@ -302,6 +323,10 @@ private class MessageBubbleRenderer(
             bottomSurfaceColor = bottomColor,
             borderWidthDp = 0.55f
         )
+        val existing = reusable ?: (target.background as? LiquidGlassDrawable)
+        if (existing != null && existing.matches(style, density)) {
+            return existing
+        }
         return LiquidGlassDrawable(
             hostViewRef = WeakReference(target),
             style = style,
@@ -1237,7 +1262,8 @@ private class MessageBubbleRenderer(
 
     private data class BindState(
         val root: View?,
-        val nativeHolder: Any?
+        val nativeHolder: Any?,
+        val priorGlass: java.util.IdentityHashMap<View, LiquidGlassDrawable>? = null
     )
 
     private companion object {

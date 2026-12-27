@@ -11,6 +11,7 @@ import h.Hchat.hooks.core.FeatureRegistry;
 import h.Hchat.hooks.core.FeatureContext;
 import h.Hchat.hooks.core.DexInstallScheduler;
 import h.Hchat.hooks.core.FeatureManager;
+import h.Hchat.hooks.core.HchatMemoryTrimmer;
 import h.Hchat.hooks.core.HookRegistry;
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature;
 import h.Hchat.hooks.items.custombottombar.CustomBottomBarFeature;
@@ -412,6 +413,10 @@ public class ModuleEntry implements IXposedHookLoadPackage {
             nativeLibraryLoader.loadDexKit(hostContext, getClass().getClassLoader());
             nativeLibraryLoader.loadSilkCodec(hostContext, getClass().getClassLoader());
 
+            if (hostContext instanceof Application) {
+                HchatMemoryTrimmer.install((Application) hostContext);
+            }
+
             // 2. 创建模块自身 Context
             Context moduleContext = createModuleContext(hostContext);
             ConfigStore configStore = new ConfigStore(hostContext);
@@ -543,7 +548,7 @@ public class ModuleEntry implements IXposedHookLoadPackage {
             DexKitBridge cached = DEXKIT_BRIDGES.get(key);
             if (cached != null) return cached;
             // 仅缓存轻量入口；实际查询才加载，连续空闲 30 秒后释放 native 分析资源。
-            DexKitBridge bridge = DexKitBridge.createManaged(apkPath, 30_000L);
+            DexKitBridge bridge = DexKitBridge.createManaged(apkPath, 8_000L);
             DEXKIT_BRIDGES.put(key, bridge);
             return bridge;
         }

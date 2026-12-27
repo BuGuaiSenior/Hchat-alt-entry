@@ -1422,7 +1422,12 @@ internal object AvatarMemoryCache {
             totalBytes -= oldest.next().value.bytes
             oldest.remove()
         }
-        // 缓存淘汰只释放引用；Compose 中仍显示的头像不能主动 recycle。
+    }
+
+    @Synchronized
+    fun clear() {
+        bitmaps.clear()
+        totalBytes = 0L
     }
 }
 

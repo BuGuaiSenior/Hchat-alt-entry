@@ -90,13 +90,26 @@ private class QuickContactEditRuntime(
     )
     private data class UpdateResult(val success: Boolean, val message: String)
 
+    private class WeakMenuTarget(
+        activity: Activity,
+        val talker: String,
+        val allowOpenIm: Boolean = false,
+        val isGroup: Boolean = false
+    ) {
+        private val activityRef = WeakReference(activity)
+        fun resolve(): MenuTarget? = activityRef.get()?.let {
+            MenuTarget(it, talker, allowOpenIm = allowOpenIm, isGroup = isGroup)
+        }
+    }
+
     private val prefs = HchatStorage.preferences(context.hostContext(), QuickContactEditSettings.PREFS_NAME)
     private val main = Handler(Looper.getMainLooper())
     private val hookedMethods = ConcurrentHashMap.newKeySet<Method>()
-    private val bindings = Collections.synchronizedMap(WeakHashMap<MenuItem, MenuTarget>())
-    private val snsMenuBindings = Collections.synchronizedMap(WeakHashMap<MenuItem, MenuTarget>())
+    private val bindings = Collections.synchronizedMap(WeakHashMap<MenuItem, WeakMenuTarget>())
+    private val snsMenuBindings = Collections.synchronizedMap(WeakHashMap<MenuItem, WeakMenuTarget>())
+
     @Volatile
-    private var pendingSnsMenuTarget: MenuTarget? = null
+    private var pendingSnsMenuTarget: WeakMenuTarget? = null
     private val avatarBindings = Collections.synchronizedMap(WeakHashMap<View, AvatarBinding>())
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == QuickContactEditSettings.KEY_ENABLE && !enabled()) {
@@ -124,12 +137,15 @@ private class QuickContactEditRuntime(
         }
     }
 
-    private data class AvatarBinding(
+    private class AvatarBinding(
         var activity: WeakReference<Activity>,
         var talker: String,
-        val originalListener: View.OnLongClickListener?,
+        originalListener: View.OnLongClickListener?,
         val originalLongClickable: Boolean
-    )
+    ) {
+        private val originalListenerRef = originalListener?.let(::WeakReference)
+        val originalListener: View.OnLongClickListener? get() = originalListenerRef?.get()
+    }
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
@@ -188,7 +204,7 @@ private class QuickContactEditRuntime(
         menu.removeItem(SNS_MENU_ITEM_ID)
         snsMenuBindings.clear()
         pendingSnsMenuTarget = null
-        val target = MenuTarget(activity, talker, allowOpenIm = true)
+        val target = WeakMenuTarget(activity, talker, allowOpenIm = true)
         val item = menu.add(0, SNS_MENU_ITEM_ID, menu.size(), MENU_TITLE)
         snsMenuBindings[item] = target
         pendingSnsMenuTarget = target
@@ -198,8 +214,9 @@ private class QuickContactEditRuntime(
         if (!enabled()) return
         val item = param.args?.firstNotNullOfOrNull { it as? MenuItem } ?: return
         if (item.itemId != SNS_MENU_ITEM_ID) return
-        val target = snsMenuBindings.remove(item) ?: pendingSnsMenuTarget ?: return
+        val pending = pendingSnsMenuTarget
         pendingSnsMenuTarget = null
+        val target = (snsMenuBindings.remove(item) ?: pending)?.resolve() ?: return
         param.result = if (method.returnType == Boolean::class.javaPrimitiveType) true else null
         main.post { showActions(target) }
     }
@@ -400,11 +417,17 @@ private class QuickContactEditRuntime(
         if (!installMenuClickHook(param.thisObject)) return
         val target = resolveTarget(param.thisObject) ?: return
         menu.removeItem(MENU_ITEM_ID)
+        bindings.clear()
         val groupId = runCatching { menu.getItem(0).groupId }.getOrDefault(0)
         val title = if (target.isGroup) GROUP_MENU_TITLE else MENU_TITLE
         val item = menu.add(groupId, MENU_ITEM_ID, 0, title)
         moveMenuItemToFront(menu, item, MENU_ITEM_ID)
-        bindings[item] = target
+        bindings[item] = WeakMenuTarget(
+            target.activity,
+            target.talker,
+            allowOpenIm = target.allowOpenIm,
+            isGroup = target.isGroup
+        )
     }
 
     private fun installMenuClickHook(listener: Any?): Boolean {
@@ -436,7 +459,7 @@ private class QuickContactEditRuntime(
         if (!enabled()) return
         val item = param.args?.getOrNull(0) as? MenuItem ?: return
         if (item.itemId != MENU_ITEM_ID) return
-        val target = bindings.remove(item) ?: return
+        val target = bindings.remove(item)?.resolve() ?: return
         param.result = null
         main.post { showActions(target) }
     }

@@ -79,6 +79,12 @@ internal object ConversationTabsRuntime {
     private val bitmaps = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+
+    fun clearBitmapCache() {
+        synchronized(reloadLock) {
+            bitmaps.evictAll()
+        }
+    }
     @Volatile private var context: FeatureContext? = null
     private var hookedMainUi: Class<*>? = null
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
@@ -245,6 +251,17 @@ internal object ConversationTabsRuntime {
                 composeOwner.install(this)
                 composeOwner.install(composeView)
                 composeOwner.installComposition(composeView)
+                composeOwner.syncVisibility(this)
+            }
+
+            override fun onWindowVisibilityChanged(visibility: Int) {
+                super.onWindowVisibilityChanged(visibility)
+                composeOwner.syncVisibility(this)
+            }
+
+            override fun onVisibilityAggregated(isVisible: Boolean) {
+                super.onVisibilityAggregated(isVisible)
+                composeOwner.syncVisibility(this)
             }
 
             override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -434,7 +451,7 @@ internal object ConversationTabsRuntime {
         if (!host.root.isShown || actionBar == null || !actionBar.isShown ||
             actionBar.height <= 0 || host.fixedParent.height <= 0 ||
             list?.parent !== host.root || stripHeight <= 0) {
-            host.strip.visibility = View.INVISIBLE
+            host.strip.visibility = if (stripHeight > 0 && !host.root.isShown) View.GONE else View.INVISIBLE
             return true
         }
         val spacerHeightPx = (CONVERSATION_TABS_SPACER_HEIGHT_DP.value *

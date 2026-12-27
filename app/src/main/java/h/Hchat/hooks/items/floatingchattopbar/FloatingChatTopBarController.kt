@@ -258,6 +258,7 @@ internal class FloatingChatTopBarController(
 
         override fun onWindowVisibilityChanged(visibility: Int) {
             super.onWindowVisibilityChanged(visibility)
+            owner.syncVisibility(this)
             if (destroyed) return
             if (visibility != View.VISIBLE) {
                 windowBackgrounded = true
@@ -271,11 +272,17 @@ internal class FloatingChatTopBarController(
             }
         }
 
+        override fun onVisibilityAggregated(isVisible: Boolean) {
+            super.onVisibilityAggregated(isVisible)
+            owner.syncVisibility(this)
+        }
+
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
             owner.install(this)
             owner.install(composeView)
             owner.installComposition(composeView)
+            owner.syncVisibility(this)
         }
     }
 
@@ -309,11 +316,22 @@ internal class FloatingChatTopBarController(
         override fun onInterceptTouchEvent(ev: MotionEvent?): Boolean = false
         override fun onTouchEvent(event: MotionEvent?): Boolean = false
 
+        override fun onWindowVisibilityChanged(visibility: Int) {
+            super.onWindowVisibilityChanged(visibility)
+            bannerOwner.syncVisibility(this)
+        }
+
+        override fun onVisibilityAggregated(isVisible: Boolean) {
+            super.onVisibilityAggregated(isVisible)
+            bannerOwner.syncVisibility(this)
+        }
+
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
             bannerOwner.install(this)
             bannerOwner.install(bannerComposeView)
             bannerOwner.installComposition(bannerComposeView)
+            bannerOwner.syncVisibility(this)
         }
     }
 
@@ -394,6 +412,8 @@ internal class FloatingChatTopBarController(
         restore()
         (host.parent as? ViewGroup)?.removeView(host)
         (bannerHost.parent as? ViewGroup)?.removeView(bannerHost)
+        runCatching { composeView.disposeComposition() }
+        runCatching { bannerComposeView.disposeComposition() }
         refsCache = null
         sourceViewState = null
         scrollTrackState = null
@@ -406,6 +426,8 @@ internal class FloatingChatTopBarController(
         bannerOwner.destroy()
     }
 
+    private var subscribedVtoRef: WeakReference<ViewTreeObserver>? = null
+
     private fun scheduleLayoutSync() {
         if (destroyed || !attached || layoutSyncScheduled) return
         layoutSyncScheduled = true
@@ -415,12 +437,16 @@ internal class FloatingChatTopBarController(
     private fun attachListeners() {
         val vto = chatFooter.viewTreeObserver
         if (vto.isAlive) {
+            vto.removeOnPreDrawListener(preDrawListener)
             vto.addOnPreDrawListener(preDrawListener)
+            subscribedVtoRef = WeakReference(vto)
         }
         chatFooter.addOnLayoutChangeListener(layoutListener)
     }
 
     private fun detachListeners() {
+        subscribedVtoRef?.get()?.takeIf { it.isAlive }?.removeOnPreDrawListener(preDrawListener)
+        subscribedVtoRef = null
         val vto = chatFooter.viewTreeObserver
         if (vto.isAlive) {
             vto.removeOnPreDrawListener(preDrawListener)
@@ -475,17 +501,19 @@ internal class FloatingChatTopBarController(
     }
 
     private fun canSkipPreDraw(): Boolean {
-        if (!fastPathValid || !active) return false
-        val config = configState
-        if (!config.enabled || config != lastAppliedConfig) return false
-        if (!chatFooter.isAttachedToWindow ||
+        val hidden = !chatFooter.isAttachedToWindow ||
             chatFooter.windowVisibility != View.VISIBLE ||
             !chatFooter.isShown ||
             chatFooter.visibility != View.VISIBLE ||
             chatFooter.alpha <= 0.01f
+        if (!active && hidden && host.visibility == View.GONE && bannerHost.visibility == View.GONE &&
+            sourceViewState == null
         ) {
-            return false
+            return true
         }
+        if (!fastPathValid || !active || hidden) return false
+        val config = configState
+        if (!config.enabled || config != lastAppliedConfig) return false
         val refs = refsCache ?: return false
         val actionBar = refs.actionBarContainer ?: return false
         val toolbar = refs.toolbar ?: return false
@@ -682,7 +710,11 @@ internal class FloatingChatTopBarController(
         fastPathValid = false
         host.removeCallbacks(resumeRefreshRunnable)
         detachObservedBarListeners()
-        val hadMutations = active || host.parent != null || bannerHost.parent != null ||
+        val hadMutations = active ||
+            host.visibility != View.GONE ||
+            bannerHost.visibility != View.GONE ||
+            sourceViewState != null ||
+            scrollTrackState != null ||
             savedBackgrounds.isNotEmpty() ||
             savedMargins.isNotEmpty() || savedContentTopMargins.isNotEmpty() ||
             savedPaddings.isNotEmpty() || savedStatusBarTopPaddings.isNotEmpty() ||
@@ -698,6 +730,9 @@ internal class FloatingChatTopBarController(
         if (!hadMutations) return
 
         active = false
+        refsCache = null
+        sourceViewState = null
+        scrollTrackState = null
         capsulesState = emptyList()
         bannerCapsulesState = emptyList()
         if (host.visibility != View.GONE) {

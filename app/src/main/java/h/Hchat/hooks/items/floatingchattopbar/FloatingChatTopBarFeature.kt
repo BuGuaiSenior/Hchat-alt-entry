@@ -68,6 +68,7 @@ private class FloatingChatTopBarRuntime(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val attachedFooters = Collections.synchronizedMap(WeakHashMap<View, Boolean>())
     private val controllers = Collections.synchronizedMap(WeakHashMap<View, FloatingChatTopBarController>())
+    private val detachListeners = Collections.synchronizedMap(WeakHashMap<View, View.OnAttachStateChangeListener>())
     private val hooks = ArrayList<XC_MethodHook.Unhook>()
 
     @Volatile
@@ -117,7 +118,18 @@ private class FloatingChatTopBarRuntime(
         override fun onActivityPaused(activity: Activity) = Unit
         override fun onActivityStopped(activity: Activity) = Unit
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-        override fun onActivityDestroyed(activity: Activity) = Unit
+        override fun onActivityDestroyed(activity: Activity) {
+            val cleanup = {
+                val stale = synchronized(controllers) {
+                    controllers.keys.filter { footer ->
+                        !footer.isAttachedToWindow || isViewOwnedByActivity(footer, activity)
+                    }
+                }
+                stale.forEach(::onFooterDetached)
+                h.Hchat.ui.miuix.liquid.SharedChatBackdropHub.pruneStale(activity)
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) cleanup() else mainHandler.post(cleanup)
+        }
     }
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -259,6 +271,10 @@ private class FloatingChatTopBarRuntime(
         }
         synchronized(attachedFooters) { attachedFooters.clear() }
         mainHandler.post {
+            val listeners = synchronized(detachListeners) {
+                detachListeners.entries.map { it.key to it.value }.also { detachListeners.clear() }
+            }
+            listeners.forEach { (footer, listener) -> footer.removeOnAttachStateChangeListener(listener) }
             val snapshot = synchronized(controllers) {
                 controllers.values.toList().also { controllers.clear() }
             }
@@ -317,6 +333,7 @@ private class FloatingChatTopBarRuntime(
         footer: View,
         config: FloatingChatTopBarConfig
     ): FloatingChatTopBarController {
+        ensureDetachListener(footer)
         val controller = synchronized(controllers) {
             controllers.getOrPut(footer) { FloatingChatTopBarController(footer, config) }
         }
@@ -324,10 +341,37 @@ private class FloatingChatTopBarRuntime(
         return controller
     }
 
+    private fun ensureDetachListener(footer: View) {
+        val existing = synchronized(detachListeners) { detachListeners[footer] }
+        if (existing != null) return
+        val listener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                onFooterDetached(v)
+            }
+        }
+        synchronized(detachListeners) {
+            if (detachListeners.containsKey(footer)) return
+            detachListeners[footer] = listener
+        }
+        footer.addOnAttachStateChangeListener(listener)
+    }
+
     private fun onFooterDetached(footer: View) {
         synchronized(attachedFooters) { attachedFooters.remove(footer) }
+        val listener = synchronized(detachListeners) { detachListeners.remove(footer) }
+        if (listener != null) footer.removeOnAttachStateChangeListener(listener)
         val controller = synchronized(controllers) { controllers.remove(footer) }
         controller?.destroy()
+    }
+
+    private fun isViewOwnedByActivity(view: View, activity: Activity): Boolean {
+        var ctx = view.context
+        while (ctx is android.content.ContextWrapper) {
+            if (ctx === activity) return true
+            ctx = ctx.baseContext
+        }
+        return ctx === activity || view.rootView === activity.window?.decorView
     }
 
     companion object {

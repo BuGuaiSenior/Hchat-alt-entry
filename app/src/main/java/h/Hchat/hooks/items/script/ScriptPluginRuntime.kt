@@ -1608,6 +1608,11 @@ object ScriptPluginRuntime {
             h.Hchat.utils.HLog.e("$TAG 插件卸载回调失败: ${loaded.plugin.name} ${it.message}", it)
         }
         bridge?.unhookPlugin(pluginId)
+        runCatching {
+            withInterpreterLock(loaded.interpreter) {
+                loaded.interpreter.nameSpace?.clear()
+            }
+        }
         notifyPluginCatalogChanged()
         return Result.success(Unit)
     }
@@ -1618,6 +1623,7 @@ object ScriptPluginRuntime {
             if (taskId.startsWith(prefix)) canceled.set(true)
         }
     }
+
 
     @Synchronized
     private fun unloadAllPlugins(): Result<Unit> {
