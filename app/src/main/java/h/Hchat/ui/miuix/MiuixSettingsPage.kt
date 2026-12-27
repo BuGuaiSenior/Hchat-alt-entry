@@ -3997,7 +3997,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "加号面板", "表情面板", "表情加号分离", "独立胶囊"
         )
         FloatingChatTopBarFeature.ID -> listOf(
-            "悬浮聊天顶栏", "聊天顶栏", "顶栏", "标题栏", "Telegram", "TG", "液态玻璃",
+            "悬浮聊天顶栏", "聊天顶栏", "顶栏", "标题栏", "会话头像", "顶栏头像", "Telegram", "TG", "液态玻璃",
             "悬浮", "分离胶囊", "状态栏穿透", "圆角", "模糊半径", "折射强度", "边缘色散"
         )
         LiquidGlassMenuFeature.ID -> listOf(

@@ -67,7 +67,8 @@ private class FloatingChatTopBarRuntime(
     private val application = appContext as? Application
     private val prefs = FloatingChatTopBarSettings.preferences(appContext)
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val attachedFooters = Collections.synchronizedMap(WeakHashMap<View, Boolean>())
+    // setUserName can run before attachment. A null value means we only discovered the view.
+    private val footerTalkers = Collections.synchronizedMap(WeakHashMap<View, String?>())
     private val controllers = Collections.synchronizedMap(WeakHashMap<View, FloatingChatTopBarController>())
     private val detachListeners = Collections.synchronizedMap(WeakHashMap<View, View.OnAttachStateChangeListener>())
     private val hooks = ArrayList<HookHandle>()
@@ -90,22 +91,22 @@ private class FloatingChatTopBarRuntime(
                 if (!config.enabled) return@post
                 val cls = chatFooterClassRef ?: return@post
                 val decor = activity.window?.decorView
-                val hasTrackedInWindow = decor != null && synchronized(attachedFooters) {
-                    attachedFooters.keys.any {
+                val hasTrackedInWindow = decor != null && synchronized(footerTalkers) {
+                    footerTalkers.keys.any {
                         cls.isInstance(it) && it.isAttachedToWindow && it.rootView === decor
                     }
                 }
                 if (!hasTrackedInWindow) {
                     discoverLiveFootersInActivity(activity, cls)
                 }
-                val liveFooters = synchronized(attachedFooters) {
-                    attachedFooters.keys.filter {
+                val liveFooters = synchronized(footerTalkers) {
+                    footerTalkers.keys.filter {
                         cls.isInstance(it) && it.isAttachedToWindow && it.windowVisibility == View.VISIBLE
                     }
                 }
                 liveFooters.forEach { footer ->
                     val existing = synchronized(controllers) { controllers[footer] }
-                    if (existing != null) {
+                    if (existing != null && footerTalkers[footer] != null) {
                         existing.notifyWindowResumed()
                     } else {
                         ensureControllerAndApply(footer, config)
@@ -148,8 +149,8 @@ private class FloatingChatTopBarRuntime(
             }
             discoverLiveFootersOnMain()
             val cls = chatFooterClassRef
-            val liveFooters = synchronized(attachedFooters) {
-                attachedFooters.keys.filter {
+            val liveFooters = synchronized(footerTalkers) {
+                footerTalkers.keys.filter {
                     (cls == null || cls.isInstance(it)) && it.isAttachedToWindow
                 }
             }
@@ -205,7 +206,7 @@ private class FloatingChatTopBarRuntime(
                     override fun afterHookedMethod(param: MethodHookParam) {
                         val footer = param.thisObject as? View ?: return
                         if (!chatFooterClass.isInstance(footer)) return
-                        onFooterObserved(footer, conversationChanged = false)
+                        onFooterObserved(footer)
                     }
                 })
             )
@@ -226,7 +227,8 @@ private class FloatingChatTopBarRuntime(
                         override fun afterHookedMethod(param: MethodHookParam) {
                             val footer = param.thisObject as? View ?: return
                             if (!chatFooterClass.isInstance(footer)) return
-                            onFooterObserved(footer, conversationChanged = true)
+                            val talker = (param.args.firstOrNull() as? String).orEmpty().trim()
+                            onFooterObserved(footer, talker)
                         }
                     })
                 )
@@ -250,8 +252,8 @@ private class FloatingChatTopBarRuntime(
             val config = FloatingChatTopBarSettings.read(prefs)
             if (!config.enabled) return@post
             val cls = chatFooterClassRef
-            val liveFooters = synchronized(attachedFooters) {
-                attachedFooters.keys.filter {
+            val liveFooters = synchronized(footerTalkers) {
+                footerTalkers.keys.filter {
                     (cls == null || cls.isInstance(it)) && it.isAttachedToWindow
                 }
             }
@@ -270,7 +272,7 @@ private class FloatingChatTopBarRuntime(
             hooks.clear()
             installed = false
         }
-        synchronized(attachedFooters) { attachedFooters.clear() }
+        footerTalkers.clear()
         mainHandler.post {
             val listeners = synchronized(detachListeners) {
                 detachListeners.entries.map { it.key to it.value }.also { detachListeners.clear() }
@@ -297,7 +299,7 @@ private class FloatingChatTopBarRuntime(
         val decor = activity.window?.decorView ?: return
         fun walk(view: View) {
             if (cls.isInstance(view) && view.isAttachedToWindow) {
-                synchronized(attachedFooters) { attachedFooters[view] = true }
+                footerTalkers.putIfAbsent(view, null)
                 return
             }
             if (view is ViewGroup) {
@@ -309,15 +311,19 @@ private class FloatingChatTopBarRuntime(
         walk(decor)
     }
 
-    private fun onFooterObserved(footer: View, conversationChanged: Boolean) {
+    private fun onFooterObserved(footer: View, talker: String? = null) {
         if (!active) return
-        synchronized(attachedFooters) { attachedFooters[footer] = true }
+        if (talker == null) {
+            footerTalkers.putIfAbsent(footer, null)
+        } else {
+            footerTalkers[footer] = talker
+        }
         val runOnMain = {
             if (active && footer.isAttachedToWindow) {
                 val config = FloatingChatTopBarSettings.read(prefs)
                 if (config.enabled) {
                     val controller = ensureControllerAndApply(footer, config)
-                    if (conversationChanged) {
+                    if (talker != null) {
                         controller.notifyConversationChanged()
                     }
                 }
@@ -338,8 +344,16 @@ private class FloatingChatTopBarRuntime(
         val controller = synchronized(controllers) {
             controllers.getOrPut(footer) { FloatingChatTopBarController(footer, config) }
         }
-        controller.updateConfig(config)
+        controller.updateConfig(config, talkerFor(footer))
         return controller
+    }
+
+    private fun talkerFor(footer: View): String {
+        footerTalkers[footer]?.let { return it }
+        // Hot reload may discover an already-bound footer. Only use the active chat for its own window.
+        val decor = WeChatApis.currentActivity()?.currentActivity()?.window?.decorView
+        if (!footer.isShown || footer.rootView !== decor) return ""
+        return WeChatApis.chatPage()?.currentTalker().orEmpty()
     }
 
     private fun ensureDetachListener(footer: View) {
@@ -359,7 +373,7 @@ private class FloatingChatTopBarRuntime(
     }
 
     private fun onFooterDetached(footer: View) {
-        synchronized(attachedFooters) { attachedFooters.remove(footer) }
+        footerTalkers.remove(footer)
         val listener = synchronized(detachListeners) { detachListeners.remove(footer) }
         if (listener != null) footer.removeOnAttachStateChangeListener(listener)
         val controller = synchronized(controllers) { controllers.remove(footer) }
