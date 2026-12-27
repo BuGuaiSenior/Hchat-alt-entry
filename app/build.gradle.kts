@@ -134,6 +134,7 @@ android {
             useLegacyPackaging = true
         }
         resources {
+            merges += "META-INF/xposed/*"
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "DebugProbesKt.bin"
             excludes += "META-INF/*.version"
@@ -163,8 +164,8 @@ kotlin {
 }
 
 dependencies {
-    compileOnly("de.robv.android.xposed:api:82")
-    compileOnly(files("libs/libxposed-api-101-stub.jar"))
+    compileOnly("io.github.libxposed:api:102.0.0")
+    testImplementation("io.github.libxposed:api:102.0.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
     implementation("io.github.billywei01:fastkv:3.0.1")

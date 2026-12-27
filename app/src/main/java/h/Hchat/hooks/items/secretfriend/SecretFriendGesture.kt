@@ -7,7 +7,7 @@ import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import h.Hchat.utils.KavaReflector
 import java.lang.ref.WeakReference
 
@@ -51,7 +51,7 @@ object SecretFriendGesture {
             ?: throw IllegalStateException("HomeUI 未找到")
         val method = KavaReflector.findMethodRecursive(homeUi, TITLE_METHOD, Boolean::class.javaPrimitiveType!!)
             ?: throw IllegalStateException("HomeUI#$TITLE_METHOD(boolean) 未找到")
-        if (!SecretFriendHooks.hook(method, object : XC_MethodHook() {
+        if (!SecretFriendHooks.hook(method, object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     runCatching {
                         val title = KavaReflector.readField(param.thisObject, TITLE_FIELD) as? TextView

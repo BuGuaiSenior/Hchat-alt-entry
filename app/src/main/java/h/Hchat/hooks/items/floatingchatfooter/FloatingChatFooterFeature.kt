@@ -1,5 +1,7 @@
 package h.Hchat.hooks.items.floatingchatfooter
 
+import h.Hchat.hooks.core.MethodHook
+import io.github.libxposed.api.XposedInterface.HookHandle
 import android.app.Activity
 import android.app.Application
 import android.content.SharedPreferences
@@ -9,7 +11,6 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
-import de.robv.android.xposed.XC_MethodHook
 import h.Hchat.event.Events
 import h.Hchat.hooks.api.core.WeChatApis
 import h.Hchat.hooks.core.BaseFeature
@@ -72,7 +73,8 @@ private class FloatingChatFooterRuntime(
         WeakHashMap<View, FloatingChatFooterController>()
     )
     private val contextMenuController = FloatingContextMenuController(context, prefs, logger)
-    private val hooks = ArrayList<XC_MethodHook.Unhook>()
+    private val detachListeners = Collections.synchronizedMap(WeakHashMap<View, View.OnAttachStateChangeListener>())
+    private val hooks = ArrayList<HookHandle>()
 
     @Volatile
     private var active = true
@@ -115,7 +117,18 @@ private class FloatingChatFooterRuntime(
         override fun onActivityPaused(activity: Activity) = Unit
         override fun onActivityStopped(activity: Activity) = Unit
         override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-        override fun onActivityDestroyed(activity: Activity) = Unit
+        override fun onActivityDestroyed(activity: Activity) {
+            val cleanup = {
+                val stale = synchronized(controllers) {
+                    controllers.keys.filter { footer ->
+                        !footer.isAttachedToWindow || isViewOwnedByActivity(footer, activity)
+                    }
+                }
+                stale.forEach(::onFooterDetached)
+                h.Hchat.ui.miuix.liquid.SharedChatBackdropHub.pruneStale(activity)
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) cleanup() else mainHandler.post(cleanup)
+        }
     }
 
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -194,12 +207,12 @@ private class FloatingChatFooterRuntime(
             String::class.java
         )?.takeIf { !it.declaringClass.name.startsWith("android.") }
 
-        val installedHooks = ArrayList<XC_MethodHook.Unhook>(3)
+        val installedHooks = ArrayList<HookHandle>(3)
         return try {
             installedHooks.add(
                 HookRegistry.get().hook(
                     attachMethod,
-                    object : XC_MethodHook() {
+                    object : MethodHook() {
                         override fun afterHookedMethod(param: MethodHookParam) {
                             val footer = param.thisObject as? View ?: return
                             if (!chatFooterClass.isInstance(footer)) return
@@ -212,7 +225,7 @@ private class FloatingChatFooterRuntime(
                 installedHooks.add(
                     HookRegistry.get().hook(
                         detachMethod,
-                        object : XC_MethodHook() {
+                        object : MethodHook() {
                             override fun beforeHookedMethod(param: MethodHookParam) {
                                 val footer = param.thisObject as? View ?: return
                                 if (!chatFooterClass.isInstance(footer)) return
@@ -226,7 +239,7 @@ private class FloatingChatFooterRuntime(
                 installedHooks.add(
                     HookRegistry.get().hook(
                         setUserNameMethod,
-                        object : XC_MethodHook() {
+                        object : MethodHook() {
                             override fun afterHookedMethod(param: MethodHookParam) {
                                 val footer = param.thisObject as? View ?: return
                                 if (!chatFooterClass.isInstance(footer)) return
@@ -248,7 +261,7 @@ private class FloatingChatFooterRuntime(
         }
     }
 
-    private fun installNavBarLockHook(out: MutableList<XC_MethodHook.Unhook>) {
+    private fun installNavBarLockHook(out: MutableList<HookHandle>) {
         val phoneWindowClass = KavaReflector.loadClass("com.android.internal.policy.PhoneWindow", context.hostClassLoader())
             ?: Window::class.java
         val setNavColor = KavaReflector.findMethodRecursive(
@@ -260,7 +273,7 @@ private class FloatingChatFooterRuntime(
             out.add(
                 HookRegistry.get().hook(
                     setNavColor,
-                    object : XC_MethodHook() {
+                    object : MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             if (ChatNavBarColorLock.isApplyingInternal()) return
                             val win = param.thisObject as? Window ?: return
@@ -305,6 +318,10 @@ private class FloatingChatFooterRuntime(
         synchronized(attachedFooters) { attachedFooters.clear() }
         ChatNavBarColorLock.clearAll()
         mainHandler.post {
+            val listeners = synchronized(detachListeners) {
+                detachListeners.entries.map { it.key to it.value }.also { detachListeners.clear() }
+            }
+            listeners.forEach { (footer, listener) -> footer.removeOnAttachStateChangeListener(listener) }
             val snapshot = synchronized(controllers) {
                 controllers.values.toList().also { controllers.clear() }
             }
@@ -362,6 +379,7 @@ private class FloatingChatFooterRuntime(
         footer: View,
         config: FloatingChatFooterConfig
     ): FloatingChatFooterController {
+        ensureDetachListener(footer)
         val controller = synchronized(controllers) {
             controllers.getOrPut(footer) { FloatingChatFooterController(footer, config) }
         }
@@ -369,9 +387,36 @@ private class FloatingChatFooterRuntime(
         return controller
     }
 
+    private fun ensureDetachListener(footer: View) {
+        val existing = synchronized(detachListeners) { detachListeners[footer] }
+        if (existing != null) return
+        val listener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                onFooterDetached(v)
+            }
+        }
+        synchronized(detachListeners) {
+            if (detachListeners.containsKey(footer)) return
+            detachListeners[footer] = listener
+        }
+        footer.addOnAttachStateChangeListener(listener)
+    }
+
     private fun onFooterDetached(footer: View) {
         synchronized(attachedFooters) { attachedFooters.remove(footer) }
+        val listener = synchronized(detachListeners) { detachListeners.remove(footer) }
+        if (listener != null) footer.removeOnAttachStateChangeListener(listener)
         val controller = synchronized(controllers) { controllers.remove(footer) }
         controller?.destroy()
+    }
+
+    private fun isViewOwnedByActivity(view: View, activity: Activity): Boolean {
+        var ctx = view.context
+        while (ctx is android.content.ContextWrapper) {
+            if (ctx === activity) return true
+            ctx = ctx.baseContext
+        }
+        return ctx === activity || view.rootView === activity.window?.decorView
     }
 }

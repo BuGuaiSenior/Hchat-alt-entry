@@ -1,6 +1,6 @@
 package h.Hchat.hooks.items.secretfriend
 
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import h.Hchat.hooks.core.HookRegistry
 import h.Hchat.utils.KavaReflector
 import java.lang.reflect.Method
@@ -15,7 +15,7 @@ internal object SecretFriendHooks {
         return null
     }
 
-    fun hook(method: Method?, callback: XC_MethodHook): Boolean {
+    fun hook(method: Method?, callback: MethodHook): Boolean {
         if (method == null) return false
         return runCatching {
             HookRegistry.get().hook(method, callback)
@@ -23,7 +23,7 @@ internal object SecretFriendHooks {
         }.getOrDefault(false)
     }
 
-    fun hookAll(owner: Class<*>, name: String, callback: XC_MethodHook): Int {
+    fun hookAll(owner: Class<*>, name: String, callback: MethodHook): Int {
         var count = 0
         val seen = HashSet<Method>()
         var current: Class<*>? = owner

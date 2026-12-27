@@ -8,7 +8,7 @@
 
 ## 逆向依据
 
-使用 DexSQL 检查了本机微信 8.0.80（3220）、腾讯 CDN 的微信 8.0.49（2600），并查询了 8.0.78 和 8.0.79 的 DEX 字符串。
+使用 DexSQL 检查了微信 8.0.80（3220）、8.0.81（3240）和 8.0.49（2600）的 APK。
 
 8.0.80 中，`RepairerConfigInputBarVoiceInput.e()` 返回配置键 `clicfg_chatting_inputbar_voice_input`。`ChatFooter.c1()` 通过 `tc2.e.c(ee5.e):int` 读取该配置；聊天组件 `com.tencent.mm.ui.chatting.component.ld.Q0()` 的 `resetView()` 路径再次读取同一配置，并以 `inputBarVoiceInputEnabled` 记录状态。Hook 只在该配置对象、目标版本和用户开关同时匹配时，将微信原生读取结果设为 `0`。
 
@@ -20,12 +20,18 @@
 
 ## 样本
 
+下表沿用 [PR #22 的样本记录](https://github.com/Hchat-dev/Hchat-alt-entry/pull/22)。本次从[腾讯 CDN](https://dldir1v6.qq.com/weixin/android/weixin8081android3240_0x28005131_arm64_1.apk) 获取的 8.0.81 APK 经 aapt 核对包名和版本，SHA-256 与记录一致。
+
 | 样本 | 来源 | SHA-256 |
 | --- | --- | --- |
 | WeChat 8.0.80 / 3220 | 本机 APK；DexSQL Manifest 确认包名 `com.tencent.mm`、版本 8.0.80、versionCode 3220 | `c35a05d5c13bd43cf1f7ff42c13fab070d21509ab2e233596f776d1afcae52f5` |
 | WeChat 8.0.81 / 3240 | 官方 CDN APK；DexSQL Manifest 确认包名 `com.tencent.mm`、版本 8.0.81、versionCode 3240 | `9c95d2d2ce0c2d448dd199e061c5f17601a7325d9746e60cfcdc581057dbd1ef` |
 | WeChat 8.0.49 / 2600 | [腾讯 CDN APK](https://dldir1.qq.com/weixin/android/weixin8049android2600_0x2800313d_arm64.apk)；DexSQL Manifest 确认版本 | `e8402abfcd88f540d00ddeac451c847deed0d1b162d41fa3b2c6eb86f4c4b5b8` |
 
-## 验证边界
+## 8.0.81 适配验证
+
+8.0.81 的 `ChatFooter.C1()` 创建 `RepairerConfigInputBarVoiceInput`，调用 `pf2.e.c(aj5.e):int` 并判断返回值是否为 `1`。DexSQL 核对了该调用点和 `aj5.i` → `aj5.d` → `aj5.e` 的继承关系。`LegacyChatInputPolicyTest` 覆盖两个受支持版本的配置映射、默认开关和非目标配置。8.0.81 的真机交互仍需验收。
+
+## 历史构建记录
 
 `:app:testDebugUnitTest` 通过（65 项，0 失败）；`:app:compileReleaseKotlin` 与 `:app:compileReleaseJavaWithJavac` 通过；本地已用测试签名构建 debug APK 与 R8 release APK。8.0.78 / 8.0.79 仅做 DEX 字符串检查；8.0.80 / 8.0.81 的类和方法锚点已做静态核对。真机上的键盘、发送、引用、@、语音、表情、多行文字、聊天切换和 View 重建仍需在 8.0.81（3240）设备上验收。

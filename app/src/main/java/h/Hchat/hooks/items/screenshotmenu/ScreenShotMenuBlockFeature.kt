@@ -1,7 +1,7 @@
 package h.Hchat.hooks.items.screenshotmenu
 
 import android.app.Activity
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
@@ -22,10 +22,8 @@ class ScreenShotMenuBlockFeature : BaseFeature() {
     }
 
     override fun onFeatureInstall(context: FeatureContext) {
-        val packageName = context.loadPackageParam().packageName ?: return
+        val packageName = context.hostContext().packageName
         if (!packageName.startsWith("com.tencent.mm")) return
-        val processName = context.loadPackageParam().processName
-        if (processName != null && processName != packageName) return
 
         val prefs = ScreenShotMenuBlockSettings.preferences(context.hostContext())
         val overlay = KavaReflector.loadClass(OVERLAY_CLASS, context.hostClassLoader())
@@ -48,7 +46,7 @@ class ScreenShotMenuBlockFeature : BaseFeature() {
         }
         val logged = AtomicBoolean(false)
         runCatching {
-            HookRegistry.get().hook(method, object : XC_MethodHook() {
+            HookRegistry.get().hook(method, object : MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (!prefs.getBoolean(
                             ScreenShotMenuBlockSettings.KEY_ENABLE,

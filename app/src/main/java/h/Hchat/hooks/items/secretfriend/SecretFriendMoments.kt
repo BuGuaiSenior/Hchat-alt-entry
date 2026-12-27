@@ -2,7 +2,7 @@ package h.Hchat.hooks.items.secretfriend
 
 import h.Hchat.hooks.items.secretfriend.SecretFriendHostNames
 import h.Hchat.hooks.items.secretfriend.SecretFriendState
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.Collections
@@ -69,7 +69,7 @@ object SecretFriendMoments {
         return "时间线 MvvmList 过滤"
     }
 
-    private val filterHook = object : XC_MethodHook() {
+    private val filterHook = object : MethodHook() {
         override fun afterHookedMethod(param: MethodHookParam) {
             try {
                 if (!SecretFriendState.active()) return
@@ -127,7 +127,7 @@ object SecretFriendMoments {
         runCatching {
             val rv = SecretFriendHooks.loadClass(cl, "androidx.recyclerview.widget.RecyclerView") ?: return
             val setAdapter = rv.declaredMethods.firstOrNull { it.name == "setAdapter" && it.parameterCount == 1 } ?: return
-            SecretFriendHooks.hook(setAdapter, object : XC_MethodHook() {
+            SecretFriendHooks.hook(setAdapter, object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     runCatching {
                         if (!SecretFriendPrefs.getBool(SecretFriendKeys.SF_DEBUG_SQL, false)) return

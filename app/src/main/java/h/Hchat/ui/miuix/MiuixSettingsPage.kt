@@ -1,5 +1,8 @@
 package h.Hchat.ui.miuix
 
+import h.Hchat.hooks.core.MethodHook
+import h.Hchat.hooks.core.HookRegistry
+import io.github.libxposed.api.XposedInterface.HookHandle
 import android.app.Activity
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -353,6 +356,8 @@ import h.Hchat.hooks.items.messageblock.MessageBlockTemplate
 import h.Hchat.hooks.items.messageforward.MessageForwardFeature
 import h.Hchat.hooks.items.messageforward.MessageForwardSettings
 import h.Hchat.hooks.items.miniprogrambaselib.FakeMiniProgramBaseLibFeature
+import h.Hchat.hooks.items.fakeloginversion.FakeLoginVersionFeature
+import h.Hchat.hooks.items.fakeloginversion.FakeLoginVersionSettings
 import h.Hchat.hooks.items.miniprogrambaselib.FakeMiniProgramBaseLibSettings
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFeature
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
@@ -524,8 +529,6 @@ import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.ui.UIRegistry
 import h.Hchat.utils.KavaReflector
 import h.Hchat.utils.KeywordReplacementRule
-import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XposedBridge
 import org.json.JSONArray
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
@@ -1102,14 +1105,14 @@ object MiuixSettingsPage {
         val configVersion = mutableStateOf(0)
         val settingsBackHandlers = SettingsBackHandlerRegistry()
         lateinit var page: FrameLayout
-        val activityBackHooks = ArrayList<XC_MethodHook.Unhook>()
+        val activityBackHooks = ArrayList<HookHandle>()
         var consumingBack = false
         var closed = false
         var agentExitHandler: (() -> Unit)? = null
         fun unhookActivityBack() {
             activityBackHooks.forEach {
                 try {
-                    it.unhook()
+                    HookRegistry.get().unhook(it)
                 } catch (_: Throwable) {
                 }
             }
@@ -1156,7 +1159,7 @@ object MiuixSettingsPage {
         if (floatingAgent) hostTag.collapseAgent = { closePage() }
         fun installActivityBackHooks() {
             if (activityBackHooks.isNotEmpty()) return
-            val keyHook = object : XC_MethodHook() {
+            val keyHook = object : MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     val event = param.args.firstOrNull { it is KeyEvent } as? KeyEvent ?: return
                     if (event.keyCode != KeyEvent.KEYCODE_BACK || page.parent == null) return
@@ -1166,7 +1169,7 @@ object MiuixSettingsPage {
                     param.result = true
                 }
             }
-            val pressedHook = object : XC_MethodHook() {
+            val pressedHook = object : MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (page.parent == null) return
                     handleBack()
@@ -1175,19 +1178,19 @@ object MiuixSettingsPage {
             }
             listOf(Activity::class.java, activity.javaClass).forEach { clazz ->
                 try {
-                    activityBackHooks.addAll(XposedBridge.hookAllMethods(clazz, "dispatchKeyEvent", keyHook))
+                    activityBackHooks.addAll(HookRegistry.get().hookAllMethods(clazz, "dispatchKeyEvent", keyHook))
                 } catch (_: Throwable) {
                 }
                 try {
-                    activityBackHooks.addAll(XposedBridge.hookAllMethods(clazz, "onKeyDown", keyHook))
+                    activityBackHooks.addAll(HookRegistry.get().hookAllMethods(clazz, "onKeyDown", keyHook))
                 } catch (_: Throwable) {
                 }
                 try {
-                    activityBackHooks.addAll(XposedBridge.hookAllMethods(clazz, "onKeyUp", keyHook))
+                    activityBackHooks.addAll(HookRegistry.get().hookAllMethods(clazz, "onKeyUp", keyHook))
                 } catch (_: Throwable) {
                 }
                 try {
-                    activityBackHooks.addAll(XposedBridge.hookAllMethods(clazz, "onBackPressed", pressedHook))
+                    activityBackHooks.addAll(HookRegistry.get().hookAllMethods(clazz, "onBackPressed", pressedHook))
                 } catch (_: Throwable) {
                 }
             }
@@ -1431,7 +1434,12 @@ internal object AvatarMemoryCache {
             totalBytes -= oldest.next().value.bytes
             oldest.remove()
         }
-        // 缓存淘汰只释放引用；Compose 中仍显示的头像不能主动 recycle。
+    }
+
+    @Synchronized
+    fun clear() {
+        bitmaps.clear()
+        totalBytes = 0L
     }
 }
 
@@ -1488,7 +1496,7 @@ internal object NativeFakeLocationPickerBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         runCatching {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != FAKE_LOCATION_WECHAT_PICKER_REQUEST_CODE) return
@@ -1604,7 +1612,7 @@ internal object RingtonePickerBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != RINGTONE_SYSTEM_REQUEST_CODE && requestCode != RINGTONE_FILE_REQUEST_CODE) return
@@ -1711,7 +1719,7 @@ internal object ScriptPluginAgentAttachmentPickerBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != SCRIPT_AGENT_ATTACHMENT_REQUEST_CODE) return
@@ -1876,7 +1884,7 @@ internal object PluginMarketExtraFilePickerBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (!hookedClasses.add(clazz)) return
         runCatching {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != PLUGIN_MARKET_EXTRA_FILE_REQUEST_CODE) return
@@ -2013,7 +2021,7 @@ internal object RedPacketReplyFilePickerBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != REDPACKET_REPLY_FILE_REQUEST_CODE) return
@@ -2126,7 +2134,7 @@ internal object AutoReplyFilePickerBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != AUTO_REPLY_FILE_REQUEST_CODE) return
@@ -2239,7 +2247,7 @@ internal object ScheduledTaskFilePickerBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != SCHEDULED_TASK_FILE_REQUEST_CODE) return
@@ -2375,7 +2383,7 @@ internal object AudioTransformDocumentBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != AUDIO_TRANSFORM_INPUT_REQUEST_CODE &&
@@ -2521,7 +2529,7 @@ internal object ScriptPluginDocumentBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != SCRIPT_PLUGIN_EXPORT_REQUEST_CODE &&
@@ -2621,7 +2629,7 @@ internal object ConfigImportExportBridge {
     private fun hookActivityResult(clazz: Class<*>) {
         if (hookedClasses.contains(clazz)) return
         try {
-            XposedBridge.hookAllMethods(clazz, "onActivityResult", object : XC_MethodHook() {
+            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val requestCode = param.args.getOrNull(0) as? Int ?: return
                     if (requestCode != CONFIG_EXPORT_REQUEST_CODE && requestCode != CONFIG_IMPORT_REQUEST_CODE) return
@@ -3099,6 +3107,10 @@ internal fun MainSettingsPage(
                         }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "关于") }
                         item { AboutCard(context) }
+                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "项目地址") }
+                        item { ProjectLinksCard(context) }
+                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "群组") }
+                        item { GroupLinksCard(context) }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "配置") }
                         item {
                             ConfigBackupCard(
@@ -3106,8 +3118,6 @@ internal fun MainSettingsPage(
                                 onImported = onConfigImported
                             )
                         }
-                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "群组") }
-                        item { GroupLinksCard(context) }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "致谢") }
                         item { ThanksCard(context) }
                         item {
@@ -3264,6 +3274,7 @@ internal fun practicalFeatureGroups(
                 WeChatTabletFeature.ID,
                 DisableHotUpdateFeature.ID,
                 FakeMiniProgramBaseLibFeature.ID,
+                FakeLoginVersionFeature.ID,
                 SkipMiniProgramVideoAdsFeature.ID,
                 SkipGlobalMiniProgramSplashAdsFeature.ID,
                 FakeLocationFeature.ID,
@@ -4030,7 +4041,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "主界面列表栏", "列表栏", "会话列表", "通讯录", "发现", "我", "毛玻璃", "液态玻璃", "圆角", "模糊", "左右边距", "上下间距"
         )
         FloatingChatTopBarFeature.ID -> listOf(
-            "悬浮聊天顶栏", "聊天顶栏", "顶栏", "标题栏", "Telegram", "TG", "液态玻璃",
+            "悬浮聊天顶栏", "聊天顶栏", "顶栏", "标题栏", "会话头像", "顶栏头像", "Telegram", "TG", "液态玻璃",
             "悬浮", "分离胶囊", "状态栏穿透", "圆角", "模糊半径", "折射强度", "边缘色散"
         )
         LiquidGlassMenuFeature.ID -> listOf(
@@ -4800,6 +4811,7 @@ internal fun FeatureSettingsPage(
         FakeVoiceDurationFeature.ID -> FakeVoiceDurationMiuixPage(context, provider, onBack)
         VoicePreviewFeature.ID -> VoicePreviewMiuixPage(context, provider, onBack)
         FakeMiniProgramBaseLibFeature.ID -> FakeMiniProgramBaseLibMiuixPage(context, provider, onBack)
+        FakeLoginVersionFeature.ID -> FakeLoginVersionMiuixPage(context, provider, onBack)
         SkipMiniProgramVideoAdsFeature.ID -> SkipMiniProgramVideoAdsMiuixPage(context, provider, onBack)
         SkipGlobalMiniProgramSplashAdsFeature.ID -> SkipGlobalMiniProgramSplashAdsMiuixPage(context, provider, onBack)
         FakeLocationFeature.ID -> FakeLocationMiuixPage(context, provider, onBack)
@@ -5470,7 +5482,7 @@ internal fun StatusTextLimitMiuixPage(
                         sp,
                         StatusTextLimitSettings.KEY_ENABLE,
                         "解除状态词长度限制",
-                        "开启后个人状态词可超过微信默认 10 字限制",
+                        "切换后免重启，重新打开个人状态编辑页生效",
                         StatusTextLimitSettings.DEFAULT_ENABLE
                     )
                 }
@@ -9305,7 +9317,7 @@ internal fun RemoveMomentsAdsMiuixPage(
                         sp,
                         RemoveMomentsAdsSettings.KEY_ENABLE,
                         "去除朋友圈广告",
-                        "阻止朋友圈广告信息解析和展示",
+                        "切换后免重启，对新加载的朋友圈内容生效",
                         RemoveMomentsAdsSettings.DEFAULT_ENABLE
                     )
                 }
@@ -16218,5 +16230,54 @@ internal fun ZombieCheckMainPage(
                 }
             }
         )
+    }
+}
+
+@Composable
+internal fun FakeLoginVersionMiuixPage(
+    context: Context,
+    provider: FeatureSettingsProvider,
+    onBack: () -> Unit
+) {
+    val sp = remember { HchatStorage.preferences(context, FakeLoginVersionSettings.PREFS_NAME) }
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
+    var enabled by remember {
+        mutableStateOf(
+            sp.getBoolean(
+                FakeLoginVersionSettings.KEY_ENABLE,
+                FakeLoginVersionSettings.DEFAULT_ENABLE
+            )
+        )
+    }
+    PageScaffold(
+        title = provider.title(),
+        largeTitle = provider.title(),
+        scrollBehavior = scrollBehavior,
+        bottomBar = { BottomActionBar("返回", onBack) }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 84.dp
+            )
+        ) {
+            item { SmallTitle(text = "登录") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        checked = enabled,
+                        title = "登录版本兼容",
+                        summary = "仅修改四种登录认证请求的客户端版本号，兼容旧版微信登录检查",
+                        onCheckedChange = {
+                            enabled = it
+                            sp.edit().putBoolean(FakeLoginVersionSettings.KEY_ENABLE, it).apply()
+                        }
+                    )
+                }
+            }
+        }
     }
 }

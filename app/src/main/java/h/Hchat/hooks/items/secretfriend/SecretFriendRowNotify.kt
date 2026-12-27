@@ -2,7 +2,7 @@ package h.Hchat.hooks.items.secretfriend
 
 import h.Hchat.hooks.items.secretfriend.SecretFriendHostNames
 import h.Hchat.hooks.items.secretfriend.SecretFriendState
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -53,7 +53,7 @@ object SecretFriendRowNotify {
         return "会话逐行通知 ${base.simpleName}#${m.name}"
     }
 
-    private val hook = object : XC_MethodHook() {
+    private val hook = object : MethodHook() {
         override fun beforeHookedMethod(param: MethodHookParam) {
             try {
                 if (!SecretFriendState.masterOn()) return

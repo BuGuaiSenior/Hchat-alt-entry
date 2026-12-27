@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.ContextWrapper
 import android.content.Intent
 import h.Hchat.hooks.items.secretfriend.SecretFriendState
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -51,7 +51,7 @@ object SecretFriendBlock {
         return false
     }
 
-    private val startHook = object : XC_MethodHook() {
+    private val startHook = object : MethodHook() {
         override fun beforeHookedMethod(param: MethodHookParam) {
             try {
                 if (!SecretFriendState.masterOn()) return
@@ -69,7 +69,7 @@ object SecretFriendBlock {
         }
     }
 
-    private val onCreateHook = object : XC_MethodHook() {
+    private val onCreateHook = object : MethodHook() {
         override fun afterHookedMethod(param: MethodHookParam) {
             try {
                 if (!SecretFriendState.masterOn()) return

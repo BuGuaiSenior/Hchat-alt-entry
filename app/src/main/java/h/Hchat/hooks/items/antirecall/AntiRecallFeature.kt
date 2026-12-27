@@ -1,9 +1,6 @@
 package h.Hchat.hooks.items.antirecall
 
 import android.content.ContentValues
-import android.app.Activity
-import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XposedBridge
 import h.Hchat.dexkit.DexMethodCache
 import h.Hchat.event.Events
 import h.Hchat.hooks.api.core.WeChatApis
@@ -69,26 +66,28 @@ class AntiRecallFeature : BaseFeature() {
             var installed = false
             revokeEntries.map { it.method }.forEach { method ->
                 try {
-                    HookRegistry.get().hook(method, object : XC_MethodHook() {
-                        override fun beforeHookedMethod(param: MethodHookParam) {
-                            val args = param.args ?: return
-                            val talker = args.getOrNull(0) as? String ?: ""
-                            val svrId = (args.getOrNull(1) as? Number)?.toLong() ?: 0L
-                            val replaceMsg = args.getOrNull(3) as? String ?: ""
-                            val payload = args.getOrNull(2)
-                            val recallTime = resolveRecallEventTime(payload)
-                            val payloadInfo = parseRevokePayload(talker, svrId, payload, replaceMsg)
-                            val recalledInfo = resolveRecalledInfo(talker, svrId, payloadInfo)
-                            publishRecallEvent(context, talker, svrId, recalledInfo)
-                            if (!isAntiRecallEnabled(context)) return
-                            val handledKey = recallHandledKey(talker, svrId, recalledInfo)
-                            if (!isHandled(handledKey)) {
-                                if (!handleRecall(context, talker, svrId, recalledInfo, recallTime)) return
-                                markHandled(handledKey)
-                            }
-                            param.setResult(null)
+                    HookRegistry.get().intercept(method, "${ID}.revoke_entry") { chain ->
+                        val args = chain.args.toTypedArray()
+                        val talker = args.getOrNull(0) as? String ?: ""
+                        val svrId = (args.getOrNull(1) as? Number)?.toLong() ?: 0L
+                        val replaceMsg = args.getOrNull(3) as? String ?: ""
+                        val payload = args.getOrNull(2)
+                        val recallTime = resolveRecallEventTime(payload)
+                        val payloadInfo = parseRevokePayload(talker, svrId, payload, replaceMsg)
+                        val recalledInfo = resolveRecalledInfo(talker, svrId, payloadInfo)
+                        publishRecallEvent(context, talker, svrId, recalledInfo)
+                        if (!isAntiRecallEnabled(context)) {
+                            return@intercept chain.proceed()
                         }
-                    })
+                        val handledKey = recallHandledKey(talker, svrId, recalledInfo)
+                        if (!isHandled(handledKey)) {
+                            if (!handleRecall(context, talker, svrId, recalledInfo, recallTime)) {
+                                return@intercept chain.proceed()
+                            }
+                            markHandled(handledKey)
+                        }
+                        null
+                    }
                     installed = true
                 } catch (e: Throwable) {
                     logError("防撤回入口Hook安装失败", e)
@@ -214,19 +213,21 @@ class AntiRecallFeature : BaseFeature() {
         var installed = false
         methods.forEach { method ->
             try {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
-                    override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return
-                        val msgId = (param.args?.getOrNull(0) as? Number)?.toLong() ?: return
-                        val msg = param.args?.getOrNull(1) ?: return
-                        val type = messageObjectType(msg)
-                        if (!isWechatRecallType(type)) return
-                        val outgoing = selfRecallMsgIds.contains(msgId) || messageObjectIsSend(msg)
-                        if (!outgoing) return
-                        markSelfRecallMsgId(msgId)
-                        param.setResult(blockedReturnValue(method))
+                HookRegistry.get().intercept(method, "${ID}.message_storage_revoke") { chain ->
+                    if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) {
+                        return@intercept chain.proceed()
                     }
-                })
+                    val msgId = (chain.args.getOrNull(0) as? Number)?.toLong()
+                        ?: return@intercept chain.proceed()
+                    val msg = chain.args.getOrNull(1)
+                        ?: return@intercept chain.proceed()
+                    val type = messageObjectType(msg)
+                    if (!isWechatRecallType(type)) return@intercept chain.proceed()
+                    val outgoing = selfRecallMsgIds.contains(msgId) || messageObjectIsSend(msg)
+                    if (!outgoing) return@intercept chain.proceed()
+                    markSelfRecallMsgId(msgId)
+                    blockedReturnValue(method)
+                }
                 installed = true
             } catch (e: Throwable) {
                 logError("自己撤回消息存储Hook安装失败", e)
@@ -244,13 +245,15 @@ class AntiRecallFeature : BaseFeature() {
         var installed = false
         methods.forEach { method ->
             try {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
-                    override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return
-                        if (!shouldBlockMsgProcessingClear(param.args)) return
-                        param.setResult(null)
+                HookRegistry.get().intercept(method, "${ID}.message_processing_clear") { chain ->
+                    if (isAntiRecallEnabled(context) && keepSelfRecallEnabled(context) &&
+                        shouldBlockMsgProcessingClear(chain.args.toTypedArray())
+                    ) {
+                        null
+                    } else {
+                        chain.proceed()
                     }
-                })
+                }
                 installed = true
             } catch (e: Throwable) {
                 logError("媒体处理信息清理Hook安装失败", e)
@@ -265,13 +268,15 @@ class AntiRecallFeature : BaseFeature() {
         var installed = false
         methods.forEach { method ->
             try {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
-                    override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return
-                        if (!shouldBlockLegacySelfRecallMediaCleanup(param.args)) return
-                        param.setResult(null)
+                HookRegistry.get().intercept(method, "${ID}.legacy_media_cleanup") { chain ->
+                    if (isAntiRecallEnabled(context) && keepSelfRecallEnabled(context) &&
+                        shouldBlockLegacySelfRecallMediaCleanup(chain.args.toTypedArray())
+                    ) {
+                        null
+                    } else {
+                        chain.proceed()
                     }
-                })
+                }
                 installed = true
             } catch (e: Throwable) {
                 logError("旧版自己撤回媒体清理Hook安装失败", e)
@@ -423,12 +428,12 @@ class AntiRecallFeature : BaseFeature() {
         var count = 0
         for (method in KavaReflector.declaredMethods(dbClass)) {
             if (!isUpdateMethod(method)) continue
-            HookRegistry.get().hook(method, object : XC_MethodHook() {
-                override fun beforeHookedMethod(param: MethodHookParam) {
-                    if (!isAntiRecallEnabled(context) || !keepSelfRecallEnabled(context)) return
-                    if (!fixSelfRecallUpdateValues(param.args)) return
+            HookRegistry.get().intercept(method, "${ID}.database_update") { chain ->
+                if (isAntiRecallEnabled(context) && keepSelfRecallEnabled(context)) {
+                    fixSelfRecallUpdateValues(chain.args.toTypedArray())
                 }
-            })
+                chain.proceed()
+            }
             count++
         }
         return count
@@ -577,51 +582,6 @@ class AntiRecallFeature : BaseFeature() {
         val result = localMessages.insertSystemMessageAt(talker, notice, targetCreateTime + 1L)
         if (result <= 0L) {
             h.Hchat.utils.HLog.e("$TAG 插入提示失败: talker=$talker newmsgid=$svrId")
-            return
-        }
-        // 8.0.81 的聊天页是 MVVM 适配器，安静写入 message 表后当前页面不会自动重拉；
-        // 如果用户正开着该会话，延迟重建一次聊天页，让新提示立即出现。
-        refreshOpenChat(talker)
-    }
-
-    private fun refreshOpenChat(talker: String) {
-        val activity = findOpenChatActivity(talker) ?: return
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            runCatching {
-                if (activity.isFinishing || activity.isDestroyed) return@runCatching
-                val openTalker = activity.intent?.getStringExtra("Chat_User").orEmpty()
-                if (openTalker.isNotEmpty() && openTalker != talker) return@runCatching
-                if (openTalker.isEmpty() &&
-                    WeChatApis.chatPage()?.currentTalker().orEmpty() != talker
-                ) return@runCatching
-                activity.recreate()
-            }.onFailure { logError("防撤回提示刷新当前聊天页失败", it) }
-        }, 350L)
-    }
-
-    private fun findOpenChatActivity(talker: String): Activity? {
-        val activities = ArrayList<Activity>(4)
-        runCatching {
-            val activityThreadClass = Class.forName("android.app.ActivityThread")
-            val thread = activityThreadClass.getMethod("currentActivityThread").invoke(null)
-            val field = activityThreadClass.getDeclaredField("mActivities").apply { isAccessible = true }
-            val records = field.get(thread) as? Map<*, *> ?: return@runCatching
-            for (record in records.values) {
-                if (record == null) continue
-                val activityField = runCatching {
-                    record.javaClass.getDeclaredField("activity").apply { isAccessible = true }
-                }.getOrNull() ?: continue
-                (activityField.get(record) as? Activity)?.let { activities.add(it) }
-            }
-        }.onFailure { logError("防撤回读取当前 Activity 失败", it) }
-
-        WeChatApis.currentActivity()?.currentActivity()?.let { activities.add(it) }
-        return activities.firstOrNull { activity ->
-            if (activity.isFinishing || activity.isDestroyed) return@firstOrNull false
-            if (!activity.javaClass.name.contains("ui.chatting.ChattingUI")) return@firstOrNull false
-            val openTalker = activity.intent?.getStringExtra("Chat_User").orEmpty()
-            if (openTalker.isNotEmpty()) openTalker == talker
-            else WeChatApis.chatPage()?.currentTalker().orEmpty() == talker
         }
     }
 

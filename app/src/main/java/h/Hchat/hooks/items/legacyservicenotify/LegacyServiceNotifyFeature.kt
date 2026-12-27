@@ -5,7 +5,7 @@ import android.content.ComponentName
 import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
@@ -29,13 +29,11 @@ class LegacyServiceNotifyFeature : BaseFeature() {
     }
 
     override fun onFeatureInstall(context: FeatureContext) {
-        val loadPackageParam = context.loadPackageParam()
-        val packageName = loadPackageParam.packageName ?: return
+        val packageName = context.hostContext().packageName
         if (!packageName.startsWith(WECHAT_PACKAGE_PREFIX)) return
-        if (loadPackageParam.processName != null && loadPackageParam.processName != packageName) return
 
         val prefs = LegacyServiceNotifySettings.preferences(context.hostContext())
-        val hook = object : XC_MethodHook() {
+        val hook = object : MethodHook() {
             override fun beforeHookedMethod(param: MethodHookParam) {
                 if (!prefs.getBoolean(
                         LegacyServiceNotifySettings.KEY_ENABLE,

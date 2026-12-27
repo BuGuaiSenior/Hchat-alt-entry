@@ -22,6 +22,7 @@ import h.Hchat.hooks.items.editmsg.EditMessageFeature
 import h.Hchat.hooks.items.emojilimit.EmojiCollectionLimitFeature
 import h.Hchat.hooks.items.emojisave.EmojiSaveFeature
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature
+import h.Hchat.hooks.items.fakeloginversion.FakeLoginVersionFeature
 import h.Hchat.hooks.items.fakescancamera.FakeScanCameraFeature
 import h.Hchat.hooks.items.fakevoiceduration.FakeVoiceDurationFeature
 import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutFeature
@@ -183,6 +184,7 @@ object FeatureRegistry {
             .register(FakeLocationFeature())
             .register(GameEmojiFeature())
             .register(FakeMiniProgramBaseLibFeature())
+            .register(FakeLoginVersionFeature())
             .register(SkipMiniProgramVideoAdsFeature())
             .register(SkipGlobalMiniProgramSplashAdsFeature())
             .register(QQMusicOrderFeature())

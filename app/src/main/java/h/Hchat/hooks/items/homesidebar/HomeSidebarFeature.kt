@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
@@ -31,10 +31,8 @@ class HomeSidebarFeature : BaseFeature() {
     }
 
     override fun onFeatureInstall(context: FeatureContext) {
-        val loadPackageParam = context.loadPackageParam()
-        val packageName = loadPackageParam.packageName ?: return
+        val packageName = context.hostContext().packageName
         if (!packageName.startsWith(WECHAT_PACKAGE_PREFIX)) return
-        if (loadPackageParam.processName != null && loadPackageParam.processName != packageName) return
 
         SidebarPrefs.init(context.hostContext())
         val hooks = Runtime.install(
@@ -79,7 +77,7 @@ class HomeSidebarFeature : BaseFeature() {
             val launcher = KavaReflector.loadClass(launcherClassName, classLoader) ?: return 0
             var hooks = 0
 
-            hooks += hook(launcher, "onCreate", listOf(Bundle::class.java), object : XC_MethodHook() {
+            hooks += hook(launcher, "onCreate", listOf(Bundle::class.java), object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val act = param.thisObject as? Activity ?: return
                     for (delay in longArrayOf(200L, 700L)) {
@@ -90,7 +88,7 @@ class HomeSidebarFeature : BaseFeature() {
                     }
                 }
             })
-            hooks += hook(launcher, "onResume", emptyList(), object : XC_MethodHook() {
+            hooks += hook(launcher, "onResume", emptyList(), object : MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     val act = param.thisObject as? Activity ?: return
                     act.window?.decorView?.post {
@@ -99,7 +97,7 @@ class HomeSidebarFeature : BaseFeature() {
                     }
                 }
             })
-            hooks += hook(launcher, "onPause", emptyList(), object : XC_MethodHook() {
+            hooks += hook(launcher, "onPause", emptyList(), object : MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     if (SidebarImageStore.isPending) return
                     panel?.get()?.takeIf { it.isOpen }?.hide()
@@ -110,7 +108,7 @@ class HomeSidebarFeature : BaseFeature() {
                 Activity::class.java,
                 "onActivityResult",
                 listOf(Integer.TYPE, Integer.TYPE, Intent::class.java),
-                object : XC_MethodHook() {
+                object : MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         val act = param.thisObject as? Activity ?: return
                         if (act.javaClass.name != launcherClassName) return
@@ -134,7 +132,7 @@ class HomeSidebarFeature : BaseFeature() {
                 Activity::class.java,
                 "dispatchTouchEvent",
                 listOf(MotionEvent::class.java),
-                object : XC_MethodHook() {
+                object : MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         val act = param.thisObject as? Activity ?: return
                         if (act.javaClass.name != launcherClassName) return
@@ -144,7 +142,7 @@ class HomeSidebarFeature : BaseFeature() {
                 }
             )
 
-            val keyHook = object : XC_MethodHook() {
+            val keyHook = object : MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     val event = param.args?.getOrNull(0) as? KeyEvent ?: return
                     val current = panel?.get() ?: return
@@ -160,7 +158,7 @@ class HomeSidebarFeature : BaseFeature() {
             }
             hooks += hookDispatchKeyEvent(launcher, keyHook)
 
-            hooks += hook(launcher, "onBackPressed", emptyList(), object : XC_MethodHook() {
+            hooks += hook(launcher, "onBackPressed", emptyList(), object : MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
                     val current = panel?.get() ?: return
                     if (current.isOpen) {
@@ -178,7 +176,7 @@ class HomeSidebarFeature : BaseFeature() {
             target: Class<*>,
             methodName: String,
             parameterTypes: List<Class<*>>,
-            callback: XC_MethodHook
+            callback: MethodHook
         ): Int {
             val method = findMethod(target, methodName, *parameterTypes.toTypedArray()) ?: return 0
             return runCatching {
@@ -197,7 +195,7 @@ class HomeSidebarFeature : BaseFeature() {
                 ?: runCatching { target.getMethod(methodName, *parameterTypes) }.getOrNull()
         }
 
-        private fun hookDispatchKeyEvent(launcher: Class<*>, hook: XC_MethodHook): Int {
+        private fun hookDispatchKeyEvent(launcher: Class<*>, hook: MethodHook): Int {
             var current: Class<*>? = launcher
             var guard = 0
             while (current != null && guard++ < 5) {

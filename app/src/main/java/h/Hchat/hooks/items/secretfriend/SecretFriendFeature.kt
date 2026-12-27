@@ -20,10 +20,8 @@ class SecretFriendFeature : BaseFeature() {
     }
 
     override fun onFeatureInstall(context: FeatureContext) {
-        val packageName = context.loadPackageParam().packageName ?: return
+        val packageName = context.hostContext().packageName
         if (!packageName.startsWith(WECHAT_PACKAGE_PREFIX)) return
-        val processName = context.loadPackageParam().processName
-        if (processName != null && processName != packageName) return
 
         SecretFriendRuntime.init(context.hostContext())
         val classLoader = context.hostClassLoader()

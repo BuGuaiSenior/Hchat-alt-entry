@@ -2,7 +2,7 @@ package h.Hchat.hooks.items.secretfriend
 
 import h.Hchat.hooks.items.secretfriend.SecretFriendHostNames
 import h.Hchat.hooks.items.secretfriend.SecretFriendState
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import java.lang.reflect.Field
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -74,7 +74,7 @@ object SecretFriendContacts {
         return null
     }
 
-    private val hook = object : XC_MethodHook() {
+    private val hook = object : MethodHook() {
         override fun afterHookedMethod(param: MethodHookParam) {
             try {
                 if (!SecretFriendState.active()) return

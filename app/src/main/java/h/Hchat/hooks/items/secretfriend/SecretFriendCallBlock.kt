@@ -1,7 +1,7 @@
 package h.Hchat.hooks.items.secretfriend
 
 import android.content.Context
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.utils.KavaReflector
 import org.luckypray.dexkit.query.FindClass
@@ -61,7 +61,7 @@ object SecretFriendCallBlock {
             ?: classMethod(bannerClass, "R6")
 
         if (bannerMethod != null) {
-            if (SecretFriendHooks.hook(bannerMethod, object : XC_MethodHook() {
+            if (SecretFriendHooks.hook(bannerMethod, object : MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         runCatching {
                             voipMpLauncher = param.thisObject
@@ -108,7 +108,7 @@ object SecretFriendCallBlock {
             "ZIDL_FBV"
         )
         if (incomingCardMethod != null) {
-            if (SecretFriendHooks.hook(incomingCardMethod, object : XC_MethodHook() {
+            if (SecretFriendHooks.hook(incomingCardMethod, object : MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         runCatching {
                             val bytes = param.args?.getOrNull(5) as? ByteArray ?: return
@@ -210,7 +210,7 @@ object SecretFriendCallBlock {
         return method.name == "L" || method.name == "N" || method.name == "M"
     }
 
-    private val legacyIncomingHook = object : XC_MethodHook() {
+    private val legacyIncomingHook = object : MethodHook() {
         override fun beforeHookedMethod(param: MethodHookParam) {
             runCatching {
                 val arg = param.args?.getOrNull(0) ?: return
@@ -223,7 +223,7 @@ object SecretFriendCallBlock {
         }
     }
 
-    private val legacyOutgoingHook = object : XC_MethodHook() {
+    private val legacyOutgoingHook = object : MethodHook() {
         override fun beforeHookedMethod(param: MethodHookParam) {
             runCatching {
                 val talker = param.args?.getOrNull(1) as? String ?: return
@@ -261,7 +261,7 @@ object SecretFriendCallBlock {
         return n
     }
 
-    private fun suppressStringArgHook(index: Int, label: String) = object : XC_MethodHook() {
+    private fun suppressStringArgHook(index: Int, label: String) = object : MethodHook() {
         override fun beforeHookedMethod(param: MethodHookParam) {
             runCatching {
                 val talker = param.args?.getOrNull(index) as? String ?: return

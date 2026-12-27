@@ -3,7 +3,7 @@ package h.Hchat.hooks.items.secretfriend
 import android.database.Cursor
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.items.secretfriend.SecretFriendState
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -225,7 +225,7 @@ object SecretFriendSql {
 
     // ───────────────────── hook 体 ─────────────────────
 
-    private val queryHook = object : XC_MethodHook() {
+    private val queryHook = object : MethodHook() {
         override fun beforeHookedMethod(param: MethodHookParam) {
             try {
                 if (bypass.get() == true) return

@@ -1,7 +1,7 @@
 package h.Hchat.hooks.items.subscribe
 
 import android.content.Context
-import de.robv.android.xposed.XC_MethodHook
+import h.Hchat.hooks.core.MethodHook
 import h.Hchat.hooks.core.BaseFeature
 import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.hooks.core.HookRegistry
@@ -352,7 +352,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
             var installed = 0
             for (method in methods) {
                 val ok = runCatching {
-                    HookRegistry.get().hook(method, object : XC_MethodHook() {
+                    HookRegistry.get().hook(method, object : MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             if (!enabled()) return
                             hits.incrementAndGet()
@@ -406,7 +406,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
                 return false
             }
             return runCatching {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
+                HookRegistry.get().hook(method, object : MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         if (!enabled()) return
                         val type = (param.args.getOrNull(0) as? Int) ?: return
@@ -518,7 +518,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
             }
             val frameLogged = AtomicBoolean(false)
             return runCatching {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
+                HookRegistry.get().hook(method, object : MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         if (!enabled()) return
                         val owner = runCatching { serviceField.get(param.thisObject) }.getOrNull() ?: return
@@ -576,7 +576,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
                 masterSwitch.returnType == java.lang.Boolean.TYPE
             ) {
                 val ok = runCatching {
-                    HookRegistry.get().hook(masterSwitch, object : XC_MethodHook() {
+                    HookRegistry.get().hook(masterSwitch, object : MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             if (!enabled()) return
                             dropped.incrementAndGet()
@@ -672,7 +672,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
             if (dispatch != null && adServiceClass != null) {
                 val ejLogged = AtomicBoolean(false)
                 val ok = runCatching {
-                    HookRegistry.get().hook(dispatch, object : XC_MethodHook() {
+                    HookRegistry.get().hook(dispatch, object : MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             if (!enabled()) return
                             if (!adServiceClass.isInstance(param.args.getOrNull(0))) return
@@ -751,7 +751,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
             }
             if (method.returnType != java.lang.Void.TYPE) return false
             return runCatching {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
+                HookRegistry.get().hook(method, object : MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         if (!enabled()) return
                         val type = (param.args.getOrNull(0) as? Int) ?: return
@@ -840,7 +840,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
         ): Boolean {
             val logged = AtomicBoolean(false)
             return runCatching {
-                HookRegistry.get().hook(method, object : XC_MethodHook() {
+                HookRegistry.get().hook(method, object : MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
                         if (!enabled()) return
                         dropped.incrementAndGet()
@@ -891,7 +891,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
                 // 丢弃却拦不住的原因。
                 val dropAll = className == profile.adCardEventClass
                 val ok = runCatching {
-                    HookRegistry.get().hook(method, object : XC_MethodHook() {
+                    HookRegistry.get().hook(method, object : MethodHook() {
                         override fun beforeHookedMethod(param: MethodHookParam) {
                             if (!enabled()) return
                             val key = param.args.getOrNull(0) as? String ?: return
@@ -952,7 +952,7 @@ class RemoveSubscribeAdsFeature : BaseFeature() {
                     ) ?: continue
                     if (method.returnType != java.lang.Void.TYPE) continue
                     val ok = runCatching {
-                        HookRegistry.get().hook(method, object : XC_MethodHook() {
+                        HookRegistry.get().hook(method, object : MethodHook() {
                             override fun beforeHookedMethod(param: MethodHookParam) {
                                 if (!enabled()) return
                                 dropped.incrementAndGet()
