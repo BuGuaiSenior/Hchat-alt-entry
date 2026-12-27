@@ -184,7 +184,7 @@ internal class ForwardedRecordTypeLabels(
                 KavaReflector.findDeclaredField(field.declaringClass, field.name)
             }.getOrNull()
         }
-        if (bind != null && detail != null && cachedType?.type == Integer.TYPE && validBind(bind) &&
+        if (bind != null && detail != null && cachedType != null && cachedType.type == Integer.TYPE && validBind(bind) &&
             Activity::class.java.isAssignableFrom(detail.declaringClass)) {
             return Targets(bind, detail.declaringClass, cachedType)
         }

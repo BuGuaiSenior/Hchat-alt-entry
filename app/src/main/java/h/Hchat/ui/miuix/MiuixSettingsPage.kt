@@ -3099,6 +3099,10 @@ internal fun MainSettingsPage(
                         }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "关于") }
                         item { AboutCard(context) }
+                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "项目地址") }
+                        item { ProjectLinksCard(context) }
+                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "群组") }
+                        item { GroupLinksCard(context) }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "配置") }
                         item {
                             ConfigBackupCard(
@@ -3106,8 +3110,6 @@ internal fun MainSettingsPage(
                                 onImported = onConfigImported
                             )
                         }
-                        item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "群组") }
-                        item { GroupLinksCard(context) }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "致谢") }
                         item { ThanksCard(context) }
                         item {

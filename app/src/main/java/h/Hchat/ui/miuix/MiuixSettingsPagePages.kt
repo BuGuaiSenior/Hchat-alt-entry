@@ -7737,6 +7737,19 @@ internal fun ConfigBackupCard(
 }
 
 @Composable
+internal fun ProjectLinksCard(context: Context) {
+    SettingsCard {
+        InfoRow(label = "Hchat 项目仓库", value = "GitHub", onClick = {
+            openExternalLink(context, "https://github.com/Hchat-dev/Hchat")
+        })
+        InsetDivider()
+        InfoRow(label = "102 分支", value = "GitHub", onClick = {
+            openExternalLink(context, "https://github.com/Hchat-dev/Hchat/tree/102")
+        })
+    }
+}
+
+@Composable
 internal fun GroupLinksCard(context: Context) {
     SettingsCard {
         InfoRow(label = "Telegram Channel", value = "Hchat_ci", onClick = {
