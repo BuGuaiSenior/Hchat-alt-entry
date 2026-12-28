@@ -10,6 +10,15 @@ internal data class HchatUpdateHistoryEntry(
  */
 internal val HCHAT_UPDATE_HISTORY: List<HchatUpdateHistoryEntry> = listOf(
     HchatUpdateHistoryEntry(
+        "6.93",
+        listOf(
+            "侧滑栏新增自选股票卡片和实时基金卡片，支持代码或名称搜索、热门标的与实时行情",
+            "新增视频转语音、语音播放倒计时、修改步数、长按菜单布局、会话优先级排序和隐藏 Windows 在线六项功能",
+            "新增图片保存为表情：长按聊天普通图片可保存为微信自定义表情，支持自动压缩与面板刷新",
+            "修复液态玻璃顶栏、底栏及对话框的闪屏和语音消息时长缺失问题"
+        )
+    ),
+    HchatUpdateHistoryEntry(
         "6.92",
         listOf(
             "隐藏头像新增私聊、群聊生效范围开关，可仅私聊隐藏头像",
