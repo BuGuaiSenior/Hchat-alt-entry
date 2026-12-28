@@ -2203,3 +2203,14 @@ DexClub 横向核验如下，表内混淆名称仅作 APK 证据，运行时代�
 - 从首页打开会话时，状态栏透明修复会清掉 `ChattingUILayout` 的 `paddingTop`；`ChattingContent` 高度会短暂经历 2780→2640→2780。`SharedBandSession` 若在高度抖动时立即重新录制共享 `rawLayer`，等待重录制的 1–2 帧内液态玻璃会采样到空图层，底栏输入胶囊尤其明显（白色实色填充闪一下）。现增加 140ms 尺寸稳定防抖：抖动期间继续绘制上一帧 backdrop，高度回到原值则直接取消重录制；只有尺寸真正稳定后才重新捕获。配合 `OpaqueViewBackdrop.ensureRecorded()` 在已有录制时不再因尺寸不等退回 `fillColorArgb`，顶栏/底栏均保持连续；打开 `+` 面板等真实高度变化仍会在稳定后捕获新尺寸，状态栏透明与壁纸延伸保持生效。
 - 状态栏透明在 `LauncherUI` 内嵌会话中生效后，`PhoneWindow.setStatusBarColor` 的处理由 after 改为 before：在微信写回 `#EDEDED` 之前直接改调用参数为透明，避免先灰后透的二次状态栏重写。
 - 液态玻璃气泡的语音消息：`brp`/`brl`/`bro` 玻璃目标不再设置 elevation（设为 0），避免它们压在语音时长标注层 `bkl` 之上导致 `1"` 等秒数被遮挡；普通消息仍保留 3.5dp 阴影。
+
+
+## 从 lucky-cry/Hchat-alt-entry feat/libxposed-102 移植的功能（2026-12-29）
+
+- 视频转语音（ideo_to_voice）：新增可添加功能，长按聊天视频消息注入「转语音发送」；提交前先选择发送对象（复用语音转发联系人选择弹窗），最多 60 秒。视频未下载时按 CDN 信息下载到 Hchat 缓存目录，通过 WeChatVideoApi.resolvePathToken/resolveDownloadInfo/downloadCdn 定位，MediaMetadataRetriever 读取时长后交给 WeChatApis.media().voices().send(talker, videoPath, durationMs) 发送；设置默认开启，可在设置页关闭。
+- 语音播放倒计时（oice_countdown）：DexKit 以 MicroMsg.SceneVoicePlayer 的播放日志为锚点定位播放器播放/停止/暂停/恢复入口，播放语音消息时在会话标题后追加「剩余 N″」，停止、暂停、播放结束恢复原标题；只处理不超过 60 秒且来源为语音文件的短语音，默认关闭，设置页开关实时写入 Hchat_voice_countdown 并回调运行时生效。
+- 修改步数（step_modify）：通过 WeChatApis.messages().uploadDeviceStep 上报指定的微信运动步数；支持固定步数与区间随机（3000–12000 默认范围，1–98800 可调）、每天自动上传，以及回到微信时失败重试/补传；设置页可输入固定/最小/最大步数并立即上传，步数日期记录在 Hchat_step_modify_config。
+- 长按菜单布局（chat_menu_layout）：Hook 聊天长按菜单显示，支持自定义显示行数 1–6、每行功能数 2–9、整体缩放 50%–150%，超出后可滚动；默认 3 行 × 7 个、90% 缩放，默认关闭；设置页提供行数/列数/缩放输入与恢复默认。
+- 会话优先级排序（conversation_priority）：长按首页会话出现「设置优先级」，输入 0–10（数值越大越靠前，0 恢复默认）；置顶与非置顶分别排序。低版本走会话比较器 Hook；微信 8.0.81 走主列表 SQL 优先级改写 + MvvmList 重排；每账号数据保存在 Hchat_conversation_priority。设置开关关闭后菜单和排序都失效，刷新首页时优先调用 ConversationGroupRuntime.reloadConversationList()，失败再回落 ConversationGroupHomeProjection.refresh()。
+- 隐藏 Windows 在线（hide_windows_online）：Hook 微信首页 onResume 后查找并隐藏「已登录 Windows 电脑」提示条；设置默认关闭，开关实时读取。
+- 配套移植：HookCallback/HookParam 兼容层（经本仓库 libxposed 102 HookRegistry 适配到 MethodHook）、HLog.d 调试日志入口、ConversationGroupRuntime.reloadConversationList() 会话列表刷新入口，以及六个功能在 MiuixSettingsPage 的设置路由/搜索关键词和 PortedFeaturesMiuixPages.kt 页面。

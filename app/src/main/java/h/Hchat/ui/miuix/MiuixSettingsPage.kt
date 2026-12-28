@@ -514,6 +514,12 @@ import h.Hchat.hooks.items.typingreport.TypingReportBlockFeature
 import h.Hchat.hooks.items.typingreport.TypingReportBlockSettings
 import h.Hchat.hooks.items.voiceforward.VoiceForwardFeature
 import h.Hchat.hooks.items.voiceforward.VoiceForwardSettings
+import h.Hchat.hooks.items.videotovoice.VideoToVoiceFeature
+import h.Hchat.hooks.items.voicecountdown.VoiceCountdownFeature
+import h.Hchat.hooks.items.stepmodify.StepModifyFeature
+import h.Hchat.hooks.items.chatmenulayout.ChatMenuLayoutFeature
+import h.Hchat.hooks.items.conversationpriority.ConversationPriorityFeature
+import h.Hchat.hooks.items.windowsonline.HideWindowsOnlineFeature
 import h.Hchat.hooks.items.hchatextra.GroupMemberHistorySettingsProvider
 import h.Hchat.hooks.items.hchatextra.GroupMemberInviterSettingsProvider
 import h.Hchat.hooks.items.hchatextra.MessageDetailsSettingsProvider
@@ -3967,6 +3973,12 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         )
         TextVoiceFeature.ID -> listOf("文本转语音", "文字转语音", "在线语音", "发送文字转语音", "转语音播放", "#tts", "英文语音", "TTS引擎", "TTS角色", "语速", "播放速度")
         FakeVoiceDurationFeature.ID -> listOf("伪造语音时长", "语音显示时长", "假语音时长", "语音秒数")
+        VideoToVoiceFeature.ID -> listOf("视频转语音", "视频声音转语音", "转语音发送", "选择语音发送对象")
+        VoiceCountdownFeature.ID -> listOf("语音播放倒计时", "语音倒计时", "剩余秒数", "会话标题倒计时")
+        StepModifyFeature.ID -> listOf("修改步数", "步数修改", "微信运动", "随机步数", "自动上传步数")
+        ChatMenuLayoutFeature.ID -> listOf("长按菜单布局", "菜单行数", "菜单列数", "菜单缩放")
+        ConversationPriorityFeature.ID -> listOf("会话优先级", "会话排序", "优先级排序", "设置优先级")
+        HideWindowsOnlineFeature.ID -> listOf("隐藏 Windows 在线", "Windows 在线", "已登录 Windows 电脑")
         VoicePreviewFeature.ID -> listOf("语音消息预览", "预览语音", "播放语音", "语音时长", "长按语音")
         FakeMiniProgramBaseLibFeature.ID -> listOf("兼容低版本小程序", "伪装小程序宿主版本", "阻止小程序升级跳转", "微信版本较低", "官方升级页")
         SkipMiniProgramVideoAdsFeature.ID -> listOf("跳过小程序视频广告", "小程序广告", "视频广告")
@@ -4820,6 +4832,12 @@ internal fun FeatureSettingsPage(
         AudioTransformFeature.ID -> AudioTransformSettingsPage(context, provider, onBack)
         TextVoiceFeature.ID -> TextVoiceMiuixPage(context, provider, onBack)
         FakeVoiceDurationFeature.ID -> FakeVoiceDurationMiuixPage(context, provider, onBack)
+        VideoToVoiceFeature.ID -> VideoToVoiceMiuixPage(context, provider, onBack)
+        VoiceCountdownFeature.ID -> VoiceCountdownMiuixPage(context, provider, onBack)
+        StepModifyFeature.ID -> StepModifyMiuixPage(context, provider, onBack)
+        ChatMenuLayoutFeature.ID -> ChatMenuLayoutMiuixPage(context, provider, onBack)
+        ConversationPriorityFeature.ID -> ConversationPriorityMiuixPage(context, provider, onBack)
+        HideWindowsOnlineFeature.ID -> HideWindowsOnlineMiuixPage(context, provider, onBack)
         VoicePreviewFeature.ID -> VoicePreviewMiuixPage(context, provider, onBack)
         FakeMiniProgramBaseLibFeature.ID -> FakeMiniProgramBaseLibMiuixPage(context, provider, onBack)
         FakeLoginVersionFeature.ID -> FakeLoginVersionMiuixPage(context, provider, onBack)

@@ -371,6 +371,20 @@ class HookRegistry private constructor() {
         handle
     }
 
+    /**
+     * 上游移植功能的 HookCallback 兼容入口。
+     */
+    fun hook(method: Member, callback: HookCallback): HookHandle =
+        hook(method, object : MethodHook() {
+            override fun beforeHookedMethod(param: MethodHookParam) {
+                callback.before(MethodHookParamAdapter(param))
+            }
+
+            override fun afterHookedMethod(param: MethodHookParam) {
+                callback.after(MethodHookParamAdapter(param))
+            }
+        })
+
     fun hookAllMethods(owner: Class<*>, name: String, callback: MethodHook): Set<HookHandle> =
         hookAll(KavaReflector.declaredMethods(owner).filter { it.name == name && !Modifier.isAbstract(it.modifiers) }, callback)
 

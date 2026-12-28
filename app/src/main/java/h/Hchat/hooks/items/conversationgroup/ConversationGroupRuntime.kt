@@ -146,6 +146,30 @@ object ConversationGroupRuntime {
     @Volatile private var nativeGroupRefreshMethod: Method? = null
     @Volatile private var conversationStorage: Any? = null
 
+    /**
+     * 通知微信会话列表重新加载：调用 ConversationStorage 父类的
+     * notifyConversationChanged(event=5)，等价于重新加载会话列表。
+     */
+    @JvmStatic
+    fun reloadConversationList(eventType: Int = 5): Boolean {
+        val storage = conversationStorage ?: return false
+        return try {
+            val parent = storage.javaClass.superclass ?: return false
+            val method = parent.declaredMethods.firstOrNull { candidate ->
+                candidate.parameterCount == 3 &&
+                    candidate.parameterTypes[0] == Int::class.javaPrimitiveType &&
+                    candidate.parameterTypes[1].isInstance(storage) &&
+                    candidate.returnType == Void.TYPE
+            } ?: return false
+            method.isAccessible = true
+            method.invoke(storage, eventType, storage, "")
+            true
+        } catch (error: Throwable) {
+            HLog.e("$TAG 会话列表刷新失败: ${error.message}", error)
+            false
+        }
+    }
+
     @JvmStatic
     fun beginInstall(): Long = installGeneration.incrementAndGet()
 

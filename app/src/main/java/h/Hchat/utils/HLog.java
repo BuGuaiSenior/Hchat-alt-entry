@@ -21,6 +21,19 @@ public final class HLog {
         else Log.i(TAG, message);
     }
 
+    /** 兼容上游分支的可开关调试日志入口。 */
+    public static void d(String message) {
+        XposedInterface logger = framework;
+        if (logger != null) logger.log(Log.DEBUG, TAG, message, null);
+        else Log.d(TAG, message);
+    }
+
+    public static void d(String message, Throwable throwable) {
+        XposedInterface logger = framework;
+        if (logger != null) logger.log(Log.DEBUG, TAG, message, throwable);
+        else Log.d(TAG, message, throwable);
+    }
+
     public static void e(String message) {
         e(message, null);
     }
