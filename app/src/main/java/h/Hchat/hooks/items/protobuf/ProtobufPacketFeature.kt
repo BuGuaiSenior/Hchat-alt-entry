@@ -7,6 +7,9 @@ import h.Hchat.hooks.core.FeatureContext
 import h.Hchat.preferences.HchatStorage
 
 class ProtobufPacketFeature : BaseFeature() {
+    @Volatile
+    private var installedHook: ProtobufPacketHook? = null
+
     override fun featureId(): String = ID
 
     override fun name(): String = "Protobuf"
@@ -22,6 +25,13 @@ class ProtobufPacketFeature : BaseFeature() {
         }
     }
 
+    @Synchronized
+    override fun onFeatureDestroy(context: FeatureContext) {
+        DexInstallScheduler.cancel(ID)
+        ProtobufPacketRuntime.uninstall(installedHook)
+        installedHook = null
+    }
+
     private fun scheduleInstall(context: FeatureContext) {
         DexInstallScheduler.schedule(ID, name(), stage = DexInstallScheduler.Stage.WARMUP) {
             try {
@@ -32,9 +42,12 @@ class ProtobufPacketFeature : BaseFeature() {
                     prefs,
                     ProtobufPacketFileLogger(context.hostContext())
                 )
-                val ok = hook.install()
-                if (ok) ProtobufPacketRuntime.install(hook)
-                ok
+                synchronized(this) {
+                    if (installedHook != null) return@schedule true
+                    ProtobufPacketRuntime.install(hook)
+                    installedHook = hook
+                }
+                true
             } catch (e: Throwable) {
                 logError("Protobuf 安装失败", e)
                 false

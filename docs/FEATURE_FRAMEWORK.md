@@ -2235,11 +2235,21 @@ ield_size/width/height/type 取实际最终图片；已有行只修元数据，�
 - 保存成功后调用微信原生重排（EmojiAddCustomDialogUI 中唯一的 (int,List)boolean，把新 MD5 移到自定义列表首位并重排 reserved3）、cs.v.m(true) 表情面板缓存失效，并在主线程发布 EmojiUpdatePanelEvent（payload =1）让面板刷新；失败环节按阶段提示，已有图片提示已在表情库。相关锚点与 8.0.81 验证记录见下方本轮日志说明。
 - 8.0.81 真机（文件传输助手、悦阁）：保存为表情[H] 菜单可见；普通图片候选路径中 WXGF 候选无法解码时会继续尝试其它候选并成功；日志显示 stage=plan ... plan=Save、panel_cache_invalidate ok target=public void cs.v.m(boolean)、panel_source contains=true position=0、stage=verified result=Added，表情面板/聊天内可见新增表情。新增的 EmojiCollectionChecksTest 共 16 例，当前总单测 113 项通过。
 ## Protobuf 抓包与自定义发包兼容修复（8.0.81）
+## Protobuf 抓包与自定义发包
+
+### 网络 Hook 生命周期（微信 8.0.80 扫码、红包和转账兼容）
+
+- Dex 预热完成后发布发包服务。抓包关闭、没有脚本监听且没有通用请求在途时，Protobuf 功能在微信网络链路上的 Hook 数为 0。定时任务的创建和等待只使用调度器。
+- 抓包开关和脚本数据包监听共享 `protobuf_packet.dispatch`。启动读取已保存的开关和已注册的监听器，开关变化或脚本增删监听时由 `DexInstallScheduler` 串行更新。两个来源都关闭时解除挂载。只有需要代理响应回调且接口匹配时才复制参数。解除挂载失败时保留句柄，由调度器有限重试。
+- 手动、脚本和定时发送共用 `ProtobufGenericSender`。仅在通用请求构造成功、即将入队时安装 `protobuf_packet.scene_notify`。按请求对象身份识别本模块的回调，微信原生请求直接执行 `chain.proceed()`。入队失败或收到最后一个在途请求的通知后释放句柄。热重载时取消补装任务、注销配置监听并清理两类句柄。
+- 用 dexsql 核对 `MicroMsg.NetSceneBase` 锚点、`dispatch` 三参数方法与 `NetSceneQueue.onSceneEnd` 的单次通知调用。微信 8.0.80（3220，`0x28005033`）为 `modelbase.n1.dispatch` 和 `modelbase.s1.b`。8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.77、8.0.78 和 8.0.81 的 APK 也有对应入口。8.0.76 缺少本地 APK。扫码、红包及转账的实际恢复情况需要 8.0.80 真机验证。
+
+### 8.0.81 兼容记录
 
 - 娱乐分组的 `抓包和自定义发包`（`protobuf_packet`）完成微信 `8.0.81` 字节码核验与发包链路修复（同时核验 `8.0.49`）：
   - **`NewSendMsgReq` 定位**：不再仅按 `RequestProtoBuf + 2 字段(int, LinkedList)` 宽泛匹配（8.0.81 误命中 `ModifyContactLabelListRequest` 638，8.0.49 亦会误命中其它 2 字段请求）；改为基于 `/cgi-bin/micromsg-bin/newsendmsg` 类锚点与方法调用 `<init>()` 锚点联合校验 `int + LinkedList` 两个非静态字段与 `parseFrom(byte[])`，分别唯一定位到 `8.0.81` `Lci5/gb6;` 与 `8.0.49` `Lf64/n35;`。
   - **通用响应壳 `GenericResp` 与原始请求壳 `RawReq`**：`findGenericRespClass` 限定直接继承 `protobufBaseClass`、0 非静态字段、0 接口且具备无参构造与 `op(int, Object[]): int`（匹配 `8.0.81` `Lci5/wq;` 与 `8.0.49` `Lf64/c90;`），避免误选含字段类导致 `fromProtoBuf` 异常或实现响应接口在无 `BaseResponse` CGI 上空指针；`findRawReqClass` 校验继承 `protobufBaseClass` 并优先选取 `BaseRequest == null` 时 `toByteArray()` 安全的实现（`8.0.81` `com.tencent.mm.plugin.pb` / `gl.s9`、`8.0.49` `oo0.s8`）。
-  - **通用发包回调隔离与队列清理**：`DexFinder` 通过 `NetSceneQueue` 定位其通知分发方法 `protobufSceneNotifyMethod`（`8.0.81` `modelbase.t1.b`、`8.0.49` `modelbase.p1.b`），单点拦截通用发包对业务监听器与 Mvvm 观察者的分发，不再 Hook `NetSceneQueue.onSceneEnd` 本身，保证 `runningQueue` 清理、`8.0.81` `m2` 桶并发计数释放与 `waitingQueue` 推进正常执行；兜底扫描亦显式排除 `NetSceneQueue` 与抽象方法。`DexFinder` 通过 `protobuf.locator.version = 2` 自动对旧版缓存执行单模块刷新。
+  - **通用发包回调隔离与队列清理**。`DexFinder` 使用 `NetSceneQueue` 的通知分发方法 `protobufSceneNotifyMethod`（8.0.81 为 `modelbase.t1.b`，8.0.49 为 `modelbase.p1.b`）。队列清理、桶计数释放和等待队列推进由微信原生 `onSceneEnd` 执行。沿用 `protobuf.locator.version = 2` 中有效的单点定位，移除批量挂载业务监听器的兜底。缺少分发方法时，按已有逻辑尝试同类请求快照，缺少快照则返回失败。
   - **发包配置与路由顺序**：`ProtobufGenericSender` 移除向 `CommReqResp$Builder` 误写的 `l = 1`（`newExtFlags`）与 `n = body`（`transHeader`）；校验 `parseFrom` 失败与队列返回 `null` 并准确回传失败状态；提取响应字节按 `initialProtobufBytes -> getData -> toByteArray` 兼容 `8.0.81` 与 `8.0.49`。`ProtobufPacketHook` 限制原生场景构造仅用于红包/`mmpay-bin/` 请求（避免截走 `522` 等普通 CGI），调整为优先通用发包、未就绪时再回退同类快照重放，并在重放前复位 `NetSceneBase.limit / isCanceled / hasCallbackToQueue`。
 - **发送 AppMsg XML 兼容**
   - `WechatApiFeature` 在公共预热前通过 `DexInstallScheduler` 注册独立的 `wechat_api:send_xml` 任务。定位失败时按调度器策略有限重试。发送方法和解析方法按当前 ClassLoader 还原并校验，沿用 `send.xml.locator.version = 2`。已加载完整快照时，补定位只更新同一微信运行环境下的 XML 记录。

@@ -3,19 +3,32 @@ package h.Hchat.hooks.items.protobuf;
 import android.os.Handler;
 import android.os.Looper;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 
 import h.Hchat.dexkit.DexFinder;
+import h.Hchat.hooks.core.DexInstallScheduler;
+import h.Hchat.hooks.core.HookRegistry;
 import h.Hchat.utils.HLog;
 import h.Hchat.utils.KavaReflector;
+import io.github.libxposed.api.XposedInterface.HookHandle;
 
 final class ProtobufGenericSender {
     private static final String TAG = "[Hchat:Protobuf]";
+    private static final String RELEASE_TASK = "protobuf_packet:release_notify";
     private final DexFinder dexFinder;
     private final ClassLoader classLoader;
+    private final HookRegistry registry = HookRegistry.get();
+    private final long generation = registry.installationGeneration();
+    private final AtomicReference<HookHandle> notifyHook = new AtomicReference<>();
+    private final ArrayList<WeakReference<Object>> pendingScenes = new ArrayList<>();
+    private int dispatching;
+    private volatile boolean closed;
 
     ProtobufGenericSender(DexFinder dexFinder, ClassLoader classLoader) {
         this.dexFinder = dexFinder;
@@ -72,7 +85,11 @@ final class ProtobufGenericSender {
                     handleCallback(cgiId, uri, method, args, callback);
                     return 0;
                 });
-        Object scene;
+        if (!beginDispatch()) {
+            notify(callback, false, "通用发包失败: 队列回调隔离未就绪");
+            return false;
+        }
+        Object scene = null;
         try {
             scene = KavaReflector.invokeOrThrow(dexFinder.protobufStaticDispatchMethod, null, reqResp, cb, false);
         } catch (InvocationTargetException e) {
@@ -82,14 +99,90 @@ final class ProtobufGenericSender {
         } catch (Throwable e) {
             notify(callback, false, "通用发包失败: Dispatch异常 " + e.getClass().getSimpleName() + ": " + e.getMessage());
             return false;
+        } finally {
+            finishDispatch(scene);
         }
         if (scene == null) {
             notify(callback, false, "通用发包失败: 队列拒绝或未就绪(" + uri + " type=" + cgiId + ")");
             return false;
         }
-        ProtobufPacketRuntime.markGenericScene(scene);
         notify(callback, true, "通用发包已发送: " + uri + " type=" + cgiId);
         return true;
+    }
+
+    // 只在请求构造成功后挂载。调用微信时释放锁，允许并发发送和队列回调。
+    private synchronized boolean beginDispatch() {
+        if (closed || !registry.isInstallationGenerationActive(generation)) return false;
+        if (notifyHook.get() == null) {
+            Method method = dexFinder.protobufSceneNotifyMethod;
+            try {
+                notifyHook.set(registry.withInstallationGeneration(generation, () ->
+                        registry.intercept(method, "protobuf_packet.scene_notify", chain -> {
+                            if (consumeScene(chain.getArg(3))) return null;
+                            return chain.proceed();
+                        })));
+            } catch (Throwable error) {
+                HLog.e(TAG + " 安装队列回调失败: 微信=" + ProtobufPacketHook.hostVersion() + ", 目标=" + method, error);
+                return false;
+            }
+            if (closed || !registry.isInstallationGenerationActive(generation)) {
+                releaseNotifyHook();
+                return false;
+            }
+        }
+        dispatching++;
+        return true;
+    }
+
+    private synchronized void finishDispatch(Object scene) {
+        dispatching--;
+        if (!closed && scene != null) pendingScenes.add(new WeakReference<>(scene));
+        releaseIfIdle();
+    }
+
+    private synchronized boolean consumeScene(Object scene) {
+        if (closed || pendingScenes.isEmpty()) return false;
+        boolean matched = false;
+        for (int i = pendingScenes.size() - 1; i >= 0; i--) {
+            Object pending = pendingScenes.get(i).get();
+            if (pending == null || pending == scene) pendingScenes.remove(i);
+            if (pending != null && pending == scene) matched = true;
+        }
+        releaseIfIdle();
+        return matched;
+    }
+
+    private void releaseIfIdle() {
+        if (dispatching != 0 || !pendingScenes.isEmpty()) return;
+        if (releaseNotifyHook() || closed) return;
+        DexInstallScheduler.INSTANCE.cancel(RELEASE_TASK);
+        DexInstallScheduler.scheduleTask(RELEASE_TASK, "Protobuf 解除队列回调",
+                DexInstallScheduler.Stage.WARMUP, 0, () -> {
+                    synchronized (this) {
+                        if (closed || dispatching != 0 || !pendingScenes.isEmpty()) return true;
+                        return releaseNotifyHook();
+                    }
+                });
+    }
+
+    void close() {
+        // 热重载持有注册表锁，不能在这里等待正在安装 Hook 的发送线程。
+        closed = true;
+        DexInstallScheduler.INSTANCE.cancel(RELEASE_TASK);
+        releaseNotifyHook();
+    }
+
+    private boolean releaseNotifyHook() {
+        HookHandle handle = notifyHook.getAndSet(null);
+        if (handle == null) return true;
+        try {
+            registry.unhook(handle);
+            return true;
+        } catch (Throwable error) {
+            notifyHook.compareAndSet(null, handle);
+            HLog.e(TAG + " 解除队列回调失败: " + handle.getExecutable(), error);
+            return false;
+        }
     }
 
     String readinessReport() {
@@ -104,6 +197,7 @@ final class ProtobufGenericSender {
             appendText(sb, "Callback非接口=" + dexFinder.protobufCallbackClass.getName());
         }
         appendMissing(sb, "Dispatch", dexFinder.protobufStaticDispatchMethod);
+        appendMissing(sb, "SceneNotify", dexFinder.protobufSceneNotifyMethod);
         return sb.length() == 0 ? "已就绪" : sb.toString();
     }
 
@@ -115,7 +209,8 @@ final class ProtobufGenericSender {
                 && dexFinder.protobufReqRespClass != null
                 && dexFinder.protobufCallbackClass != null
                 && dexFinder.protobufCallbackClass.isInterface()
-                && dexFinder.protobufStaticDispatchMethod != null;
+                && dexFinder.protobufStaticDispatchMethod != null
+                && dexFinder.protobufSceneNotifyMethod != null;
     }
 
     private Object createRequest(int cgiId, byte[] body) {

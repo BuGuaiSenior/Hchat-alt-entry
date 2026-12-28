@@ -104,7 +104,6 @@ public class DexFinder {
     public Class<?> protobufNetSceneBaseClass;
     public Method protobufStaticDispatchMethod;
     public Method protobufSceneNotifyMethod;
-    public List<Method> protobufSceneEndMethods = new ArrayList<>();
     // 文本消息发送
     public Class<?> sendTextMsgClass;
     public Constructor<?> sendTextMsgCtorLong;
@@ -4103,7 +4102,6 @@ public class DexFinder {
                 protobufNetSceneBaseClass = loadClass("protobufNetSceneBaseClass");
                 protobufStaticDispatchMethod = loadMethod("protobufStaticDispatchMethod");
                 protobufSceneNotifyMethod = loadMethod("protobufSceneNotifyMethod");
-                protobufSceneEndMethods = loadMethodList("protobufSceneEndMethods");
                 protobufLocatorResolved = isProtobufLocatorCacheValid();
             } else {
                 resetProtobufLocatorState();
@@ -5399,7 +5397,7 @@ public class DexFinder {
             putClass(editor, "protobufNetSceneBaseClass", protobufNetSceneBaseClass);
             putMethod(editor, "protobufStaticDispatchMethod", protobufStaticDispatchMethod);
             putMethod(editor, "protobufSceneNotifyMethod", protobufSceneNotifyMethod);
-            putMethodList(editor, "protobufSceneEndMethods", protobufSceneEndMethods);
+            editor.remove("protobufSceneEndMethods");
             putClass(editor, "ecsGiftTaskClass", ecsGiftTaskClass);
             putClass(editor, "ecsGiftServiceClass", ecsGiftServiceClass);
             putClass(editor, "ecsGiftMsgClass", ecsGiftMsgClass);
@@ -6138,7 +6136,6 @@ public class DexFinder {
         protobufNetSceneBaseClass = null;
         protobufStaticDispatchMethod = null;
         protobufSceneNotifyMethod = null;
-        protobufSceneEndMethods = new ArrayList<>();
         protobufLocatorResolved = false;
     }
 
@@ -6158,8 +6155,8 @@ public class DexFinder {
                 || protobufStaticDispatchMethod == null) {
             return false;
         }
-        return protobufSceneNotifyMethod != null
-                || (protobufSceneEndMethods != null && !protobufSceneEndMethods.isEmpty());
+        return isSceneNotifySignature(protobufSceneNotifyMethod)
+                && !"onSceneEnd".equals(protobufSceneNotifyMethod.getName());
     }
 
     private void resolveProtobufPacketApi() {
@@ -6190,11 +6187,6 @@ public class DexFinder {
             if (protobufSceneNotifyMethod == null) {
                 protobufSceneNotifyMethod = findProtobufSceneNotifyMethod();
             }
-            if (protobufSceneNotifyMethod != null) {
-                protobufSceneEndMethods = new ArrayList<>();
-            } else if (protobufSceneEndMethods == null || protobufSceneEndMethods.isEmpty()) {
-                protobufSceneEndMethods = findProtobufSceneEndMethods();
-            }
             logDetail("Protobuf包API: raw=" + className(protobufRawReqClass)
                     + " sendMsg=" + className(protobufNewSendMsgReqClass)
                     + " oplog=" + className(protobufOplogReqClass)
@@ -6205,8 +6197,7 @@ public class DexFinder {
                     + " gy=" + className(protobufOnGYNetEndClass)
                     + " scene=" + className(protobufNetSceneBaseClass)
                     + " dispatch=" + methodName(protobufStaticDispatchMethod)
-                    + " notify=" + methodName(protobufSceneNotifyMethod)
-                    + " sceneEnd=" + (protobufSceneEndMethods == null ? 0 : protobufSceneEndMethods.size()));
+                    + " notify=" + methodName(protobufSceneNotifyMethod));
             protobufLocatorResolved = true;
         } catch (Throwable e) {
             h.Hchat.utils.HLog.e(TAG + " resolveProtobufPacketApi 失败: " + e.getMessage(), e);
@@ -6689,46 +6680,6 @@ public class DexFinder {
                 && params[2] == String.class
                 && protobufNetSceneBaseClass != null
                 && protobufNetSceneBaseClass.isAssignableFrom(params[3]);
-    }
-
-    private boolean isNetSceneQueueClass(Class<?> cl) {
-        if (cl == null || cl.isInterface()) return false;
-        if (cl == netQueueClass) return true;
-        if (netQueueCandidateClasses != null && netQueueCandidateClasses.contains(cl)) return true;
-        String name = cl.getName();
-        return name != null
-                && name.startsWith("com.tencent.mm.modelbase.")
-                && findSceneNotifyMethodInQueueClass(cl) != null;
-    }
-
-    private List<Method> findProtobufSceneEndMethods() {
-        List<Method> result = new ArrayList<>();
-        if (protobufNetSceneBaseClass == null) return result;
-        try {
-            FindMethod fm = new FindMethod();
-            MethodMatcher mm = new MethodMatcher();
-            mm.name("onSceneEnd");
-            mm.paramCount(4);
-            fm.matcher(mm);
-            for (MethodData md : dexKit.findMethod(fm)) {
-                try {
-                    Method method = md.getMethodInstance(classLoader);
-                    if (isProtobufSceneEndMethod(method) && !result.contains(method)) {
-                        result.add(KavaReflector.accessible(method));
-                    }
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-        return result;
-    }
-
-    private boolean isProtobufSceneEndMethod(Method method) {
-        if (method == null || !"onSceneEnd".equals(method.getName())) return false;
-        Class<?> owner = method.getDeclaringClass();
-        return owner != null
-                && !owner.isInterface()
-                && !isNetSceneQueueClass(owner)
-                && isSceneNotifySignature(method);
     }
 
     private void resolveProtobufDispatchApi() {
