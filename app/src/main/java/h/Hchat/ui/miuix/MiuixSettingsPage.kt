@@ -520,6 +520,7 @@ import h.Hchat.hooks.items.stepmodify.StepModifyFeature
 import h.Hchat.hooks.items.chatmenulayout.ChatMenuLayoutFeature
 import h.Hchat.hooks.items.conversationpriority.ConversationPriorityFeature
 import h.Hchat.hooks.items.windowsonline.HideWindowsOnlineFeature
+import h.Hchat.hooks.items.addemoji.AddEmojiFeature
 import h.Hchat.hooks.items.hchatextra.GroupMemberHistorySettingsProvider
 import h.Hchat.hooks.items.hchatextra.GroupMemberInviterSettingsProvider
 import h.Hchat.hooks.items.hchatextra.MessageDetailsSettingsProvider
@@ -3979,6 +3980,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         ChatMenuLayoutFeature.ID -> listOf("长按菜单布局", "菜单行数", "菜单列数", "菜单缩放")
         ConversationPriorityFeature.ID -> listOf("会话优先级", "会话排序", "优先级排序", "设置优先级")
         HideWindowsOnlineFeature.ID -> listOf("隐藏 Windows 在线", "Windows 在线", "已登录 Windows 电脑")
+        AddEmojiFeature.ID -> listOf("图片保存为表情", "保存为表情", "图片转表情", "自定义表情", "朋友圈表情", "添加到表情")
         VoicePreviewFeature.ID -> listOf("语音消息预览", "预览语音", "播放语音", "语音时长", "长按语音")
         FakeMiniProgramBaseLibFeature.ID -> listOf("兼容低版本小程序", "伪装小程序宿主版本", "阻止小程序升级跳转", "微信版本较低", "官方升级页")
         SkipMiniProgramVideoAdsFeature.ID -> listOf("跳过小程序视频广告", "小程序广告", "视频广告")
@@ -4838,6 +4840,7 @@ internal fun FeatureSettingsPage(
         ChatMenuLayoutFeature.ID -> ChatMenuLayoutMiuixPage(context, provider, onBack)
         ConversationPriorityFeature.ID -> ConversationPriorityMiuixPage(context, provider, onBack)
         HideWindowsOnlineFeature.ID -> HideWindowsOnlineMiuixPage(context, provider, onBack)
+        AddEmojiFeature.ID -> AddEmojiMiuixPage(context, provider, onBack)
         VoicePreviewFeature.ID -> VoicePreviewMiuixPage(context, provider, onBack)
         FakeMiniProgramBaseLibFeature.ID -> FakeMiniProgramBaseLibMiuixPage(context, provider, onBack)
         FakeLoginVersionFeature.ID -> FakeLoginVersionMiuixPage(context, provider, onBack)

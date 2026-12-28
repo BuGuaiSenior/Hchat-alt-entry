@@ -109,6 +109,7 @@ import h.Hchat.hooks.items.stepmodify.StepModifyFeature
 import h.Hchat.hooks.items.chatmenulayout.ChatMenuLayoutFeature
 import h.Hchat.hooks.items.conversationpriority.ConversationPriorityFeature
 import h.Hchat.hooks.items.windowsonline.HideWindowsOnlineFeature
+import h.Hchat.hooks.items.addemoji.AddEmojiFeature
 import h.Hchat.hooks.items.hchatextra.HchatExtraFeature
 import h.Hchat.hooks.items.voicepreview.VoicePreviewFeature
 import h.Hchat.hooks.items.zombiecheck.ZombieCheckFeature
@@ -174,6 +175,7 @@ object FeatureRegistry {
             .register(ChatMenuLayoutFeature())
             .register(ConversationPriorityFeature())
             .register(HideWindowsOnlineFeature())
+            .register(AddEmojiFeature())
             .register(ChatTimeStyleFeature())
             .register(InputHintFeature())
             .register(LegacyChatInputFeature())

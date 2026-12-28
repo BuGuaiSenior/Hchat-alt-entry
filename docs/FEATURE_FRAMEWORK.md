@@ -2207,10 +2207,30 @@ DexClub 横向核验如下，表内混淆名称仅作 APK 证据，运行时代�
 
 ## 从 lucky-cry/Hchat-alt-entry feat/libxposed-102 移植的功能（2026-12-29）
 
-- 视频转语音（ideo_to_voice）：新增可添加功能，长按聊天视频消息注入「转语音发送」；提交前先选择发送对象（复用语音转发联系人选择弹窗），最多 60 秒。视频未下载时按 CDN 信息下载到 Hchat 缓存目录，通过 WeChatVideoApi.resolvePathToken/resolveDownloadInfo/downloadCdn 定位，MediaMetadataRetriever 读取时长后交给 WeChatApis.media().voices().send(talker, videoPath, durationMs) 发送；设置默认开启，可在设置页关闭。
-- 语音播放倒计时（oice_countdown）：DexKit 以 MicroMsg.SceneVoicePlayer 的播放日志为锚点定位播放器播放/停止/暂停/恢复入口，播放语音消息时在会话标题后追加「剩余 N″」，停止、暂停、播放结束恢复原标题；只处理不超过 60 秒且来源为语音文件的短语音，默认关闭，设置页开关实时写入 Hchat_voice_countdown 并回调运行时生效。
+- 视频转语音（
+ideo_to_voice）：新增可添加功能，长按聊天视频消息注入「转语音发送」；提交前先选择发送对象（复用语音转发联系人选择弹窗），最多 60 秒。视频未下载时按 CDN 信息下载到 Hchat 缓存目录，通过 WeChatVideoApi.resolvePathToken/resolveDownloadInfo/downloadCdn 定位，MediaMetadataRetriever 读取时长后交给 WeChatApis.media().voices().send(talker, videoPath, durationMs) 发送；设置默认开启，可在设置页关闭。
+- 语音播放倒计时（
+oice_countdown）：DexKit 以 MicroMsg.SceneVoicePlayer 的播放日志为锚点定位播放器播放/停止/暂停/恢复入口，播放语音消息时在会话标题后追加「剩余 N″」，停止、暂停、播放结束恢复原标题；只处理不超过 60 秒且来源为语音文件的短语音，默认关闭，设置页开关实时写入 Hchat_voice_countdown 并回调运行时生效。
 - 修改步数（step_modify）：通过 WeChatApis.messages().uploadDeviceStep 上报指定的微信运动步数；支持固定步数与区间随机（3000–12000 默认范围，1–98800 可调）、每天自动上传，以及回到微信时失败重试/补传；设置页可输入固定/最小/最大步数并立即上传，步数日期记录在 Hchat_step_modify_config。
 - 长按菜单布局（chat_menu_layout）：Hook 聊天长按菜单显示，支持自定义显示行数 1–6、每行功能数 2–9、整体缩放 50%–150%，超出后可滚动；默认 3 行 × 7 个、90% 缩放，默认关闭；设置页提供行数/列数/缩放输入与恢复默认。
 - 会话优先级排序（conversation_priority）：长按首页会话出现「设置优先级」，输入 0–10（数值越大越靠前，0 恢复默认）；置顶与非置顶分别排序。低版本走会话比较器 Hook；微信 8.0.81 走主列表 SQL 优先级改写 + MvvmList 重排；每账号数据保存在 Hchat_conversation_priority。设置开关关闭后菜单和排序都失效，刷新首页时优先调用 ConversationGroupRuntime.reloadConversationList()，失败再回落 ConversationGroupHomeProjection.refresh()。
 - 隐藏 Windows 在线（hide_windows_online）：Hook 微信首页 onResume 后查找并隐藏「已登录 Windows 电脑」提示条；设置默认关闭，开关实时读取。
 - 配套移植：HookCallback/HookParam 兼容层（经本仓库 libxposed 102 HookRegistry 适配到 MethodHook）、HLog.d 调试日志入口、ConversationGroupRuntime.reloadConversationList() 会话列表刷新入口，以及六个功能在 MiuixSettingsPage 的设置路由/搜索关键词和 PortedFeaturesMiuixPages.kt 页面。
+
+
+## 图片保存为表情（2026-12-29 从 SalayDay/Hchat-WX 移植）
+
+- 来源：https://github.com/SalayDay/Hchat-WX 的 pp/src/main/java/h/Hchat/hooks/items/addemoji（AddEmojiFeature、EmojiCollectionWriter、EmojiCollectionChecks、AddEmojiSettings*）以及对应单测。当前分支按自己的 BaseFeature、MethodHook 与设置存储 API 适配；Hchat-WX 另有朋友圈图片入口，本分支的 SnsForwardContentResolver 尚缺 imagePath()，此轮只接入聊天长按入口，未接入朋友圈。
+- 功能 图片保存为表情（featureId dd_emoji_from_image，实用-聊天，默认关闭）。
+- 开启后长按聊天里的普通图片（type 3）注入 保存为表情[H]，仅处理普通图片：表情消息（type 47）、视频、文件、链接、小程序卡片不放行；类型判定走 WeChatMessageTypes.isImage，菜单沿用 SingleMessageMenuLocator 的创建/点击 Hook。
+- 聊天图片依次收集 WeChatImageApi.resolveBestAvailablePath(message) 和
+esolvePathToken(imgPath) 多个候选路径，逐个尝试 BitmapFactory 解码；图片未下载时提示先查看图片。EmojiCollectionWriter.preparePayload 先探测宽高，静态图超过 512 像素或 900 KB 时等比缩放并重编码为 PNG，GIF 超限则拒绝，随后按**最终字节**计算 MD5，保证表情文件名与内容一致。
+- 落库照 Hchat-WX 复刻的微信原生 EmojiAddCustomDialogUI.save 序列：复用已有 EmojiInfo 或由原生 EmojiInfo 构造；字段
+ield_catalog=0x51（81，自定义表情）、
+ield_reserved3 为自定义表情排序位（getCustomEmojiMaxIndex()+1）、
+ield_state=0、
+ield_temp=0，
+ield_size/width/height/type 取实际最终图片；已有行只修元数据，不覆盖其它表情包/消息共享的文件。
+- 写库方法全部按语义锚点 + 存储类交叉约束从 DexKit 定位并缓存到 Hchat_emoji_collection_method_cache：新增走 create_emoji_info_notify，已有行走 event_update_emoji（带观察者通知），兜底走 insert: %s, %s；保存后回读 provider 记录和原文件校验 MD5/加密标记。路径使用微信 EmojiInfo.getPath()，不再用账号根目录手拼。
+- 保存成功后调用微信原生重排（EmojiAddCustomDialogUI 中唯一的 (int,List)boolean，把新 MD5 移到自定义列表首位并重排 reserved3）、cs.v.m(true) 表情面板缓存失效，并在主线程发布 EmojiUpdatePanelEvent（payload =1）让面板刷新；失败环节按阶段提示，已有图片提示已在表情库。相关锚点与 8.0.81 验证记录见下方本轮日志说明。
+- 8.0.81 真机（文件传输助手、悦阁）：保存为表情[H] 菜单可见；普通图片候选路径中 WXGF 候选无法解码时会继续尝试其它候选并成功；日志显示 stage=plan ... plan=Save、panel_cache_invalidate ok target=public void cs.v.m(boolean)、panel_source contains=true position=0、stage=verified result=Added，表情面板/聊天内可见新增表情。新增的 EmojiCollectionChecksTest 共 16 例，当前总单测 113 项通过。

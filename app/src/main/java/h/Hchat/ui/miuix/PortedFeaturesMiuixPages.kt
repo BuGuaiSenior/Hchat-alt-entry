@@ -27,6 +27,8 @@ import h.Hchat.hooks.items.videotovoice.VideoToVoiceSettings
 import h.Hchat.hooks.items.voicecountdown.VoiceCountdownRuntime
 import h.Hchat.hooks.items.voicecountdown.VoiceCountdownSettings
 import h.Hchat.hooks.items.windowsonline.HideWindowsOnlineSettings
+import h.Hchat.hooks.items.addemoji.AddEmojiFeature
+import h.Hchat.hooks.items.addemoji.AddEmojiSettings
 import h.Hchat.preferences.HchatStorage
 import h.Hchat.ui.FeatureSettingsProvider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -456,6 +458,65 @@ internal fun HideWindowsOnlineMiuixPage(
                         "隐藏“已登录 Windows 电脑”",
                         "隐藏微信首页顶部的 Windows 在线提示条",
                         HideWindowsOnlineSettings.DEFAULT_ENABLE
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AddEmojiMiuixPage(
+    context: Context,
+    provider: FeatureSettingsProvider,
+    onBack: () -> Unit
+) {
+    val sp = remember {
+        HchatStorage.preferences(context, "Hchat_feature_${AddEmojiFeature.ID}")
+    }
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
+    PageScaffold(
+        title = provider.title(),
+        largeTitle = provider.title(),
+        scrollBehavior = scrollBehavior,
+        onBack = onBack,
+        bottomBar = { BottomActionBar("返回", onBack) }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+            state = listState,
+            contentPadding = PaddingValues(
+                top = padding.calculateTopPadding() + 8.dp,
+                bottom = padding.calculateBottomPadding() + 84.dp
+            )
+        ) {
+            item { SmallTitle(text = "图片保存为表情") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        sp,
+                        AddEmojiSettings.KEY_ENABLED,
+                        "图片保存为表情",
+                        "长按聊天图片，菜单显示「保存为表情[H]」，点击后保存为微信自定义表情",
+                        AddEmojiSettings.DEFAULT_ENABLED
+                    )
+                }
+            }
+            item { SmallTitle(text = "说明") }
+            item {
+                SettingsCard {
+                    InfoRow(
+                        label = "生效图片",
+                        value = "聊天中的普通图片；表情消息仍由「保存表情」处理"
+                    )
+                    InfoRow(
+                        label = "图片前提",
+                        value = "图片需已下载；未下载时请先查看图片或等待下载完成。超过 512 像素或 900 KB 的静态图会自动压缩"
+                    )
+                    InfoRow(
+                        label = "默认状态",
+                        value = "默认关闭；同一张图片不会重复保存"
                     )
                 }
             }
