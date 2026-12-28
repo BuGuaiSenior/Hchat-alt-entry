@@ -2199,5 +2199,6 @@ DexClub 横向核验如下，表内混淆名称仅作 APK 证据，运行时代�
 
 ## 液态玻璃闪屏与语音时长修复（2026-12-29）
 
-- 状态栏透明在 `LauncherUI` 内嵌会话中生效后，`PhoneWindow.setStatusBarColor` 的处理由 after 改为 before：在微信写回 `#EDEDED` 之前把参数改为透明，避免先灰后透的二次状态栏/整窗重绘导致开启液态玻璃时打开对话框整体玻璃闪一下。
+- 从首页打开会话时，状态栏透明修复会清掉 `ChattingUILayout` 的 `paddingTop`；`sourceView` 高度短暂变化后，`SharedBandSession` 尚未完成下一帧录制，`OpaqueViewBackdrop.ensureRecorded()` 因尺寸不等返回 false，于是所有共享液态玻璃表面在那一帧退化为 `fillColorArgb` 的实色填充，表现为整个界面液态玻璃闪一下。现只要已有录制就继续绘制上一帧录制的 band，等待 `postOnAnimation` 重新录制完成后再无缝替换，不再退回实色填充；状态栏透明与壁纸延伸保持生效。
+- 状态栏透明在 `LauncherUI` 内嵌会话中生效后，`PhoneWindow.setStatusBarColor` 的处理由 after 改为 before：在微信写回 `#EDEDED` 之前直接改调用参数为透明，避免先灰后透的二次状态栏重写。
 - 液态玻璃气泡的语音消息：`brp`/`brl`/`bro` 玻璃目标不再设置 elevation（设为 0），避免它们压在语音时长标注层 `bkl` 之上导致 `1"` 等秒数被遮挡；普通消息仍保留 3.5dp 阴影。

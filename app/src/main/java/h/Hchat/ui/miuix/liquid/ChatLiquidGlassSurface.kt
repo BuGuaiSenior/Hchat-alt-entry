@@ -1245,11 +1245,12 @@ internal class OpaqueViewBackdrop(
     }
 
     private fun ensureRecorded(): Boolean {
-        val view = sourceView ?: return false
-        return hasRecorded &&
-            recordedWidth == view.width &&
-            recordedHeight == view.height &&
-            recordedFillColor == fillColorArgb
+        if (sourceView == null) return false
+        // A layout/status-bar inset update can change the source view size for a frame
+        // before the debounced recapture completes. Keep drawing the previous recorded
+        // band during that gap; falling back to the solid fill color causes every glass
+        // surface in the window to flash once.
+        return hasRecorded
     }
 
     override fun DrawScope.drawBackdrop(
