@@ -126,6 +126,7 @@ private const val FAST_FLING_CAPTURE_INTERVAL_MS = 160L
 private const val FAST_FLING_DELTA_DP = 26f
 private const val MIN_CROSS_BAND_GAP_MS = 28L
 private const val SCROLL_SETTLE_CAPTURE_DELAY_MS = 48L
+private const val RESIZE_CAPTURE_DEBOUNCE_MS = 140L
 private const val WALLPAPER_CHECK_INTERVAL_MS = 1800L
 private const val BAND_OVERLAP_SLOP_PX = 24f
 
@@ -530,6 +531,8 @@ internal class SharedBandSession(
     private var settleTask: Runnable? = null
     private var scrollSettleTask: Runnable? = null
     private var externalRefreshTask: Runnable? = null
+    private var resizeCaptureTask: Runnable? = null
+    private var allowResizeCapture = false
     private var recording = false
     private var disposed = false
 
@@ -698,6 +701,9 @@ internal class SharedBandSession(
         }
         externalRefreshTask?.let(sourceView::removeCallbacks)
         externalRefreshTask = null
+        resizeCaptureTask?.let(sourceView::removeCallbacks)
+        resizeCaptureTask = null
+        allowResizeCapture = false
     }
 
     private fun ensurePreDrawRegistered() {
@@ -729,6 +735,33 @@ internal class SharedBandSession(
     }
 
     /**
+     * A transient size change (for example the layout pass while clearing the embedded
+     * chat's status-bar padding) must not immediately resize/re-record the shared backdrop
+     * layer: drawing that layer while it is being replaced shows the fallback fill for a
+     * frame. Wait until the size has been stable briefly, then capture the real new size.
+     */
+    private fun armResizeCapture() {
+        resizeCaptureTask?.let(sourceView::removeCallbacks)
+        val task = Runnable {
+            resizeCaptureTask = null
+            if (disposed || !sourceView.isAttachedToWindow) return@Runnable
+            val w = sourceView.width
+            val h = sourceView.height
+            if (w <= 0 || h <= 0) return@Runnable
+            val bh = minOf(h, (band.maxHeightDp * density.density).roundToInt().coerceAtLeast(1))
+            if (w == recordedWidth && h == recordedHeight &&
+                bh == recordedBandHeightPx && fillColorArgb == recordedFillColor
+            ) {
+                return@Runnable
+            }
+            allowResizeCapture = true
+            scheduleFrameCapture(force = true)
+        }
+        resizeCaptureTask = task
+        sourceView.postDelayed(task, RESIZE_CAPTURE_DEBOUNCE_MS)
+    }
+
+    /**
      * Ultra-lightweight O(1) check executed at VSync rate inside OnPreDrawListener.
      * Never records graphics layers or mutates Compose Snapshot state synchronously here.
      */
@@ -745,14 +778,19 @@ internal class SharedBandSession(
             scheduleFrameCapture(force = true)
             return
         }
-        if (!hasRawRecorded ||
-            recordedWidth != sourceView.width ||
-            recordedHeight != sourceView.height ||
-            recordedFillColor != fillColorArgb
-        ) {
+        if (!hasRawRecorded) {
             scheduleFrameCapture(force = true)
             return
         }
+        if (recordedWidth != sourceView.width ||
+            recordedHeight != sourceView.height ||
+            recordedFillColor != fillColorArgb
+        ) {
+            if (resizeCaptureTask == null) scheduleFrameCapture(force = false)
+            return
+        }
+        resizeCaptureTask?.let(sourceView::removeCallbacks)
+        resizeCaptureTask = null
 
         val tracker = scrollTrackView
         val trackerGroup = tracker as? ViewGroup
@@ -911,6 +949,17 @@ internal class SharedBandSession(
             recordedHeight != h ||
             recordedBandHeightPx != bandHeightPx ||
             recordedFillColor != fillColorArgb
+        val resizePending = hasRawRecorded && (
+            recordedWidth != w ||
+                recordedHeight != h ||
+                recordedBandHeightPx != bandHeightPx ||
+                recordedFillColor != fillColorArgb
+            )
+        if (resizePending && !allowResizeCapture) {
+            armResizeCapture()
+            return
+        }
+        allowResizeCapture = false
 
         if (force || notReady || !hasCachedOrigin) {
             updateCachedSourceLocation()

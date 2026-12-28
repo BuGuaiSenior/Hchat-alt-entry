@@ -2199,6 +2199,6 @@ DexClub 横向核验如下，表内混淆名称仅作 APK 证据，运行时代�
 
 ## 液态玻璃闪屏与语音时长修复（2026-12-29）
 
-- 从首页打开会话时，状态栏透明修复会清掉 `ChattingUILayout` 的 `paddingTop`；`sourceView` 高度短暂变化后，`SharedBandSession` 尚未完成下一帧录制，`OpaqueViewBackdrop.ensureRecorded()` 因尺寸不等返回 false，于是所有共享液态玻璃表面在那一帧退化为 `fillColorArgb` 的实色填充，表现为整个界面液态玻璃闪一下。现只要已有录制就继续绘制上一帧录制的 band，等待 `postOnAnimation` 重新录制完成后再无缝替换，不再退回实色填充；状态栏透明与壁纸延伸保持生效。
+- 从首页打开会话时，状态栏透明修复会清掉 `ChattingUILayout` 的 `paddingTop`；`ChattingContent` 高度会短暂经历 2780→2640→2780。`SharedBandSession` 若在高度抖动时立即重新录制共享 `rawLayer`，等待重录制的 1–2 帧内液态玻璃会采样到空图层，底栏输入胶囊尤其明显（白色实色填充闪一下）。现增加 140ms 尺寸稳定防抖：抖动期间继续绘制上一帧 backdrop，高度回到原值则直接取消重录制；只有尺寸真正稳定后才重新捕获。配合 `OpaqueViewBackdrop.ensureRecorded()` 在已有录制时不再因尺寸不等退回 `fillColorArgb`，顶栏/底栏均保持连续；打开 `+` 面板等真实高度变化仍会在稳定后捕获新尺寸，状态栏透明与壁纸延伸保持生效。
 - 状态栏透明在 `LauncherUI` 内嵌会话中生效后，`PhoneWindow.setStatusBarColor` 的处理由 after 改为 before：在微信写回 `#EDEDED` 之前直接改调用参数为透明，避免先灰后透的二次状态栏重写。
 - 液态玻璃气泡的语音消息：`brp`/`brl`/`bro` 玻璃目标不再设置 elevation（设为 0），避免它们压在语音时长标注层 `bkl` 之上导致 `1"` 等秒数被遮挡；普通消息仍保留 3.5dp 阴影。
