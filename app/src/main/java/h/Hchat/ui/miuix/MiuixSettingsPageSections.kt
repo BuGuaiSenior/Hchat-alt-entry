@@ -2561,7 +2561,7 @@ internal fun HideChatAvatarMiuixPage(
                         sp,
                         HideChatAvatarSettings.KEY_HIDE_SELF,
                         "隐藏自己的头像",
-                        "在群聊和私聊中隐藏自己发送消息的头像",
+                        "隐藏自己发送消息的头像",
                         HideChatAvatarSettings.DEFAULT_HIDE_SELF
                     )
                     InsetDivider()
@@ -2569,8 +2569,28 @@ internal fun HideChatAvatarMiuixPage(
                         sp,
                         HideChatAvatarSettings.KEY_HIDE_OTHER,
                         "隐藏对方的头像",
-                        "在群聊和私聊中隐藏对方发送消息的头像",
+                        "隐藏对方发送消息的头像",
                         HideChatAvatarSettings.DEFAULT_HIDE_OTHER
+                    )
+                }
+            }
+            item { SmallTitle(text = "生效范围") }
+            item {
+                SettingsCard {
+                    SwitchRow(
+                        sp,
+                        HideChatAvatarSettings.KEY_HIDE_PRIVATE,
+                        "私聊隐藏头像",
+                        "在私聊中应用上面的隐藏头像设置；关闭后私聊头像恢复显示",
+                        HideChatAvatarSettings.DEFAULT_HIDE_PRIVATE
+                    )
+                    InsetDivider()
+                    SwitchRow(
+                        sp,
+                        HideChatAvatarSettings.KEY_HIDE_GROUP,
+                        "群聊隐藏头像",
+                        "在群聊中应用上面的隐藏头像设置；关闭后群聊头像恢复显示",
+                        HideChatAvatarSettings.DEFAULT_HIDE_GROUP
                     )
                 }
             }
