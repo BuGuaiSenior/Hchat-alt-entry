@@ -18,6 +18,7 @@ object SidebarStore {
     const val TYPE_WALLET = "wallet"
     const val TYPE_GOLD = "gold"
     const val TYPE_STOCK = "stock"
+    const val TYPE_FUND = "fund"
     const val TYPE_IMAGE = "image"
     const val TYPE_TEXT = "text"
     const val TYPE_HITOKOTO = "hitokoto"
@@ -30,6 +31,7 @@ object SidebarStore {
         TYPE_WALLET to "钱包",
         TYPE_GOLD to "实时黄金",
         TYPE_STOCK to "股票",
+        TYPE_FUND to "实时基金",
         TYPE_IMAGE to "图片",
         TYPE_TEXT to "文字签名",
         TYPE_HITOKOTO to "一言",
@@ -89,11 +91,14 @@ object SidebarStore {
         // 股票
         var stockSymbol: String = SidebarStock.DEFAULT_SYMBOL,
         var stockName: String = "贵州茅台",
+        // 基金
+        var fundCode: String = SidebarFund.DEFAULT_CODE,
+        var fundName: String = SidebarFund.DEFAULT_NAME,
     ) {
         fun clone(): Card = Card(
             type, id, city, cityNum, cityAuto, hideBalance, showLunar, showSource, showAuthor,
             goldSymbol, goldAuto, imagePath, imageHeightDp, imageMode, text,
-            ArrayList(actions), stockSymbol, stockName,
+            ArrayList(actions), stockSymbol, stockName, fundCode, fundName,
         )
     }
 
@@ -113,6 +118,7 @@ object SidebarStore {
         TYPE_WALLET -> "wallet"
         TYPE_GOLD -> "gold"
         TYPE_STOCK -> "stock"
+        TYPE_FUND -> "fund"
         TYPE_IMAGE -> "image"
         TYPE_TEXT -> "text"
         TYPE_HITOKOTO -> "hitokoto"
@@ -158,6 +164,8 @@ object SidebarStore {
                 c.goldAuto = o.optBoolean("goldAuto", c.goldAuto)
                 c.stockSymbol = SidebarStock.normalizeSymbol(o.optString("stockSymbol")).ifBlank { c.stockSymbol }
                 c.stockName = o.optString("stockName").ifBlank { c.stockName }
+                c.fundCode = SidebarFund.normalizeCode(o.optString("fundCode")).ifBlank { c.fundCode }
+                c.fundName = o.optString("fundName").ifBlank { c.fundName }
                 c.imagePath = o.optString("imagePath")
                 c.imageHeightDp = clampHeight(o.optInt("imageHeightDp", c.imageHeightDp))
                 c.imageMode = o.optString("imageMode").takeIf { it in scaleModes() } ?: SCALE_CROP
@@ -204,6 +212,10 @@ object SidebarStore {
                 TYPE_STOCK -> {
                     o.put("stockSymbol", c.stockSymbol)
                     o.put("stockName", c.stockName)
+                }
+                TYPE_FUND -> {
+                    o.put("fundCode", c.fundCode)
+                    o.put("fundName", c.fundName)
                 }
                 TYPE_IMAGE -> {
                     o.put("imagePath", c.imagePath)

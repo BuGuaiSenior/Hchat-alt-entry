@@ -59,4 +59,19 @@ class SidebarStoreTest {
         assertEquals("hk00700", restored.stockSymbol)
         assertEquals("腾讯控股", restored.stockName)
     }
+
+    @Test
+    fun fundCardIsAvailableAndRoundTripsSelection() {
+        assertTrue(SidebarStore.ADD_ORDER.any { it.first == SidebarStore.TYPE_FUND })
+        val cards = SidebarStore.defaultLayout()
+        val fund = SidebarStore.newCard(SidebarStore.TYPE_FUND)
+        fund.fundCode = "161725"
+        fund.fundName = "招商中证白酒指数(LOF)A"
+        cards.add(fund)
+        SidebarStore.save(cards)
+
+        val restored = SidebarStore.load().last { it.type == SidebarStore.TYPE_FUND }
+        assertEquals("161725", restored.fundCode)
+        assertEquals("招商中证白酒指数(LOF)A", restored.fundName)
+    }
 }
