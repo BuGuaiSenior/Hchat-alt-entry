@@ -16,6 +16,7 @@ import h.Hchat.hooks.api.model.WeChatContact;
 import h.Hchat.hooks.api.model.WeChatMessage;
 import h.Hchat.hooks.api.model.WeChatQuoteMsg;
 import h.Hchat.hooks.api.net.WeChatNetworkDispatcher;
+import h.Hchat.hooks.core.DexInstallScheduler;
 import h.Hchat.utils.KavaReflector;
 
 import java.lang.reflect.Constructor;
@@ -725,6 +726,20 @@ public final class WeChatMessageApi {
         return dexFinder != null && dexFinder.sendXmlAppMsgMethod != null;
     }
 
+    // 仅补定位，调度器按安装代次合并请求。失败的发送不入队，避免重复投递。
+    public void prepareSendXml() {
+        if (dexFinder == null || canSendXml() || WeChatApis.messages() != this) return;
+        try {
+            DexInstallScheduler.scheduleTask("wechat_api:send_xml", "XML 发送接口定位",
+                    DexInstallScheduler.Stage.BRIDGE, -60, () -> {
+                        dexFinder.resolveSendXmlApi();
+                        return canSendXml();
+                    });
+        } catch (RejectedExecutionException error) {
+            log("XML发送接口定位调度失败: " + error.getMessage());
+        }
+    }
+
     public boolean sendAt(String talker, String wxId, String text) {
         if (TextUtils.isEmpty(wxId)) {
             log("发送@文本失败: wxId 为空");
@@ -878,13 +893,14 @@ public final class WeChatMessageApi {
     }
 
     private boolean sendAppMsgXml(String talker, String xml) {
-        if (!canSendXml()) {
+        Method sendMethod = dexFinder != null ? dexFinder.sendXmlAppMsgMethod : null;
+        if (sendMethod == null) {
+            prepareSendXml();
             log("发送XML失败: AppMsgLogic API 未就绪");
             return false;
         }
 
         try {
-            Method sendMethod = dexFinder.sendXmlAppMsgMethod;
             Object appMessage = parseAppMessage(sendMethod.getParameterTypes()[0], xml);
             if (appMessage == null) {
                 log("发送XML失败: 微信解析AppMsg失败");
@@ -990,14 +1006,13 @@ public final class WeChatMessageApi {
 
         if (params.length == 10) {
             args[9] = 0L;
-        } else if (params.length == 12 || params.length == 14) {
+        } else if (params.length >= 12 && params.length <= 14) {
             args[9] = newMsgIdTalker(params[9], talker);
             args[10] = false;
             args[11] = "";
-            if (params.length == 14) {
-                args[12] = null;
-                args[13] = "";
-            }
+            // 与微信的 12 参数转调入口一致，8.0.78 补 null，8.0.81 再补空串。
+            if (params.length >= 13) args[12] = null;
+            if (params.length == 14) args[13] = "";
         }
         return args;
     }

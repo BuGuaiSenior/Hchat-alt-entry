@@ -138,8 +138,8 @@ public class DexFinder {
     // 跨版本通用：不依赖混淆类名/方法名，按签名定位（各版本这类方法极少，8.0.76 实测仅 3 个）
     public List<Method> msgDescTextMethods = new java.util.ArrayList<>();
     // XML/AppMsg 原始发送入口
-    public Method sendXmlAppMsgMethod;
-    public Method appMsgParseMethod;
+    public volatile Method sendXmlAppMsgMethod;
+    public volatile Method appMsgParseMethod;
     public Class<?> groupSolitairePluginClass;
     public Method groupSolitaireSendMethod;
     // 本地消息插入
@@ -270,7 +270,6 @@ public class DexFinder {
     private boolean msgDescLocatorResolved;
     private boolean protobufLocatorResolved;
     private boolean sendTextMsgLocatorResolved;
-    private boolean sendXmlLocatorResolved;
 
     public DexFinder(DexKitBridge dexKit, ClassLoader classLoader) {
         this(dexKit, classLoader, null);
@@ -297,12 +296,7 @@ public class DexFinder {
                 resolveProtobufPacketApi();
                 refreshed = true;
             }
-            if (!sendXmlLocatorResolved) {
-                sendXmlAppMsgMethod = null;
-                appMsgParseMethod = null;
-                resolveSendXmlApi();
-                refreshed = true;
-            }
+            resolveSendXmlApi();
             if (refreshed) saveCache();
             logDetail("resolveAll 已完成，跳过重复解析");
             return;
@@ -310,7 +304,6 @@ public class DexFinder {
         receiveUnionLocatorResolved = false;
         openUnionLocatorResolved = false;
         networkQueueLocatorResolved = false;
-        sendXmlLocatorResolved = false;
         if (loadCache()) {
             resolvedAll = true;
             boolean refreshed = false;
@@ -323,12 +316,7 @@ public class DexFinder {
                 resolveProtobufPacketApi();
                 refreshed = true;
             }
-            if (!sendXmlLocatorResolved) {
-                sendXmlAppMsgMethod = null;
-                appMsgParseMethod = null;
-                resolveSendXmlApi();
-                refreshed = true;
-            }
+            resolveSendXmlApi();
             if (refreshed) {
                 saveCache();
                 logDetail("命中缓存并刷新增量定位: " + shortKey(runtimeCacheKey));
@@ -1304,34 +1292,107 @@ public class DexFinder {
         }
     }
 
-    public void resolveSendXmlApi() {
-        if (ensureSnapshotLoaded() && sendXmlLocatorResolved) return;
+    public synchronized void resolveSendXmlApi() {
+        if (sendXmlAppMsgMethod != null) return;
+        ensureSnapshotLoaded();
+        if (sendXmlAppMsgMethod != null) return;
+
         try {
-            if (isSendXmlAppMsgMethod(sendXmlAppMsgMethod)) {
-                resolveAppMsgParseMethod(sendXmlAppMsgMethod.getParameterTypes()[0]);
-                sendXmlLocatorResolved = true;
+            List<MethodData> candidates = dexKit.findMethod(
+                    mkMethodUsingStrings("summerbig sendAppMsg attachFilePath"));
+            if (candidates.isEmpty()) {
+                candidates = dexKit.findMethod(mkMethodUsingStrings("summerbig sendAppMsg attInfo is null"));
+            }
+            Method method = findSendXmlMethod(candidates);
+            if (method == null) {
+                HLog.e(TAG + " XML发送定位失败: candidates=" + candidates.size()
+                        + " key=" + shortKey(runtimeCacheKey));
                 return;
             }
+            resolveAppMsgParseMethod(method.getParameterTypes()[0]);
+            sendXmlAppMsgMethod = method;
+            logDetail("XML发送方法: " + methodName(method) + " parse=" + methodName(appMsgParseMethod));
 
-            List<MethodData> methods = dexKit.findMethod(
-                    mkMethodUsingStrings("summerbig sendAppMsg attachFilePath"));
-            for (MethodData methodData : methods) {
-                try {
-                    Method method = methodData.getMethodInstance(classLoader);
-                    if (!isSendXmlAppMsgMethod(method)) continue;
-                    KavaReflector.accessible(method);
-                    sendXmlAppMsgMethod = method;
-                    resolveAppMsgParseMethod(method.getParameterTypes()[0]);
-                    break;
-                } catch (Throwable ignored) {}
-            }
-            sendXmlLocatorResolved = isSendXmlAppMsgMethod(sendXmlAppMsgMethod);
-
-            logDetail("XML发送方法: " + methodName(sendXmlAppMsgMethod)
-                    + " parse=" + methodName(appMsgParseMethod));
+            // 预热后补定位只更新 XML 描述符。冷启动的首次完整快照仍由 resolveAll 写入。
+            if (resolvedAll) saveSendXmlCache();
         } catch (Throwable e) {
-            h.Hchat.utils.HLog.e(TAG + " resolveSendXmlApi 失败: " + e.getMessage(), e);
+            HLog.e(TAG + " resolveSendXmlApi 失败: key=" + shortKey(runtimeCacheKey), e);
         }
+    }
+
+    private Method findSendXmlMethod(List<MethodData> candidates) {
+        for (MethodData candidate : candidates) {
+            Method method = resolveSendXmlCandidate(candidate);
+            if (method != null) return method;
+        }
+        // 8.0.78 / 8.0.81 的 12 参数入口在同类内转调长签名，微信自行补齐尾参。
+        for (MethodData candidate : candidates) {
+            if (candidate.getParamCount() != 13 && candidate.getParamCount() != 14) continue;
+            List<String> prefix = candidate.getParamTypeNames().subList(0, 12);
+            for (MethodData caller : candidate.getCallers()) {
+                if (!candidate.getClassName().equals(caller.getClassName())
+                        || !prefix.equals(caller.getParamTypeNames())) continue;
+                Method wrapper = resolveSendXmlCandidate(caller);
+                if (wrapper != null) return wrapper;
+            }
+        }
+        return null;
+    }
+
+    private Method resolveSendXmlCandidate(MethodData data) {
+        try {
+            Method method = data.getMethodInstance(classLoader);
+            if (isSendXmlAppMsgMethod(method)) return KavaReflector.accessible(method);
+            HLog.e(TAG + " XML发送签名不匹配: " + data.getDescriptor() + " key=" + shortKey(runtimeCacheKey));
+        } catch (Throwable e) {
+            HLog.e(TAG + " XML发送方法加载失败: " + data.getDescriptor() + " key=" + shortKey(runtimeCacheKey), e);
+        }
+        return null;
+    }
+
+    private void loadSendXmlCache() {
+        if (sendXmlAppMsgMethod != null) return;
+
+        // XML 有独立的补定位任务，失效的描述符只淘汰这一项。
+        boolean invalidBeforeXml = cacheDescriptorInvalid;
+        try {
+            if (!SEND_XML_LOCATOR_VERSION.equals(cachePrefs.getString(SEND_XML_LOCATOR_VERSION_KEY, ""))) return;
+            Method sender = loadMethod("sendXmlAppMsgMethod");
+            if (!isSendXmlAppMsgMethod(sender)) return;
+            Class<?> contentType = sender.getParameterTypes()[0];
+            Method parser = loadMethod("appMsgParseMethod");
+            boolean parserValid = isAppMsgParseMethod(parser, contentType);
+            if (parserValid) {
+                appMsgParseMethod = parser;
+            } else {
+                resolveAppMsgParseMethod(contentType);
+            }
+            sendXmlAppMsgMethod = sender;
+            if (!parserValid && appMsgParseMethod != null) saveSendXmlCache();
+        } catch (Throwable error) {
+            HLog.e(TAG + " 读取XML发送缓存失败: key=" + shortKey(runtimeCacheKey), error);
+        } finally {
+            cacheDescriptorInvalid = invalidBeforeXml;
+        }
+    }
+
+    private void saveSendXmlCache() {
+        if (cachePrefs == null) return;
+        try {
+            if (!DexCacheIdentity.sameRuntime(runtimeCacheKey, cachePrefs.getString(CACHE_KEY, ""))) return;
+            SharedPreferences.Editor editor = cachePrefs.edit();
+            putSendXmlCache(editor);
+            editor.apply();
+        } catch (Throwable error) {
+            HLog.e(TAG + " 保存XML发送缓存失败: key=" + shortKey(runtimeCacheKey), error);
+        }
+    }
+
+    private void putSendXmlCache(SharedPreferences.Editor editor) {
+        if (sendXmlAppMsgMethod == null) return;
+        editor.putString(SEND_XML_LOCATOR_VERSION_KEY, SEND_XML_LOCATOR_VERSION);
+        putMethod(editor, "sendXmlAppMsgMethod", sendXmlAppMsgMethod);
+        putMethod(editor, "appMsgParseMethod", appMsgParseMethod);
     }
 
     public void resolveMsgDescTextApi() {
@@ -3690,11 +3751,7 @@ public class DexFinder {
             sendFileMethod = loadMethod("sendFileMethod");
             sendFileAttachDirMethod = loadMethod("sendFileAttachDirMethod");
             sendFileAttachPathMethod = loadMethod("sendFileAttachPathMethod");
-            sendXmlAppMsgMethod = loadMethod("sendXmlAppMsgMethod");
-            appMsgParseMethod = loadMethod("appMsgParseMethod");
-            sendXmlLocatorResolved = SEND_XML_LOCATOR_VERSION.equals(
-                    cachePrefs.getString(SEND_XML_LOCATOR_VERSION_KEY, ""))
-                    && isSendXmlAppMsgMethod(sendXmlAppMsgMethod);
+            loadSendXmlCache();
             groupSolitairePluginClass = loadClass("groupSolitairePluginClass");
             groupSolitaireSendMethod = loadMethod("groupSolitaireSendMethod");
             localSystemMessageMethod = loadMethod("localSystemMessageMethod");
@@ -4244,7 +4301,7 @@ public class DexFinder {
         if (!"android.util.Pair".equals(method.getReturnType().getName())) return false;
         if (!KavaReflector.isStatic(method)) return false;
         Class<?>[] params = method.getParameterTypes();
-        if (params.length != 10 && params.length != 12 && params.length != 14) return false;
+        if (params.length != 10 && (params.length < 12 || params.length > 14)) return false;
         if (params[0].isPrimitive()) return false;
         if (!(params[1] == String.class
                 && params[2] == String.class
@@ -4259,16 +4316,13 @@ public class DexFinder {
         if (params.length == 10) {
             return params[9] == long.class || params[9] == Long.class;
         }
-        if (params.length == 12) {
-            return !params[9].isPrimitive()
-                    && (params[10] == boolean.class || params[10] == Boolean.class)
-                    && params[11] == String.class;
+        if (params[9].isPrimitive() || (params[10] != boolean.class && params[10] != Boolean.class)) {
+            return false;
         }
-        return !params[9].isPrimitive()
-                && (params[10] == boolean.class || params[10] == Boolean.class)
-                && params[11] == String.class
-                && params[12] == String.class
-                && params[13] == String.class;
+        for (int i = 11; i < params.length; i++) {
+            if (params[i] != String.class) return false;
+        }
+        return true;
     }
 
     private boolean isAppMsgParseMethod(Method method, Class<?> appMsgClass) {
@@ -4911,10 +4965,6 @@ public class DexFinder {
                 editor.putString(PROTOBUF_LOCATOR_VERSION_KEY,
                         PROTOBUF_LOCATOR_VERSION);
             }
-            if (sendXmlLocatorResolved) {
-                editor.putString(SEND_XML_LOCATOR_VERSION_KEY,
-                        SEND_XML_LOCATOR_VERSION);
-            }
             editor.putString("addMsgClasses", joinClassNames(addMsgClasses));
             putClass(editor, "receiveLuckyMoneyClass", receiveLuckyMoneyClass);
             putClass(editor, "receiveLuckyMoneyUnionClass", receiveLuckyMoneyUnionClass);
@@ -4963,8 +5013,7 @@ public class DexFinder {
             putMethod(editor, "sendFileMethod", sendFileMethod);
             putMethod(editor, "sendFileAttachDirMethod", sendFileAttachDirMethod);
             putMethod(editor, "sendFileAttachPathMethod", sendFileAttachPathMethod);
-            putMethod(editor, "sendXmlAppMsgMethod", sendXmlAppMsgMethod);
-            putMethod(editor, "appMsgParseMethod", appMsgParseMethod);
+            putSendXmlCache(editor);
             putClass(editor, "groupSolitairePluginClass", groupSolitairePluginClass);
             putMethod(editor, "groupSolitaireSendMethod", groupSolitaireSendMethod);
             putMethod(editor, "localSystemMessageMethod", localSystemMessageMethod);

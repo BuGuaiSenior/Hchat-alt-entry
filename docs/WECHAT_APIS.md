@@ -210,10 +210,13 @@ boolean rawOk = WeChatApis.message().sender().sendRaw(talker, xml, 49);
 - `sendRaw(talker, content, type)` 只保留给明确知道消息类型和 NetSceneSendMsg 行为的低层调试场景。
 - 如果 XML 本身格式不符合微信某类 AppMsg 的要求，微信可能发送失败或接收端无法正确展示；API 不替调用者生成业务 XML。
 
-已用 DexClub 确认的 AppMsg raw 发送锚点：
+AppMsg 发送方法使用 `summerbig sendAppMsg attachFilePath` 定位。该字符串没有匹配项时，改查 `summerbig sendAppMsg attInfo is null`。以下签名经 dexsql 核对。
 
-- 8.0.49: `summerbig sendAppMsg attachFilePath`，签名末尾为 `long`。
-- 8.0.58/8.0.68/8.0.72/8.0.74: 同一锚点，签名末尾为引用消息对象、`boolean`、`String`。
+- 8.0.49 使用 10 个参数，末尾为 `long`。
+- 8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.77 使用 12 个参数，末尾为引用消息对象、`boolean`、`String`。
+- 8.0.78 使用 13 个参数，在 12 个参数之后传入 `null`。8.0.81 使用 14 个参数，再追加空字符串。直接定位失败时，检查同类中调用该方法且前 12 个参数类型一致的 12 参数入口。
+
+`canSendXml()` 反映当前进程是否已取得 AppMsg 发送方法。接口未就绪时，`sendXml()` 对 AppMsg 返回 `false`，并请求后台补定位。调度器只重试定位，本次消息由调用方决定是否重新发送。调用成功表示微信本地接口已接受请求，实际送达以收发端为准。
 
 新增或修复 XML 发送时必须先逆向目标微信版本确认签名变化，不能固定混淆类名。
 

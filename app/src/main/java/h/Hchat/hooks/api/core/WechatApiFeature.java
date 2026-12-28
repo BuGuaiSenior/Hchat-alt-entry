@@ -126,6 +126,7 @@ public class WechatApiFeature implements Feature {
                 conversationChangeApi, contactChangeApi, chatroomChangeApi,
                 lifecycleApi, diagnosticsApi, taskApi, messageObserveApi, chatPageApi, versionApi,
                 transferApi, verifyUserApi, snsApi);
+        messageApi.prepareSendXml();
         DexInstallScheduler.scheduleTask("wechat_api:warmup", "微信公共API预热",
                 DexInstallScheduler.Stage.BRIDGE, 1000, () -> {
             try {
