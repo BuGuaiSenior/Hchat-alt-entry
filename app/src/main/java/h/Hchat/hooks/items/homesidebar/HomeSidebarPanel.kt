@@ -39,10 +39,10 @@ import java.util.Locale
  * 主页侧滑栏（对标 IMM v22）。
  *
  * 结构：左侧 84% 抽屉 + 遮罩；内容是可编排的卡片列表（[SidebarStore] 持久化）：
- * 文字签名 / 日期时间 / 天气 / 钱包 / 实时黄金 / 图片 / 纵向动作 / 一言。
+ * 文字签名 / 日期时间 / 天气 / 钱包 / 实时黄金 / 自选股票 / 图片 / 纵向动作 / 一言。
  *
  * 普通模式长按任意卡片进入编辑模式：卡片加描边、下方出现操作栏（上移 / 下移 / 设置 / 删除），
- * 底部「＋ 添加卡片」进添加页（8 种卡片 + 右侧加号）。保存才落盘，取消丢弃。
+ * 底部「＋ 添加卡片」进添加页（9 种卡片 + 右侧加号）。保存才落盘，取消丢弃。
  */
 class HomeSidebarPanel(private val act: Activity) : FrameLayout(act) {
 
@@ -1166,6 +1166,173 @@ class HomeSidebarPanel(private val act: Activity) : FrameLayout(act) {
     private fun goldTop(): Int = if (dark) 0xFF2A2417.toInt() else 0xFFFBF2DA.toInt()
     private fun goldBottom(): Int = if (dark) 0xFF1D2130.toInt() else 0xFFEDF0FF.toInt()
 
+    // ───────────────────── 卡片：自选股票 ─────────────────────
+
+    private fun buildStock(card: SidebarStore.Card): View {
+        val cached = SidebarStock.cached(card.stockSymbol)
+        var nameText: TextView? = null
+        var priceText: TextView? = null
+        var unitText: TextView? = null
+        var chip: TextView? = null
+        var stats: TextView? = null
+        var footer: TextView? = null
+        var status: TextView? = null
+
+        val box = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18f), dp(15f), dp(18f), dp(13f))
+        }
+        val top = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(act.tv("↗", 15f, ACCENT))
+        nameText = act.tv(stockDisplayName(card, cached), 14f, textColor, true)
+        top.addView(nameText)
+        top.addView(act.tv(" " + SidebarStock.codeOf(card.stockSymbol), 10f, subColor).apply {
+            setPadding(dp(3f), 0, 0, 0)
+        })
+        top.addView(LinearLayout(act).apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(1f), 1f)
+        })
+        status = act.tv("● 缓存", 10f, subColor).apply { setPadding(0, 0, dp(6f), 0) }
+        top.addView(status)
+        top.addView(act.tv("刷新", 11f, subColor).apply {
+            setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+            background = GradientDrawable().apply {
+                setColor(0x143B5FEB)
+                cornerRadius = dp(10f).toFloat()
+            }
+            setOnClickListener {
+                if (editMode) return@setOnClickListener
+                status?.text = "● 同步中"
+                loadStock(card, nameText, priceText, unitText, chip, stats, footer, status)
+            }
+        })
+        box.addView(top)
+
+        val priceRow = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.BOTTOM
+            setPadding(0, dp(8f), 0, 0)
+        }
+        priceText = act.tv(
+            if (cached != null && cached.ok) fmtPrice(cached.price) else "—",
+            priceSizeFor(cached?.price), ACCENT, true,
+        )
+        priceRow.addView(priceText)
+        unitText = act.tv(
+            " " + (cached?.currency ?: SidebarStock.currencyOf(card.stockSymbol)),
+            11f, subColor,
+        ).apply { setPadding(dp(2f), 0, 0, dp(6f)) }
+        priceRow.addView(unitText)
+        box.addView(priceRow)
+
+        chip = act.tv(
+            if (cached != null && cached.ok) stockChangeText(cached) else "正在获取实时行情…",
+            12f, subColor, true,
+        ).apply {
+            setPadding(dp(8f), dp(3f), dp(8f), dp(3f))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(11f).toFloat()
+                setColor(0x14FFFFFF)
+            }
+            if (cached != null && cached.ok) applyStockChange(this, cached)
+        }
+        val changeRow = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6f), 0, 0)
+        }
+        changeRow.addView(chip)
+        changeRow.addView(act.tv("  较昨收", 10f, subColor))
+        box.addView(changeRow)
+
+        stats = act.tv(if (cached != null && cached.ok) stockStatsText(cached) else "", 11f, subColor)
+            .apply { setPadding(0, dp(8f), 0, 0) }
+        box.addView(stats)
+        footer = act.tv(if (cached != null && cached.ok) stockFooterText(cached) else "", 10f, subColor)
+            .apply { setPadding(0, dp(8f), 0, 0) }
+        box.addView(footer)
+
+        val view = cardSurface(stockTop(), 24f, stockBottom()) {
+            it.addView(box)
+            if (!editMode) it.setOnClickListener {
+                loadStock(card, nameText, priceText, unitText, chip, stats, footer, status)
+            }
+        }
+        loadStock(card, nameText, priceText, unitText, chip, stats, footer, status)
+        return view
+    }
+
+    private fun loadStock(
+        card: SidebarStore.Card,
+        name: TextView?,
+        price: TextView?,
+        unit: TextView?,
+        chip: TextView?,
+        stats: TextView?,
+        footer: TextView?,
+        status: TextView?,
+    ) {
+        status?.text = "● 同步中"
+        Thread {
+            val q = SidebarStock.refresh(card.stockSymbol)
+            act.runOnUiThread {
+                if (q != null && q.ok) {
+                    if (q.name.isNotBlank()) {
+                        card.stockName = q.name
+                        name?.text = q.name
+                    }
+                    price?.text = fmtPrice(q.price)
+                    price?.setTextSize(TypedValue.COMPLEX_UNIT_SP, priceSizeFor(q.price))
+                    unit?.text = " " + q.currency
+                    chip?.let { applyStockChange(it, q) }
+                    stats?.text = stockStatsText(q)
+                    footer?.text = stockFooterText(q)
+                    status?.text = "● 实时"
+                } else {
+                    status?.text = "● 离线"
+                    footer?.text = q?.error?.takeIf { it.isNotBlank() } ?: "暂无行情，点按刷新"
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    private fun stockDisplayName(card: SidebarStore.Card, cached: SidebarStock.Quote? = null): String {
+        val quote = cached ?: SidebarStock.cached(card.stockSymbol)
+        return quote?.name?.takeIf { it.isNotBlank() }
+            ?: card.stockName.takeIf { it.isNotBlank() }
+            ?: SidebarStock.nameOf(card.stockSymbol).ifBlank { card.stockSymbol }
+    }
+
+    private fun applyStockChange(tv: TextView, q: SidebarStock.Quote) {
+        val up = q.change >= 0
+        tv.text = stockChangeText(q)
+        tv.setTextColor(if (up) UPD else DOWN)
+        (tv.background as? GradientDrawable)?.setColor(if (up) 0x14D93B3B else 0x142E9E5B)
+    }
+
+    private fun stockChangeText(q: SidebarStock.Quote): String {
+        val sign = if (q.change >= 0) "+" else ""
+        return "$sign${fmtPrice(q.change)} $sign${fmtPrice(q.changePct)}%"
+    }
+
+    private fun stockStatsText(q: SidebarStock.Quote): String {
+        val openLabel = if (q.hasOpen) "今开" else "昨收"
+        val openValue = if (q.hasOpen) q.open else q.prevClose
+        return "最高 ${fmtPrice(q.high)}   最低 ${fmtPrice(q.low)}   $openLabel ${fmtPrice(openValue)}"
+    }
+
+    private fun stockFooterText(q: SidebarStock.Quote): String {
+        val t = if (q.time.isNotBlank()) q.time
+        else SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(q.fetchedAt))
+        return "${q.source} · $t"
+    }
+
+    private fun stockTop(): Int = if (dark) 0xFF17243B.toInt() else 0xFFEAF3FF.toInt()
+    private fun stockBottom(): Int = if (dark) 0xFF1E1B32.toInt() else 0xFFF3EEFF.toInt()
+
     // ───────────────────── 卡片：图片 ─────────────────────
 
     private fun buildImage(card: SidebarStore.Card): View {
@@ -1584,6 +1751,7 @@ class HomeSidebarPanel(private val act: Activity) : FrameLayout(act) {
             )
             SidebarStore.TYPE_WEATHER -> pickCity(card)
             SidebarStore.TYPE_GOLD -> goldSettings(card)
+            SidebarStore.TYPE_STOCK -> stockSettings(card)
             SidebarStore.TYPE_HITOKOTO -> toggleDialog(
                 "一言",
                 listOf(
@@ -1684,6 +1852,114 @@ class HomeSidebarPanel(private val act: Activity) : FrameLayout(act) {
         dlg.setContentView(root)
         dlg.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dlg.window?.setLayout(dp(300f), LayoutParams.WRAP_CONTENT)
+        dlg.show()
+    }
+
+    private fun stockSettings(card: SidebarStore.Card) {
+        val dlg = Dialog(act)
+        val root = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            background = act.roundBg(Theme.surface(act), 20f)
+            setPadding(dp(18f), dp(16f), dp(18f), dp(12f))
+        }
+        root.addView(act.tv("自选股票", 16f, Theme.text(act), true))
+        root.addView(
+            act.tv(
+                "当前：${stockDisplayName(card)}（${SidebarStock.codeOf(card.stockSymbol)}）",
+                12f, Theme.textSub(act)
+            ).apply { setPadding(0, dp(4f), 0, dp(8f)) }
+        )
+
+        val input = EditText(act).apply {
+            hint = "输入代码或名称，如 600519 / 腾讯"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setTextColor(Theme.text(act))
+            setHintTextColor(Theme.textSub(act))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        }
+        val searchButton = act.tv("搜索", 14f, ACCENT, true).apply {
+            setPadding(dp(10f), dp(10f), dp(6f), dp(10f))
+        }
+        val inputRow = LinearLayout(act).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        inputRow.addView(input, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        inputRow.addView(searchButton)
+        root.addView(inputRow)
+
+        val resultHint = act.tv("热门股票", 11f, Theme.textSub(act)).apply {
+            setPadding(0, dp(8f), 0, dp(2f))
+        }
+        root.addView(resultHint)
+        val resultBox = LinearLayout(act).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(act).apply {
+            addView(resultBox)
+            layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(220f))
+        }
+        root.addView(scroll)
+
+        var searching = false
+        fun renderItems(items: List<SidebarStock.SearchItem>) {
+            resultBox.removeAllViews()
+            if (items.isEmpty()) {
+                resultBox.addView(
+                    act.tv("未找到匹配股票，请输入完整代码后搜索", 13f, Theme.textSub(act)).apply {
+                        setPadding(0, dp(10f), 0, dp(10f))
+                    }
+                )
+                return
+            }
+            for (item in items) {
+                val selected = item.symbol == card.stockSymbol
+                resultBox.addView(
+                    act.tv(
+                        (if (selected) "✓ " else "") + item.name + "  " + item.code,
+                        14f, Theme.text(act)
+                    ).apply {
+                        setPadding(dp(4f), dp(9f), dp(4f), dp(9f))
+                        setOnClickListener {
+                            card.stockSymbol = SidebarStock.normalizeSymbol(item.symbol).ifBlank { item.symbol }
+                            card.stockName = item.name.ifBlank { SidebarStock.codeOf(card.stockSymbol) }
+                            dlg.dismiss()
+                            buildPage()
+                        }
+                    }
+                )
+            }
+        }
+        fun startSearch() {
+            if (searching) return
+            val query = input.text?.toString()?.trim().orEmpty()
+            if (query.isEmpty()) {
+                resultHint.text = "热门股票"
+                renderItems(SidebarStock.POPULAR)
+                return
+            }
+            searching = true
+            resultHint.text = "搜索中…"
+            Thread {
+                val results = SidebarStock.search(query)
+                act.runOnUiThread {
+                    searching = false
+                    if (!dlg.isShowing) return@runOnUiThread
+                    resultHint.text = if (results.isEmpty()) "搜索结果" else "点击选择股票"
+                    renderItems(results)
+                }
+            }.apply { isDaemon = true }.start()
+        }
+        searchButton.setOnClickListener { startSearch() }
+        renderItems(SidebarStock.POPULAR)
+        root.addView(act.tv("关闭", 14f, ACCENT, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10f), 0, dp(4f))
+            setOnClickListener { dlg.dismiss() }
+        })
+
+        dlg.setContentView(root)
+        dlg.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dlg.window?.setLayout(dp(320f), LayoutParams.WRAP_CONTENT)
         dlg.show()
     }
 
@@ -1799,6 +2075,7 @@ class HomeSidebarPanel(private val act: Activity) : FrameLayout(act) {
         SidebarStore.TYPE_WEATHER -> buildWeather(card)
         SidebarStore.TYPE_WALLET -> buildWallet(card)
         SidebarStore.TYPE_GOLD -> buildGold(card)
+        SidebarStore.TYPE_STOCK -> buildStock(card)
         SidebarStore.TYPE_IMAGE -> buildImage(card)
         SidebarStore.TYPE_ACTIONS -> buildActions(card)
         else -> buildHitokoto(card)
@@ -1852,6 +2129,7 @@ class HomeSidebarPanel(private val act: Activity) : FrameLayout(act) {
         SidebarStore.TYPE_WEATHER -> "☀\uFE0E"
         SidebarStore.TYPE_WALLET -> "▭"
         SidebarStore.TYPE_GOLD -> "◈"
+        SidebarStore.TYPE_STOCK -> "↗"
         SidebarStore.TYPE_IMAGE -> "▩"
         SidebarStore.TYPE_TEXT -> "❞"
         SidebarStore.TYPE_HITOKOTO -> "❝"

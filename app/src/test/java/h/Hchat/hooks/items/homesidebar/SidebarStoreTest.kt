@@ -44,4 +44,19 @@ class SidebarStoreTest {
         assertEquals("101020100", restored.cityNum)
         assertEquals(false, restored.cityAuto)
     }
+
+    @Test
+    fun stockCardIsAvailableAndRoundTripsSelection() {
+        assertTrue(SidebarStore.ADD_ORDER.any { it.first == SidebarStore.TYPE_STOCK })
+        val cards = SidebarStore.defaultLayout()
+        val stock = SidebarStore.newCard(SidebarStore.TYPE_STOCK)
+        stock.stockSymbol = "hk00700"
+        stock.stockName = "腾讯控股"
+        cards.add(stock)
+        SidebarStore.save(cards)
+
+        val restored = SidebarStore.load().last { it.type == SidebarStore.TYPE_STOCK }
+        assertEquals("hk00700", restored.stockSymbol)
+        assertEquals("腾讯控股", restored.stockName)
+    }
 }
