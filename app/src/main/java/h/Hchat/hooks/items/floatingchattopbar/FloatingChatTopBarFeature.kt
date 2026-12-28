@@ -199,7 +199,7 @@ private class FloatingChatTopBarRuntime(
             return false
         }
 
-        val installedHooks = ArrayList<HookHandle>(3)
+        val installedHooks = ArrayList<HookHandle>(4)
         try {
             installedHooks.add(
                 HookRegistry.get().hook(attachMethod, object : MethodHook() {
@@ -233,6 +233,7 @@ private class FloatingChatTopBarRuntime(
                     })
                 )
             }
+            installWindowStatusBarColorHook(installedHooks)
             hooks.addAll(installedHooks)
             installed = true
             scanLiveFooters()
@@ -242,6 +243,28 @@ private class FloatingChatTopBarRuntime(
             logger("悬浮聊天顶栏 Hook 安装失败", error)
             return false
         }
+    }
+
+    private fun installWindowStatusBarColorHook(out: MutableList<HookHandle>) {
+        val phoneWindowClass = KavaReflector.loadClass(
+            "com.android.internal.policy.PhoneWindow",
+            context.hostClassLoader()
+        ) ?: android.view.Window::class.java
+        val method = KavaReflector.findMethodRecursive(
+            phoneWindowClass,
+            "setStatusBarColor",
+            Integer.TYPE
+        ) ?: return
+        out.add(
+            HookRegistry.get().hook(method, object : MethodHook() {
+                override fun afterHookedMethod(param: MethodHookParam) {
+                    val window = param.thisObject as? android.view.Window ?: return
+                    val color = param.args?.getOrNull(0) as? Int ?: return
+                    val snapshot = synchronized(controllers) { controllers.values.toList() }
+                    snapshot.forEach { it.onWindowStatusBarColorChanged(window, color) }
+                }
+            })
+        )
     }
 
     fun scanLiveFooters() {

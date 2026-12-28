@@ -17,6 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
+import android.view.Window
 import android.widget.AbsListView
 import android.widget.Button
 import android.widget.FrameLayout
@@ -207,6 +208,8 @@ internal class FloatingChatTopBarController(
     private val savedTranslationZ = WeakHashMap<View, Float>()
     private val savedOutlineProviders = WeakHashMap<View, ViewOutlineProvider?>()
     private val savedStatusBarLayouts = WeakHashMap<ViewGroup, Int>()
+    private val savedWindowStatusBarColors = WeakHashMap<Window, Int>()
+    private var windowStatusBarGuard = false
     private var hiddenDividerRef: WeakReference<View>? = null
     private var originalDividerVisibility: Int? = null
 
@@ -427,6 +430,21 @@ internal class FloatingChatTopBarController(
         host.postOnAnimation(resumeRefreshRunnable)
     }
 
+    /**
+     * PhoneWindow.setStatusBarColor 的 after 回调。
+     * 从首页会话进入的聊天页嵌在 LauncherUI 中，没有 DrawStatusBarFrameLayout，
+     * 微信会用 Window 状态栏颜色重新铺一层 #EDEDED。只要本控制器仍在管理该窗口的
+     * 透明状态栏，就把这次覆盖改回透明。
+     */
+    fun onWindowStatusBarColorChanged(window: Window, requestedColor: Int) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return
+        if (destroyed || windowStatusBarGuard) return
+        if (!active || !configState.enabled || !configState.extendStatusBar) return
+        if (!savedWindowStatusBarColors.containsKey(window)) return
+        if (requestedColor == AndroidColor.TRANSPARENT) return
+        applyWindowStatusBarTransparent(window)
+    }
+
     fun destroy() {
         checkMainThread()
         if (destroyed) return
@@ -570,6 +588,19 @@ internal class FloatingChatTopBarController(
             statusBarLayout != null &&
             savedStatusBarLayouts.containsKey(statusBarLayout) &&
             statusBarLayout.paddingTop != 0
+        ) {
+            return false
+        }
+        if (config.extendStatusBar &&
+            savedStatusBarTopPaddings.keys.any { it.paddingTop != 0 }
+        ) {
+            return false
+        }
+        val window = activity?.window
+        if (config.extendStatusBar &&
+            window != null &&
+            savedWindowStatusBarColors.containsKey(window) &&
+            window.statusBarColor != AndroidColor.TRANSPARENT
         ) {
             return false
         }
@@ -754,6 +785,7 @@ internal class FloatingChatTopBarController(
             savedClipToPadding.isNotEmpty() || savedElevation.isNotEmpty() ||
             savedTranslationY.isNotEmpty() || savedTranslationZ.isNotEmpty() ||
             savedOutlineProviders.isNotEmpty() || savedStatusBarLayouts.isNotEmpty() ||
+            savedWindowStatusBarColors.isNotEmpty() ||
             hiddenDividerRef != null
         ChatFooterChromeCoordinator.clearTopBar(chatFooter)
         if (!hadMutations) return
@@ -778,6 +810,11 @@ internal class FloatingChatTopBarController(
             invokeSetStatusBarColor(layout, color)
         }
         savedStatusBarLayouts.clear()
+
+        savedWindowStatusBarColors.forEach { (window, color) ->
+            restoreWindowStatusBarColor(window, color)
+        }
+        savedWindowStatusBarColors.clear()
 
         savedStatusBarTopPaddings.forEach { (layout, savedTop) ->
             if (layout.paddingTop != savedTop) {
@@ -1063,6 +1100,58 @@ internal class FloatingChatTopBarController(
         val statusBarLayout = refs.statusBarLayout
         var clearedStatusBarHeight = 0
         val supportsStatusBarExtend = refs.actionBarInChattingLayout || refs.actionBarOverlayLayout != null
+        val window = activity?.window
+        val chattingLayout = refs.chattingUILayout
+        val useWindowStatusBar = config.extendStatusBar &&
+            statusBarLayout == null && refs.actionBarInChattingLayout
+        if (useWindowStatusBar && window != null && chattingLayout != null) {
+            if (!savedWindowStatusBarColors.containsKey(window)) {
+                savedWindowStatusBarColors[window] = window.statusBarColor
+            }
+            val currentPadTop = chattingLayout.paddingTop
+            val prevSavedTop = savedStatusBarTopPaddings[chattingLayout]
+            val savedTop = when {
+                prevSavedTop == null -> currentPadTop.also {
+                    savedStatusBarTopPaddings[chattingLayout] = it
+                }
+                prevSavedTop == 0 && currentPadTop > 0 -> currentPadTop.also {
+                    savedStatusBarTopPaddings[chattingLayout] = it
+                }
+                else -> prevSavedTop
+            }
+            applyWindowStatusBarTransparent(window)
+            if (savedTop > 0) {
+                if (chattingLayout.paddingTop != 0) {
+                    chattingLayout.setPadding(
+                        chattingLayout.paddingLeft,
+                        0,
+                        chattingLayout.paddingRight,
+                        chattingLayout.paddingBottom
+                    )
+                    titleLayoutMutatedThisPass = true
+                }
+                clearedStatusBarHeight = savedTop
+            }
+        } else {
+            if (window != null) {
+                savedWindowStatusBarColors.remove(window)?.let { originalColor ->
+                    restoreWindowStatusBarColor(window, originalColor)
+                }
+            }
+            if (chattingLayout != null) {
+                savedStatusBarTopPaddings.remove(chattingLayout)?.let { savedTop ->
+                    if (chattingLayout.paddingTop != savedTop) {
+                        chattingLayout.setPadding(
+                            chattingLayout.paddingLeft,
+                            savedTop,
+                            chattingLayout.paddingRight,
+                            chattingLayout.paddingBottom
+                        )
+                        titleLayoutMutatedThisPass = true
+                    }
+                }
+            }
+        }
         if (config.extendStatusBar && statusBarLayout != null && supportsStatusBarExtend) {
             statusBarLayout.getLocationInWindow(tmpLoc)
             val statusBarAtWindowTop = tmpLoc[1] <= 2
@@ -2702,7 +2791,6 @@ internal class FloatingChatTopBarController(
             cursor = cursor.parent as? View
             depth++
         }
-
         return ChatTopBarViewRefs(
             chatFooter = footerGroup,
             chattingContent = chattingContent,
@@ -2754,6 +2842,28 @@ internal class FloatingChatTopBarController(
             Int::class.javaPrimitiveType!!
         ) ?: return
         KavaReflector.invoke(method, view, color)
+    }
+
+    private fun applyWindowStatusBarTransparent(window: Window) {
+        if (windowStatusBarGuard) return
+        if (window.statusBarColor == AndroidColor.TRANSPARENT) return
+        windowStatusBarGuard = true
+        try {
+            window.statusBarColor = AndroidColor.TRANSPARENT
+        } finally {
+            windowStatusBarGuard = false
+        }
+    }
+
+    private fun restoreWindowStatusBarColor(window: Window, color: Int) {
+        if (windowStatusBarGuard) return
+        if (window.statusBarColor == color) return
+        windowStatusBarGuard = true
+        try {
+            window.statusBarColor = color
+        } finally {
+            windowStatusBarGuard = false
+        }
     }
 
     private fun resolveRestoreStatusBarColor(refs: ChatTopBarViewRefs): Int {
