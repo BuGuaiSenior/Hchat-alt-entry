@@ -10,6 +10,14 @@ internal data class HchatUpdateHistoryEntry(
  */
 internal val HCHAT_UPDATE_HISTORY: List<HchatUpdateHistoryEntry> = listOf(
     HchatUpdateHistoryEntry(
+        "6.92",
+        listOf(
+            "隐藏头像新增私聊、群聊生效范围开关，可仅私聊隐藏头像",
+            "修复从首页进入聊天页时悬浮聊天顶栏「状态栏透明」不生效的问题",
+            "修复语音和视频通话记录在「消息显示在头像上方」布局下不显示时间的问题"
+        )
+    ),
+    HchatUpdateHistoryEntry(
         "6.91",
         listOf(
             "适配新版 libxposed API 102，优化主进程内存占用并修复多处泄漏",
