@@ -431,18 +431,17 @@ internal class FloatingChatTopBarController(
     }
 
     /**
-     * PhoneWindow.setStatusBarColor 的 after 回调。
+     * PhoneWindow.setStatusBarColor 的 before 回调使用。
      * 从首页会话进入的聊天页嵌在 LauncherUI 中，没有 DrawStatusBarFrameLayout，
      * 微信会用 Window 状态栏颜色重新铺一层 #EDEDED。只要本控制器仍在管理该窗口的
-     * 透明状态栏，就把这次覆盖改回透明。
+     * 透明状态栏，就在微信这次调用生效前把参数改为透明，避免先写回灰色再改透明
+     * 造成整窗重绘、液态玻璃闪一下。
      */
-    fun onWindowStatusBarColorChanged(window: Window, requestedColor: Int) {
-        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return
-        if (destroyed || windowStatusBarGuard) return
-        if (!active || !configState.enabled || !configState.extendStatusBar) return
-        if (!savedWindowStatusBarColors.containsKey(window)) return
-        if (requestedColor == AndroidColor.TRANSPARENT) return
-        applyWindowStatusBarTransparent(window)
+    fun shouldKeepWindowStatusBarTransparent(window: Window): Boolean {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) return false
+        if (destroyed || windowStatusBarGuard) return false
+        if (!active || !configState.enabled || !configState.extendStatusBar) return false
+        return savedWindowStatusBarColors.containsKey(window)
     }
 
     fun destroy() {

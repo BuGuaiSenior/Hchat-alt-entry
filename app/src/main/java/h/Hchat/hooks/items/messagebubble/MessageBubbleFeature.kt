@@ -269,7 +269,12 @@ private class MessageBubbleRenderer(
                     drawable = drawable,
                     recommendedTextColor = recommendedColor,
                     additionalTextTargets = additionalTextTargets,
-                    liquidGlassElevationDp = if (kind == MessageBubbleKind.SYSTEM) 2.0f else 3.5f,
+                    liquidGlassElevationDp = when {
+                        // 语音气泡的玻璃目标是独立兄弟层；提 elevation 会盖住时长标注 bkl，导致秒数消失。
+                        messageType == VOICE_MESSAGE_TYPE -> 0f
+                        kind == MessageBubbleKind.SYSTEM -> 2.0f
+                        else -> 3.5f
+                    },
                     liquidGlassDarkMode = darkMode
                 )
             } else if (imageBubbleEnabled) {

@@ -2196,3 +2196,8 @@ DexClub 横向核验如下，表内混淆名称仅作 APK 证据，运行时代�
 杂项中的“登录版本兼容”默认开启且在 `TermsGate` 协议同意前即放行加载，开启时仅修改 manualauth、secmanualauth、autoauth 和 secautoauth 认证请求的 BaseRequest.clientVersion，关闭开关后恢复微信原始版本号，其它网络请求继续使用微信原始版本号。当前伪装值来自本机微信 8.0.81 APK（versionCode 3240，客户端版本 0x28005131）。
 
 8.0.49 与 8.0.81 APK 的 dexsql 证据确认 manualauth / secmanualauth CGI 类型分别为 0x2bd / 0xfc，autoauth / secautoauth 分别为 0x2be / 0x2fb。两版的 fillBaseReq 都在认证请求序列化前写入 BaseRequest.clientVersion，并从请求对象读取 getType()。功能通过 `fillBaseReq` 方法名与 `summerauths check cgi` 子串联合定位并校验父类/接口方法签名，筛选四种认证 CGI 替换版本号，定位结果按微信运行时身份缓存。已在真机微信 8.0.49 验证生效。
+
+## 液态玻璃闪屏与语音时长修复（2026-12-29）
+
+- 状态栏透明在 `LauncherUI` 内嵌会话中生效后，`PhoneWindow.setStatusBarColor` 的处理由 after 改为 before：在微信写回 `#EDEDED` 之前把参数改为透明，避免先灰后透的二次状态栏/整窗重绘导致开启液态玻璃时打开对话框整体玻璃闪一下。
+- 液态玻璃气泡的语音消息：`brp`/`brl`/`bro` 玻璃目标不再设置 elevation（设为 0），避免它们压在语音时长标注层 `bkl` 之上导致 `1"` 等秒数被遮挡；普通消息仍保留 3.5dp 阴影。

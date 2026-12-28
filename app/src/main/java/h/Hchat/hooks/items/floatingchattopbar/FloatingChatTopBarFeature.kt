@@ -257,11 +257,14 @@ private class FloatingChatTopBarRuntime(
         ) ?: return
         out.add(
             HookRegistry.get().hook(method, object : MethodHook() {
-                override fun afterHookedMethod(param: MethodHookParam) {
+                override fun beforeHookedMethod(param: MethodHookParam) {
                     val window = param.thisObject as? android.view.Window ?: return
                     val color = param.args?.getOrNull(0) as? Int ?: return
+                    if (color == android.graphics.Color.TRANSPARENT) return
                     val snapshot = synchronized(controllers) { controllers.values.toList() }
-                    snapshot.forEach { it.onWindowStatusBarColorChanged(window, color) }
+                    if (snapshot.any { it.shouldKeepWindowStatusBarTransparent(window) }) {
+                        param.args[0] = android.graphics.Color.TRANSPARENT
+                    }
                 }
             })
         )
