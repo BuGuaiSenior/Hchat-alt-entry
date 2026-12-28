@@ -62,6 +62,7 @@ public class ProtobufPacketHook {
                 for (Method method : KavaReflector.declaredMethods(base)) {
                     if (!"dispatch".equals(method.getName())) continue;
                     if (method.getParameterTypes().length != 3) continue;
+                    if (KavaReflector.isAbstract(method) || KavaReflector.isStatic(method)) continue;
                     String desc = base.getName() + "#" + method.toString();
                     if (!hookedDesc.add(desc)) continue;
                     HookRegistry.get().hook(method, new MethodHook() {
@@ -89,18 +90,14 @@ public class ProtobufPacketHook {
             JSONObject signedJson = ProtobufPacketSigner.sign(cgiId,
                     new JSONObject(json == null || json.trim().isEmpty() ? "{}" : json));
             byte[] body = ProtoJsonCodec.fromJsonObject(signedJson);
-            if (trySendNativeScene(cgiId, uri, signedJson, callback)) {
+            if (shouldTryNativeScene(cgiId, uri, signedJson)
+                    && trySendNativeScene(cgiId, uri, signedJson, callback)) {
                 return true;
+            }
+            if (genericSender.isReady()) {
+                return genericSender.send(uri, cgiId, funcId, routeId, body, callback);
             }
             PacketSnapshot snapshot = findSnapshot(uri, cgiId);
-            if (snapshot != null && !genericSender.supportsSpecificRequest(cgiId)) {
-                if (replaySnapshot(snapshot, body, uri, cgiId, callback)) {
-                    return true;
-                }
-            }
-            if (genericSender.send(uri, cgiId, funcId, routeId, body, callback)) {
-                return true;
-            }
             if (snapshot == null || snapshot.request == null || snapshot.reqPbObj == null) {
                 notify(callback, false, "通用发包未就绪(" + genericSender.readinessReport() + ")，且未找到同类已抓请求");
                 return false;
@@ -110,6 +107,13 @@ public class ProtobufPacketHook {
             notify(callback, false, "发送失败: " + e.getMessage());
             return false;
         }
+    }
+
+    boolean shouldTryNativeScene(int cgiId, String uri, JSONObject payload) {
+        if (payload == null || genericSender.supportsSpecificRequest(cgiId)) return false;
+        NativeArgs args = NativeArgs.from(payload);
+        if (args.hasLuckyMoneyKey()) return true;
+        return uri != null && uri.contains("mmpay-bin/") && args.hasUsefulQuery();
     }
 
     private boolean trySendNativeScene(int cgiId, String uri, JSONObject payload,
@@ -203,6 +207,7 @@ public class ProtobufPacketHook {
             if (snapshot == null || snapshot.request == null || snapshot.reqPbObj == null) return false;
             byte[] out = ProtoJsonCodec.withPrefixFrom(snapshot.bytes, body);
             KavaReflector.invoke(KavaReflector.findMethodRecursive(snapshot.reqPbObj.getClass(), "parseFrom", byte[].class), snapshot.reqPbObj, out);
+            resetSceneForReplay(snapshot.request);
             boolean sent = WeChatApis.network() != null && WeChatApis.network().sendRequest(snapshot.request);
             notify(callback, sent, sent ? "已用同类请求重放: " + uri + " type=" + cgiId : "发送失败: 网络API未就绪");
             return sent;
@@ -212,17 +217,44 @@ public class ProtobufPacketHook {
         }
     }
 
+    static void resetSceneForReplay(Object scene) {
+        if (scene == null) return;
+        try {
+            Field limitField = KavaReflector.findFieldRecursive(scene.getClass(), "limit");
+            if (limitField != null) {
+                Object current = KavaReflector.readField(limitField, scene);
+                if (current instanceof Number && ((Number) current).intValue() <= 0) {
+                    KavaReflector.writeField(limitField, scene, -99);
+                }
+            }
+            Field canceledField = KavaReflector.findFieldRecursive(scene.getClass(), "isCanceled");
+            if (canceledField != null) {
+                KavaReflector.writeField(canceledField, scene, false);
+            }
+            Field callbackField = KavaReflector.findFieldRecursive(scene.getClass(), "hasCallbackToQueue");
+            if (callbackField != null) {
+                KavaReflector.writeField(callbackField, scene, false);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private List<Class<?>> collectBaseClasses() {
         List<Class<?>> out = new ArrayList<>();
+        if (dexFinder != null) {
+            if (dexFinder.protobufNetSceneBaseClass != null && !out.contains(dexFinder.protobufNetSceneBaseClass)) {
+                out.add(dexFinder.protobufNetSceneBaseClass);
+            }
+            if (dexFinder.packetBaseClasses != null) {
+                for (Class<?> cl : dexFinder.packetBaseClasses) {
+                    if (cl != null && !out.contains(cl)) out.add(cl);
+                }
+            }
+        }
         addClass(out, "com.tencent.mm.modelbase.m1");
         addClass(out, "com.tencent.mm.modelbase.k1");
         addClass(out, "com.tencent.mm.modelbase.l1");
         addClass(out, "com.tencent.mm.modelbase.n1");
-        if (dexFinder != null && dexFinder.packetBaseClasses != null) {
-            for (Class<?> cl : dexFinder.packetBaseClasses) {
-                if (cl != null && !out.contains(cl)) out.add(cl);
-            }
-        }
         return out;
     }
 
@@ -293,6 +325,21 @@ public class ProtobufPacketHook {
     private void hookSceneEndCallbacks() {
         if (sceneEndHooked || dexFinder == null || dexFinder.protobufNetSceneBaseClass == null) return;
         try {
+            if (dexFinder.protobufSceneNotifyMethod != null
+                    && !KavaReflector.isAbstract(dexFinder.protobufSceneNotifyMethod)
+                    && !KavaReflector.isStatic(dexFinder.protobufSceneNotifyMethod)) {
+                HookRegistry.get().hook(dexFinder.protobufSceneNotifyMethod, new MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (param.args == null || param.args.length < 4) return;
+                        Object scene = param.args[3];
+                        if (!ProtobufPacketRuntime.isGenericScene(scene)) return;
+                        param.setResult(null);
+                    }
+                });
+                sceneEndHooked = true;
+                return;
+            }
             int hooked = 0;
             Set<String> hookedDesc = new HashSet<>();
             if (dexFinder.protobufSceneEndMethods != null) {
@@ -321,16 +368,20 @@ public class ProtobufPacketHook {
         if (!isSceneEndMethod(method)) return 0;
         String desc = method.getDeclaringClass().getName() + "#" + method.toString();
         if (!hookedDesc.add(desc)) return 0;
-        HookRegistry.get().hook(method, new MethodHook() {
-            @Override
-            protected void beforeHookedMethod(MethodHookParam param) {
-                if (param.args == null || param.args.length < 4) return;
-                Object scene = param.args[3];
-                if (!ProtobufPacketRuntime.isGenericScene(scene)) return;
-                param.setResult(null);
-            }
-        });
-        return 1;
+        try {
+            HookRegistry.get().hook(method, new MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (param.args == null || param.args.length < 4) return;
+                    Object scene = param.args[3];
+                    if (!ProtobufPacketRuntime.isGenericScene(scene)) return;
+                    param.setResult(null);
+                }
+            });
+            return 1;
+        } catch (Throwable ignored) {
+            return 0;
+        }
     }
 
     private void collectSceneEndClasses(List<Class<?>> out, Class<?> seed) {
@@ -351,22 +402,38 @@ public class ProtobufPacketHook {
         if (iface == null || dexFinder == null) return;
         List<Class<?>> bases = new ArrayList<>();
         if (dexFinder.packetBaseClasses != null) bases.addAll(dexFinder.packetBaseClasses);
-        if (dexFinder.netQueueCandidateClasses != null) bases.addAll(dexFinder.netQueueCandidateClasses);
         for (Class<?> candidate : bases) {
-            if (candidate == null) continue;
+            if (candidate == null || isNetSceneQueueClass(candidate)) continue;
             if (iface.isAssignableFrom(candidate)) addSceneEndClass(out, candidate);
             for (Class<?> nested : candidate.getDeclaredClasses()) {
-                if (iface.isAssignableFrom(nested)) addSceneEndClass(out, nested);
+                if (iface.isAssignableFrom(nested) && !isNetSceneQueueClass(nested)) {
+                    addSceneEndClass(out, nested);
+                }
             }
         }
     }
 
     private void addSceneEndClass(List<Class<?>> out, Class<?> clazz) {
-        if (clazz != null && !clazz.isInterface() && !out.contains(clazz)) out.add(clazz);
+        if (clazz != null
+                && !clazz.isInterface()
+                && !isNetSceneQueueClass(clazz)
+                && !out.contains(clazz)) {
+            out.add(clazz);
+        }
+    }
+
+    private boolean isNetSceneQueueClass(Class<?> clazz) {
+        if (clazz == null || dexFinder == null) return false;
+        if (clazz == dexFinder.netQueueClass) return true;
+        return dexFinder.netQueueCandidateClasses != null
+                && dexFinder.netQueueCandidateClasses.contains(clazz);
     }
 
     private boolean isSceneEndMethod(Method method) {
         if (method == null || !"onSceneEnd".equals(method.getName())) return false;
+        if (KavaReflector.isAbstract(method) || KavaReflector.isStatic(method)) return false;
+        Class<?> owner = method.getDeclaringClass();
+        if (owner == null || owner.isInterface() || isNetSceneQueueClass(owner)) return false;
         Class<?>[] params = method.getParameterTypes();
         return params != null
                 && params.length == 4
@@ -464,6 +531,13 @@ public class ProtobufPacketHook {
         if (pb == null) return null;
         try {
             Object value = call(pb, "toByteArray");
+            if (value instanceof byte[] && ((byte[]) value).length > 0) return (byte[]) value;
+            Method initialMethod = KavaReflector.findMethodRecursive(pb.getClass(), "initialProtobufBytes");
+            Object initial = initialMethod != null ? KavaReflector.invoke(initialMethod, pb) : null;
+            if (initial instanceof byte[] && ((byte[]) initial).length > 0) return (byte[]) initial;
+            Method dataMethod = KavaReflector.findMethodRecursive(pb.getClass(), "getData");
+            Object data = dataMethod != null ? KavaReflector.invoke(dataMethod, pb) : null;
+            if (data instanceof byte[] && ((byte[]) data).length > 0) return (byte[]) data;
             if (value instanceof byte[]) return (byte[]) value;
         } catch (Throwable ignored) {
         }
@@ -631,6 +705,11 @@ public class ProtobufPacketHook {
 
         boolean hasUsefulQuery() {
             return !query.isEmpty();
+        }
+
+        boolean hasLuckyMoneyKey() {
+            return !TextUtils.isEmpty(firstValue("sendId", "sendid"))
+                    || !TextUtils.isEmpty(firstValue("nativeUrl", "nativeurl"));
         }
 
         boolean hasStringValue() {

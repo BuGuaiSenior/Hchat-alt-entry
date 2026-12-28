@@ -53,6 +53,10 @@ public class DexFinder {
     private static final String LOCATOR_ECS_COMPLETE = "locator.ecs.complete";
     private static final String LOCATOR_MSG_DESC_COMPLETE = "locator.msg.desc.complete";
     private static final String LOCATOR_PROTOBUF_COMPLETE = "locator.protobuf.complete";
+    private static final String PROTOBUF_LOCATOR_VERSION_KEY = "protobuf.locator.version";
+    private static final String PROTOBUF_LOCATOR_VERSION = "2";
+    private static final String SEND_XML_LOCATOR_VERSION_KEY = "send.xml.locator.version";
+    private static final String SEND_XML_LOCATOR_VERSION = "2";
     private static final String RED_PACKET_UNION_LOCATOR_VERSION_KEY = "redpacket.union.locator.version";
     private static final String RED_PACKET_UNION_LOCATOR_VERSION = "1";
     private static final String NETWORK_QUEUE_LOCATOR_VERSION_KEY = "network.queue.locator.version";
@@ -96,6 +100,7 @@ public class DexFinder {
     public Class<?> protobufOnGYNetEndClass;
     public Class<?> protobufNetSceneBaseClass;
     public Method protobufStaticDispatchMethod;
+    public Method protobufSceneNotifyMethod;
     public List<Method> protobufSceneEndMethods = new ArrayList<>();
     // 文本消息发送
     public Class<?> sendTextMsgClass;
@@ -265,6 +270,7 @@ public class DexFinder {
     private boolean msgDescLocatorResolved;
     private boolean protobufLocatorResolved;
     private boolean sendTextMsgLocatorResolved;
+    private boolean sendXmlLocatorResolved;
 
     public DexFinder(DexKitBridge dexKit, ClassLoader classLoader) {
         this(dexKit, classLoader, null);
@@ -281,31 +287,54 @@ public class DexFinder {
 
     public synchronized void resolveAll() {
         if (resolvedAll) {
+            boolean refreshed = false;
+            if (!isSendTextLocatorCacheCurrent()) {
+                resolveSendTextMsg();
+                refreshed = true;
+            }
+            if (!protobufLocatorResolved) {
+                resetProtobufLocatorState();
+                resolveProtobufPacketApi();
+                refreshed = true;
+            }
+            if (!sendXmlLocatorResolved) {
+                sendXmlAppMsgMethod = null;
+                appMsgParseMethod = null;
+                resolveSendXmlApi();
+                refreshed = true;
+            }
+            if (refreshed) saveCache();
             logDetail("resolveAll 已完成，跳过重复解析");
             return;
         }
         receiveUnionLocatorResolved = false;
         openUnionLocatorResolved = false;
         networkQueueLocatorResolved = false;
+        sendXmlLocatorResolved = false;
         if (loadCache()) {
             resolvedAll = true;
+            boolean refreshed = false;
             if (!isSendTextLocatorCacheCurrent()) {
                 resolveSendTextMsg();
-                saveCache();
+                refreshed = true;
             }
-            // 旧缓存可能记录过 null；DexFinder 的定位器必须能在缓存命中时自愈。
-            if (coreStorageGetter == null || sqliteDbWrapperClass == null) {
-                resolveDatabaseApi();
-                saveCache();
+            if (!protobufLocatorResolved) {
+                resetProtobufLocatorState();
+                resolveProtobufPacketApi();
+                refreshed = true;
             }
-            boolean xmlSendReady = isSendXmlAppMsgMethod(sendXmlAppMsgMethod)
-                    && isAppMsgParseMethod(
-                    appMsgParseMethod, sendXmlAppMsgMethod.getParameterTypes()[0]);
-            if (!xmlSendReady) {
+            if (!sendXmlLocatorResolved) {
+                sendXmlAppMsgMethod = null;
+                appMsgParseMethod = null;
                 resolveSendXmlApi();
-                saveCache();
+                refreshed = true;
             }
-            logDetail("命中缓存: " + shortKey(runtimeCacheKey));
+            if (refreshed) {
+                saveCache();
+                logDetail("命中缓存并刷新增量定位: " + shortKey(runtimeCacheKey));
+            } else {
+                logDetail("命中缓存: " + shortKey(runtimeCacheKey));
+            }
             return;
         }
         cacheDescriptorInvalid = false;
@@ -1276,13 +1305,11 @@ public class DexFinder {
     }
 
     public void resolveSendXmlApi() {
-        if (ensureSnapshotLoaded() && isSendXmlAppMsgMethod(sendXmlAppMsgMethod)) {
-            resolveAppMsgParseMethod(sendXmlAppMsgMethod.getParameterTypes()[0]);
-            return;
-        }
+        if (ensureSnapshotLoaded() && sendXmlLocatorResolved) return;
         try {
             if (isSendXmlAppMsgMethod(sendXmlAppMsgMethod)) {
                 resolveAppMsgParseMethod(sendXmlAppMsgMethod.getParameterTypes()[0]);
+                sendXmlLocatorResolved = true;
                 return;
             }
 
@@ -1298,6 +1325,7 @@ public class DexFinder {
                     break;
                 } catch (Throwable ignored) {}
             }
+            sendXmlLocatorResolved = isSendXmlAppMsgMethod(sendXmlAppMsgMethod);
 
             logDetail("XML发送方法: " + methodName(sendXmlAppMsgMethod)
                     + " parse=" + methodName(appMsgParseMethod));
@@ -3611,18 +3639,28 @@ public class DexFinder {
                     cachePrefs.getString(NETWORK_QUEUE_LOCATOR_VERSION_KEY, ""))
                     && netQueueClass != null;
             packetBaseClasses = loadClassList("packetBaseClasses");
-            protobufBaseClass = loadClass("protobufBaseClass");
-            protobufRawReqClass = loadClass("protobufRawReqClass");
-            protobufGenericRespClass = loadClass("protobufGenericRespClass");
-            protobufConfigBuilderClass = loadClass("protobufConfigBuilderClass");
-            protobufReqRespClass = loadClass("protobufReqRespClass");
-            protobufCallbackClass = loadClass("protobufCallbackClass");
-            protobufNewSendMsgReqClass = loadClass("protobufNewSendMsgReqClass");
-            protobufOplogReqClass = loadClass("protobufOplogReqClass");
-            protobufOnGYNetEndClass = loadClass("protobufOnGYNetEndClass");
-            protobufNetSceneBaseClass = loadClass("protobufNetSceneBaseClass");
-            protobufStaticDispatchMethod = loadMethod("protobufStaticDispatchMethod");
-            protobufSceneEndMethods = loadMethodList("protobufSceneEndMethods");
+            String savedProtobufLocatorVersion = cachePrefs.getString(
+                    PROTOBUF_LOCATOR_VERSION_KEY, "");
+            boolean protobufVersionMatch = PROTOBUF_LOCATOR_VERSION.equals(savedProtobufLocatorVersion)
+                    && cachePrefs.getBoolean(LOCATOR_PROTOBUF_COMPLETE, false);
+            if (protobufVersionMatch) {
+                protobufBaseClass = loadClass("protobufBaseClass");
+                protobufRawReqClass = loadClass("protobufRawReqClass");
+                protobufGenericRespClass = loadClass("protobufGenericRespClass");
+                protobufConfigBuilderClass = loadClass("protobufConfigBuilderClass");
+                protobufReqRespClass = loadClass("protobufReqRespClass");
+                protobufCallbackClass = loadClass("protobufCallbackClass");
+                protobufNewSendMsgReqClass = loadClass("protobufNewSendMsgReqClass");
+                protobufOplogReqClass = loadClass("protobufOplogReqClass");
+                protobufOnGYNetEndClass = loadClass("protobufOnGYNetEndClass");
+                protobufNetSceneBaseClass = loadClass("protobufNetSceneBaseClass");
+                protobufStaticDispatchMethod = loadMethod("protobufStaticDispatchMethod");
+                protobufSceneNotifyMethod = loadMethod("protobufSceneNotifyMethod");
+                protobufSceneEndMethods = loadMethodList("protobufSceneEndMethods");
+                protobufLocatorResolved = isProtobufLocatorCacheValid();
+            } else {
+                resetProtobufLocatorState();
+            }
             ecsGiftTaskClass = loadClass("ecsGiftTaskClass");
             ecsGiftServiceClass = loadClass("ecsGiftServiceClass");
             ecsGiftMsgClass = loadClass("ecsGiftMsgClass");
@@ -3630,7 +3668,6 @@ public class DexFinder {
             packetCompatLocatorResolved = cachePrefs.getBoolean(LOCATOR_PACKET_COMPLETE, false);
             ecsGiftLocatorResolved = cachePrefs.getBoolean(LOCATOR_ECS_COMPLETE, false);
             msgDescLocatorResolved = cachePrefs.getBoolean(LOCATOR_MSG_DESC_COMPLETE, false);
-            protobufLocatorResolved = cachePrefs.getBoolean(LOCATOR_PROTOBUF_COMPLETE, false);
             sendTextMsgClass = loadClass("sendTextMsgClass");
             serviceGetterMethod = loadMethod("serviceGetterMethod");
             getContactAddMethods = loadMethodList("getContactAddMethods");
@@ -3655,6 +3692,9 @@ public class DexFinder {
             sendFileAttachPathMethod = loadMethod("sendFileAttachPathMethod");
             sendXmlAppMsgMethod = loadMethod("sendXmlAppMsgMethod");
             appMsgParseMethod = loadMethod("appMsgParseMethod");
+            sendXmlLocatorResolved = SEND_XML_LOCATOR_VERSION.equals(
+                    cachePrefs.getString(SEND_XML_LOCATOR_VERSION_KEY, ""))
+                    && isSendXmlAppMsgMethod(sendXmlAppMsgMethod);
             groupSolitairePluginClass = loadClass("groupSolitairePluginClass");
             groupSolitaireSendMethod = loadMethod("groupSolitaireSendMethod");
             localSystemMessageMethod = loadMethod("localSystemMessageMethod");
@@ -4206,25 +4246,29 @@ public class DexFinder {
         Class<?>[] params = method.getParameterTypes();
         if (params.length != 10 && params.length != 12 && params.length != 14) return false;
         if (params[0].isPrimitive()) return false;
-        return params[1] == String.class
+        if (!(params[1] == String.class
                 && params[2] == String.class
                 && params[3] == String.class
                 && params[4] == String.class
                 && params[5] == byte[].class
                 && params[6] == String.class
                 && params[7] == String.class
-                && params[8] == String.class
-                && ((params.length == 10 && (params[9] == long.class || params[9] == Long.class))
-                || (params.length == 12
-                && !params[9].isPrimitive()
-                && (params[10] == boolean.class || params[10] == Boolean.class)
-                && params[11] == String.class)
-                || (params.length == 14
-                && !params[9].isPrimitive()
+                && params[8] == String.class)) {
+            return false;
+        }
+        if (params.length == 10) {
+            return params[9] == long.class || params[9] == Long.class;
+        }
+        if (params.length == 12) {
+            return !params[9].isPrimitive()
+                    && (params[10] == boolean.class || params[10] == Boolean.class)
+                    && params[11] == String.class;
+        }
+        return !params[9].isPrimitive()
                 && (params[10] == boolean.class || params[10] == Boolean.class)
                 && params[11] == String.class
                 && params[12] == String.class
-                && params[13] == String.class));
+                && params[13] == String.class;
     }
 
     private boolean isAppMsgParseMethod(Method method, Class<?> appMsgClass) {
@@ -4863,6 +4907,14 @@ public class DexFinder {
                 editor.putString(NETWORK_QUEUE_LOCATOR_VERSION_KEY,
                         NETWORK_QUEUE_LOCATOR_VERSION);
             }
+            if (protobufLocatorResolved) {
+                editor.putString(PROTOBUF_LOCATOR_VERSION_KEY,
+                        PROTOBUF_LOCATOR_VERSION);
+            }
+            if (sendXmlLocatorResolved) {
+                editor.putString(SEND_XML_LOCATOR_VERSION_KEY,
+                        SEND_XML_LOCATOR_VERSION);
+            }
             editor.putString("addMsgClasses", joinClassNames(addMsgClasses));
             putClass(editor, "receiveLuckyMoneyClass", receiveLuckyMoneyClass);
             putClass(editor, "receiveLuckyMoneyUnionClass", receiveLuckyMoneyUnionClass);
@@ -4882,6 +4934,7 @@ public class DexFinder {
             putClass(editor, "protobufOnGYNetEndClass", protobufOnGYNetEndClass);
             putClass(editor, "protobufNetSceneBaseClass", protobufNetSceneBaseClass);
             putMethod(editor, "protobufStaticDispatchMethod", protobufStaticDispatchMethod);
+            putMethod(editor, "protobufSceneNotifyMethod", protobufSceneNotifyMethod);
             putMethodList(editor, "protobufSceneEndMethods", protobufSceneEndMethods);
             putClass(editor, "ecsGiftTaskClass", ecsGiftTaskClass);
             putClass(editor, "ecsGiftServiceClass", ecsGiftServiceClass);
@@ -5577,6 +5630,43 @@ public class DexFinder {
         }
     }
 
+    private void resetProtobufLocatorState() {
+        protobufBaseClass = null;
+        protobufRawReqClass = null;
+        protobufGenericRespClass = null;
+        protobufConfigBuilderClass = null;
+        protobufReqRespClass = null;
+        protobufCallbackClass = null;
+        protobufNewSendMsgReqClass = null;
+        protobufOplogReqClass = null;
+        protobufOnGYNetEndClass = null;
+        protobufNetSceneBaseClass = null;
+        protobufStaticDispatchMethod = null;
+        protobufSceneNotifyMethod = null;
+        protobufSceneEndMethods = new ArrayList<>();
+        protobufLocatorResolved = false;
+    }
+
+    private boolean isProtobufLocatorCacheValid() {
+        if (protobufBaseClass == null) return false;
+        if (protobufRawReqClass == null || !protobufBaseClass.isAssignableFrom(protobufRawReqClass)) {
+            return false;
+        }
+        if (!isValidGenericRespClass(protobufGenericRespClass, protobufBaseClass)) {
+            return false;
+        }
+        if (protobufConfigBuilderClass == null
+                || protobufReqRespClass == null
+                || protobufCallbackClass == null
+                || !protobufCallbackClass.isInterface()
+                || protobufNetSceneBaseClass == null
+                || protobufStaticDispatchMethod == null) {
+            return false;
+        }
+        return protobufSceneNotifyMethod != null
+                || (protobufSceneEndMethods != null && !protobufSceneEndMethods.isEmpty());
+    }
+
     private void resolveProtobufPacketApi() {
         if (protobufLocatorResolved) return;
         try {
@@ -5586,10 +5676,12 @@ public class DexFinder {
                 protobufLocatorResolved = true;
                 return;
             }
-            if (protobufRawReqClass == null) protobufRawReqClass = findRawReqClass();
+            if (protobufRawReqClass == null) protobufRawReqClass = findRawReqClass(protoBase);
             if (protobufNewSendMsgReqClass == null) protobufNewSendMsgReqClass = findNewSendMsgReqClass(protoBase);
             if (protobufOplogReqClass == null) protobufOplogReqClass = findOplogReqClass(protoBase);
-            if (protobufGenericRespClass == null) protobufGenericRespClass = findGenericRespClass();
+            if (!isValidGenericRespClass(protobufGenericRespClass, protoBase)) {
+                protobufGenericRespClass = findGenericRespClass(protoBase);
+            }
             if (protobufConfigBuilderClass == null) protobufConfigBuilderClass = findConfigBuilderClass(protoBase);
             if (protobufNetSceneBaseClass == null) protobufNetSceneBaseClass = findProtobufNetSceneBaseClass();
             if (protobufCallbackClass != null && !protobufCallbackClass.isInterface()) {
@@ -5600,7 +5692,12 @@ public class DexFinder {
             if (protobufOnGYNetEndClass == null) protobufOnGYNetEndClass = findOnGYNetEndClass();
             if (protobufReqRespClass == null) protobufReqRespClass = findReqRespClassFromConfigBuilder();
             resolveProtobufDispatchApi();
-            if (protobufSceneEndMethods == null || protobufSceneEndMethods.isEmpty()) {
+            if (protobufSceneNotifyMethod == null) {
+                protobufSceneNotifyMethod = findProtobufSceneNotifyMethod();
+            }
+            if (protobufSceneNotifyMethod != null) {
+                protobufSceneEndMethods = new ArrayList<>();
+            } else if (protobufSceneEndMethods == null || protobufSceneEndMethods.isEmpty()) {
                 protobufSceneEndMethods = findProtobufSceneEndMethods();
             }
             logDetail("Protobuf包API: raw=" + className(protobufRawReqClass)
@@ -5613,6 +5710,7 @@ public class DexFinder {
                     + " gy=" + className(protobufOnGYNetEndClass)
                     + " scene=" + className(protobufNetSceneBaseClass)
                     + " dispatch=" + methodName(protobufStaticDispatchMethod)
+                    + " notify=" + methodName(protobufSceneNotifyMethod)
                     + " sceneEnd=" + (protobufSceneEndMethods == null ? 0 : protobufSceneEndMethods.size()));
             protobufLocatorResolved = true;
         } catch (Throwable e) {
@@ -5639,7 +5737,9 @@ public class DexFinder {
         return null;
     }
 
-    private Class<?> findRawReqClass() {
+    private Class<?> findRawReqClass(Class<?> protoBase) {
+        if (protoBase == null) return null;
+        Class<?> fallback = null;
         try {
             FindClass fc = new FindClass();
             ClassMatcher cm = new ClassMatcher();
@@ -5651,14 +5751,32 @@ public class DexFinder {
             for (ClassData cd : dexKit.findClass(fc)) {
                 try {
                     Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    if (KavaReflector.findConstructor(cl, byte[].class) != null
-                            && KavaReflector.findMethod(cl, "toByteArray") != null) {
-                        return cl;
+                    if (cl == null
+                            || !protoBase.isAssignableFrom(cl)
+                            || cl.isInterface()
+                            || KavaReflector.isAbstract(cl.getModifiers())) {
+                        continue;
                     }
+                    Constructor<?> ctor = KavaReflector.findConstructor(cl, byte[].class);
+                    Method toByteArray = KavaReflector.findMethod(cl, "toByteArray");
+                    if (ctor == null || toByteArray == null) continue;
+                    if (isRawReqNullSafe(ctor, toByteArray)) return cl;
+                    if (fallback == null) fallback = cl;
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
-        return null;
+        return fallback;
+    }
+
+    private boolean isRawReqNullSafe(Constructor<?> ctor, Method toByteArray) {
+        try {
+            Object instance = KavaReflector.newInstance(ctor, new Object[]{new byte[0]});
+            if (instance == null) return false;
+            Object encoded = KavaReflector.invokeOrThrow(toByteArray, instance);
+            return encoded instanceof byte[];
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private Class<?> findOplogReqClass(Class<?> protoBase) {
@@ -5705,37 +5823,52 @@ public class DexFinder {
     }
 
     private Class<?> findNewSendMsgReqClass(Class<?> protoBase) {
-        Class<?> wrapperBase = protobufRawReqClass != null ? protobufRawReqClass.getSuperclass() : null;
-        if (wrapperBase == null) return null;
-        try {
-            FindClass fc = new FindClass();
-            ClassMatcher cm = new ClassMatcher();
-            cm.superClass(wrapperBase.getName());
-            cm.fieldCount(2);
-            cm.addFieldForType(int.class);
-            cm.addFieldForType(java.util.LinkedList.class);
-            fc.matcher(cm);
-            for (ClassData cd : dexKit.findClass(fc)) {
-                try {
-                    Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    if (cl != null && hasParseFromMethod(cl)) return cl;
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
+        if (protoBase == null) return null;
         try {
             FindClass fc = mkClassUsingStrings("/cgi-bin/micromsg-bin/newsendmsg");
             for (ClassData cd : dexKit.findClass(fc)) {
                 try {
                     Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    if (cl != null
-                            && protoBase.isAssignableFrom(cl)
-                            && hasParseFromMethod(cl)) {
-                        return cl;
+                    if (isNewSendMsgReqCandidate(cl, protoBase)) return cl;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        try {
+            FindMethod fm = mkMethodUsingStrings("/cgi-bin/micromsg-bin/newsendmsg");
+            for (MethodData md : dexKit.findMethod(fm)) {
+                try {
+                    for (MethodData invoke : md.getInvokes()) {
+                        if (!invoke.isConstructor()) continue;
+                        Class<?> cl = KavaReflector.loadClass(invoke.getClassName(), classLoader);
+                        if (isNewSendMsgReqCandidate(cl, protoBase)) return cl;
                     }
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    private boolean isNewSendMsgReqCandidate(Class<?> cl, Class<?> protoBase) {
+        if (cl == null || protoBase == null) return false;
+        if (!protoBase.isAssignableFrom(cl)
+                || cl.isInterface()
+                || KavaReflector.isAbstract(cl.getModifiers())) {
+            return false;
+        }
+        if (KavaReflector.findConstructor(cl) == null || !hasParseFromMethod(cl)) {
+            return false;
+        }
+        int nonStaticCount = 0;
+        boolean hasInt = false;
+        boolean hasLinkedList = false;
+        for (Field field : KavaReflector.declaredFields(cl)) {
+            if (KavaReflector.isStatic(field)) continue;
+            nonStaticCount++;
+            Class<?> type = field.getType();
+            if (type == int.class || type == Integer.class) hasInt = true;
+            if (type == java.util.LinkedList.class) hasLinkedList = true;
+        }
+        return nonStaticCount == 2 && hasInt && hasLinkedList;
     }
 
     private boolean hasParseFromMethod(Class<?> cl) {
@@ -5798,25 +5931,43 @@ public class DexFinder {
         return false;
     }
 
-    private Class<?> findGenericRespClass() {
+    private Class<?> findGenericRespClass(Class<?> protoBase) {
+        if (protoBase == null) return null;
         try {
             FindClass fc = new FindClass();
             ClassMatcher cm = new ClassMatcher();
-            cm.fieldCount(0, 1);
-            cm.addMethod(new MethodMatcher().name("<init>"));
+            cm.superClass(protoBase.getName());
+            cm.fieldCount(0);
+            cm.addMethod(new MethodMatcher().name("<init>").paramCount(0));
             cm.addMethod(new MethodMatcher().name("op").paramTypes("int", "java.lang.Object[]").returnType("int"));
             fc.matcher(cm);
             for (ClassData cd : dexKit.findClass(fc)) {
                 try {
                     Class<?> cl = KavaReflector.loadClass(cd.getName(), classLoader);
-                    if (KavaReflector.findConstructor(cl) != null
-                            && KavaReflector.findMethod(cl, "op", int.class, Object[].class) != null) {
-                        return cl;
-                    }
+                    if (isValidGenericRespClass(cl, protoBase)) return cl;
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    private boolean isValidGenericRespClass(Class<?> cl, Class<?> protoBase) {
+        if (cl == null || protoBase == null) return false;
+        if (cl.getSuperclass() != protoBase) return false;
+        if (cl.isInterface() || KavaReflector.isAbstract(cl.getModifiers())) return false;
+        if (cl.getInterfaces().length != 0) return false;
+        if (nonStaticFieldCount(cl) != 0) return false;
+        return KavaReflector.findConstructor(cl) != null
+                && KavaReflector.findMethod(cl, "op", int.class, Object[].class) != null;
+    }
+
+    private int nonStaticFieldCount(Class<?> cl) {
+        if (cl == null) return 0;
+        int count = 0;
+        for (Field field : KavaReflector.declaredFields(cl)) {
+            if (!KavaReflector.isStatic(field)) count++;
+        }
+        return count;
     }
 
     private Class<?> findConfigBuilderClass(Class<?> protoBase) {
@@ -5876,18 +6027,15 @@ public class DexFinder {
 
     private boolean hasReqRespShape(Class<?> cl) {
         if (cl == null) return false;
-        boolean hasType = false;
-        boolean hasUri = false;
-        boolean hasReq = false;
-        boolean hasResp = false;
-        for (Method method : KavaReflector.declaredMethods(cl)) {
-            if (method.getParameterTypes().length != 0) continue;
-            if ("getType".equals(method.getName()) && method.getReturnType() == int.class) hasType = true;
-            if ("getUri".equals(method.getName()) && method.getReturnType() == String.class) hasUri = true;
-            if ("getReqObj".equals(method.getName()) && method.getReturnType() != void.class) hasReq = true;
-            if ("getRespObj".equals(method.getName()) && method.getReturnType() != void.class) hasResp = true;
-        }
-        return hasType && hasUri && hasReq && hasResp;
+        Method getType = KavaReflector.findMethodRecursive(cl, "getType");
+        Method getUri = KavaReflector.findMethodRecursive(cl, "getUri");
+        Method getReq = KavaReflector.findMethodRecursive(cl, "getReqObj");
+        if (getReq == null) getReq = KavaReflector.findMethodRecursive(cl, "getReqObjImp");
+        Method getResp = KavaReflector.findMethodRecursive(cl, "getRespObj");
+        return getType != null && getType.getReturnType() == int.class
+                && getUri != null && getUri.getReturnType() == String.class
+                && getReq != null && getReq.getReturnType() != void.class
+                && getResp != null && getResp.getReturnType() != void.class;
     }
 
     private Class<?> findProtobufNetSceneBaseClass() {
@@ -5991,6 +6139,73 @@ public class DexFinder {
                 && params[3] == String.class;
     }
 
+    private Method findProtobufSceneNotifyMethod() {
+        if (protobufNetSceneBaseClass == null) return null;
+        List<Class<?>> candidates = new ArrayList<>();
+        if (netQueueClass != null) candidates.add(netQueueClass);
+        if (netQueueCandidateClasses != null) {
+            for (Class<?> candidate : netQueueCandidateClasses) {
+                if (candidate != null && !candidates.contains(candidate)) {
+                    candidates.add(candidate);
+                }
+            }
+        }
+        for (Class<?> candidate : candidates) {
+            Method notify = findSceneNotifyMethodInQueueClass(candidate);
+            if (notify != null) return notify;
+        }
+        try {
+            for (MethodData md : dexKit.findMethod(mkMethodUsingStrings("doSceneImp"))) {
+                try {
+                    Class<?> cl = KavaReflector.loadClass(md.getClassName(), classLoader);
+                    if (cl == null || candidates.contains(cl)) continue;
+                    candidates.add(cl);
+                    Method notify = findSceneNotifyMethodInQueueClass(cl);
+                    if (notify != null) return notify;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private Method findSceneNotifyMethodInQueueClass(Class<?> cl) {
+        if (cl == null || cl.isInterface() || protobufNetSceneBaseClass == null) return null;
+        boolean hasOnSceneEnd = false;
+        Method notifyCandidate = null;
+        for (Method method : KavaReflector.declaredMethods(cl)) {
+            if (!isSceneNotifySignature(method)) continue;
+            if ("onSceneEnd".equals(method.getName())) {
+                hasOnSceneEnd = true;
+            } else if (notifyCandidate == null) {
+                notifyCandidate = KavaReflector.accessible(method);
+            }
+        }
+        return hasOnSceneEnd ? notifyCandidate : null;
+    }
+
+    private boolean isSceneNotifySignature(Method method) {
+        if (method == null || method.getReturnType() != void.class) return false;
+        if (KavaReflector.isStatic(method) || KavaReflector.isAbstract(method)) return false;
+        Class<?>[] params = method.getParameterTypes();
+        return params != null
+                && params.length == 4
+                && params[0] == int.class
+                && params[1] == int.class
+                && params[2] == String.class
+                && protobufNetSceneBaseClass != null
+                && protobufNetSceneBaseClass.isAssignableFrom(params[3]);
+    }
+
+    private boolean isNetSceneQueueClass(Class<?> cl) {
+        if (cl == null || cl.isInterface()) return false;
+        if (cl == netQueueClass) return true;
+        if (netQueueCandidateClasses != null && netQueueCandidateClasses.contains(cl)) return true;
+        String name = cl.getName();
+        return name != null
+                && name.startsWith("com.tencent.mm.modelbase.")
+                && findSceneNotifyMethodInQueueClass(cl) != null;
+    }
+
     private List<Method> findProtobufSceneEndMethods() {
         List<Method> result = new ArrayList<>();
         if (protobufNetSceneBaseClass == null) return result;
@@ -6015,17 +6230,10 @@ public class DexFinder {
     private boolean isProtobufSceneEndMethod(Method method) {
         if (method == null || !"onSceneEnd".equals(method.getName())) return false;
         Class<?> owner = method.getDeclaringClass();
-        Class<?>[] params = method.getParameterTypes();
         return owner != null
                 && !owner.isInterface()
-                && method.getReturnType() == void.class
-                && params != null
-                && params.length == 4
-                && params[0] == int.class
-                && params[1] == int.class
-                && params[2] == String.class
-                && protobufNetSceneBaseClass != null
-                && protobufNetSceneBaseClass.isAssignableFrom(params[3]);
+                && !isNetSceneQueueClass(owner)
+                && isSceneNotifySignature(method);
     }
 
     private void resolveProtobufDispatchApi() {
