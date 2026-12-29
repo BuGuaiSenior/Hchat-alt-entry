@@ -20,7 +20,10 @@ internal object SnsContextMenuLocator {
     private val improveClickAnchors = listOf(
         "com.tencent.mm.plugin.sns.ui.improve.item.click.BaseImproveClick\$register\$2",
         "com.tencent.mm.plugin.sns.ui.improve.item.click.BaseImproveClick\$register\$3",
-        "com.tencent.mm.plugin.sns.ui.improve.item.click.ImproveMultiPhotoClick\$register\$1\$1\$1"
+        "com.tencent.mm.plugin.sns.ui.improve.item.click.BaseImproveClick\$register\$4",
+        "com.tencent.mm.plugin.sns.ui.improve.item.click.BaseImproveClick\$showBottomSheetMenu\$2",
+        "com.tencent.mm.plugin.sns.ui.improve.item.click.ImproveMultiPhotoClick\$register\$1\$1\$1",
+        "com.tencent.mm.plugin.sns.ui.improve.item.click.ImproveCommentClick\$clickSelfComment\$menuItemSelectedListener\$1"
     )
 
     fun menuCreateMethods(
@@ -74,8 +77,7 @@ internal object SnsContextMenuLocator {
                 usingStrings(
                     listOf(
                         "delete comment fail!!! snsInfo is null",
-                        "send photo fail, mediaObj is null",
-                        "mediaObj is null, send failed!"
+                        "com.tencent.mm.plugin.sns.ui.listener.TimeLineMMMenuItemSelectedListener"
                     )
                 )
             },

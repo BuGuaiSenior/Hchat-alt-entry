@@ -967,6 +967,24 @@ boolean ok = WeChatApis.runtime().network().send(request);
 
 如果自检打印缺失项，先用 DexKit/DexClub 在对应微信 APK 上确认目标，再修改 `dexkit/**` 或 API 层。不要凭空补类名、方法名、字段或表名。
 
+## 微信 8.0.81 公共 API 审计与兼容修复
+
+针对微信 `8.0.81`（`versionCode=3240`，`0x28005131`）对全部公共 API 与 `DexFinder` 定位规则完成 `dexsql` 静态字节码审计，并在 `8.0.49`（`versionCode=2600`）与 `8.0.81` 双版本交叉核验后修复以下 12 项兼容问题（`DexFinder` 快照版本升至 `4`，自动刷新旧缓存）：
+
+- **文本消息发送（`SendTextMsg`）**：`NetSceneSendMsg`（`8.0.81` `Li81/s0;`）将 5 参构造改为追加末尾 `String msgSource` 的 6 参构造。`DexFinder` 与 `WeChatMessageApi` 兼容 5 参和 6 参（传 `null` 走微信默认 `msgSource` 补全链路）。
+- **本地消息插入与 `MsgInfo` setter（`WeChatLocalMessageApi`）**：移除 `DexFinder.resolveLocalMessageApiBySignature` 中硬编码的 `mm.name("x")` 与偏好 `"m"`；改为从 `localSystemMessageMethod`（`"will insert sysmsg from:"`）的调用目标直接定位 `fixRecvMsgCreateTime`（`8.0.49` `Ltj0/a9;->m`、`8.0.81` `Lo61/ba;->p`）与 `MsgInfoStorageLogic` 唯一 `(com.tencent.mm.storage.*)->long` 插入方法（`8.0.49` `Ltj0/a9;->x`、`8.0.81` `Lo61/ba;->A`）；并按 `FieldUsingType.Write` 动态解析 `MsgInfo` 6 个核心 setter，彻底移除 `WeChatLocalMessageApi` 中在 `8.0.81` 会写错字段的硬编码混淆 setter 名。
+- **撤回消息与 `nativeMessageById`（`WeChatMessageApi` / `WeChatDatabaseApi`）**：`findRevokeMsgCtor` 不再因 `localMessageClass` 未提前解析而返回空；同时 `8.0.81` 的 `MsgInfoStorage`（`j9`）已移除单参 `(long)->MsgInfo`，改为通过 `MicroMsg.MsgFeatureService`（`Lh20/e2;->Rj(String, long, Boolean)->i9`）读取。`DexFinder.resolveDatabaseApi` 新增 `nativeMessageByIdMethod` 定位，`WeChatDatabaseApi` 新增 `nativeMessageById(String talker, long msgId)` 并在无单参方法时回退 `MsgFeatureService`（支持传 `"talker-ignore", msgId, Boolean.TRUE`），`updateNativeMessageContent` 在返回 0 行时回退尝试同类其它 `(long, MsgInfo)->int` 更新方法。
+- **视频静默发送（`WeChatVideoApi`）**：`8.0.81` 已删除 `CopyVideoTask`（`AsyncTask`）。`DexFinder.resolveAll()` 接入 `resolveSendVideoApi()` 定位 `SendMsgMgr` 视频入口（`8.0.81` `Liy5/c5;->pk` 16 参，亦兼容 10 参），`WeChatVideoApi.send` 在 `sendVideoTaskClass` 不存在时通过 `WeChatInternalServices.getService(...)` 走 `SendMsgMgr` 静默发送（保留 `8.0.49~8.0.78` 的 `CopyVideoTask` 优先路径）。
+- **原生语音播放（`WeChatVoiceApi`）**：`8.0.81` 的 `SceneVoicePlayer`（`Lim/x;`）构造变为 `(Context, int, float)` 且 `"resumePlaying set mute false"` 下沉至辅助类 `Lvl/a;->G()Z`（由 `Lim/x;->resume()Z` 调用）。`DexFinder` 与 `WeChatVoiceApi` 同步兼容 `(Context, int)` / `(Context, int, float)`（默认 `1.0f`），并按调用方关系与 `resume()` 回退定位恢复播放方法。
+- **朋友圈视频上传（`WeChatSnsApi`）**：`8.0.81` `UploadPackHelper.addSightObjectByPath`（`p8.f`）由 4 个 `String` 变为 5 个 `String`（第 5 参默认 `""`）。`DexFinder.findSnsAddVideoMethod` 与 `WeChatSnsApi` 兼容 4 参与 5 参。
+- **群接龙发送（`DexFinder.resolveGroupSolitaireApi`）**：移除硬编码混淆参数类型 `"jh2.a"`，改为校验 `params[2] == params[3] == params[4]` 且为非基本/非 `String` 类型（匹配 `8.0.49` `Ljh2/a;` 与 `8.0.81` `Lti3/a;`）。
+- **VFSFileOp 统一动态封装（`WeChatVfsHelper`）**：`8.0.81` 将 `VFSFileOp` 混淆为 `com.tencent.mm.vfs.d7`（原硬编码 `w6`/`p6` 全部失效）。`DexFinder.resolveVfsApi()` 按 `"path is empty"` / `"MicroMsg.VFSFileOp"` 与调用/字段特征动态定位 `openRead`、`fileExists`、`fileLength`、`mkdirs`、`copyFile`，统一替换 `WeChatImageApi`、`WeChatVideoApi`、`FavoriteVoiceResolver`、`SnsForwardContentResolver`、`ChatLivePhotoResolver`、`VoiceForwardFeature`、`OriginalMomentsUploadFeature` 7 处调用。
+- **朋友圈菜单点击（`SnsContextMenuLocator`）**：旧版菜单点击锚点收敛为 `"delete comment fail!!! snsInfo is null"` + `"com.tencent.mm.plugin.sns.ui.listener.TimeLineMMMenuItemSelectedListener"`，补充 `8.0.81` 新版 Improve 菜单点击锚点（`BaseImproveClick$register$4`、`BaseImproveClick$showBottomSheetMenu$2`、`ImproveCommentClick$clickSelfComment$menuItemSelectedListener$1`），缓存键升至 `menu_click_v2`。
+- **收藏协议标题解析（`WeChatFavoriteApi`）**：`8.0.81` `FavProto`（`Lci5/ws0;`）中链接项 `FavUrlItem` 由 `j` 变为 `m`、小程序项 `Lci5/is0;` 新增 `m`，兼容读取 `j`/`m`。
+- **表情路径、图片路径标识与图片 CDN 任务兜底（`DexFinder` / `WeChatImageApi`）**：`emojiAccPathMethod` 优先匹配表情服务同属类（避免误命中 SNS/Story 的 `getAccPath`）；`imageTokenPathMethod` 在 `8.0.81` 中由 `(String, boolean)->String` 变为 `Ly71/k0;->m4(MsgInfo, Enum, String)->String`，`DexFinder` 与 `WeChatImageApi.resolvePathToken/resolveThumbPath` 同步兼容两参/三参并优先绑定 `ImgInfoStorage` 同属类；`imageCdnTaskClass` 在 `toString` 字符串被裁剪时回退按 5 个 `field_*` 字段匹配（`8.0.49` `Loj/k;`、`8.0.81` `Lun/m;`）；Mars CDN 兼容 `CdnManager` 实例方法与 `CdnLogic` 静态方法。
+
+> 核验范围说明：以上定位器与参数契约已通过 `dexsql` 在本机微信 `8.0.49` 与 `8.0.81` APK 上静态核验并完成 Gradle Release 编译；中间版本因无本地 APK 未逐一实测，实际收发、播放、撤回与菜单交互仍需真机安装验证。
+
 ## 构建
 
 推荐构建命令：

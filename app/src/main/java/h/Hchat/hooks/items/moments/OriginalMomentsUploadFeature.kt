@@ -145,19 +145,21 @@ private class OriginalMomentsUploadHooker(
 
     private fun copyWithWechatVfs(dir: String, sourcePath: String, targetName: String): Boolean {
         return runCatching {
+            val finder = context.dexFinder()
             val loader = context.hostClassLoader()
-            val vfs = KavaReflector.loadClass("com.tencent.mm.vfs.w6", loader) ?: return false
-            val exists = KavaReflector.findDeclaredMethod(vfs, "j", String::class.java)
-            val mkdirs = KavaReflector.findDeclaredMethod(vfs, "u", String::class.java)
-            val copy = KavaReflector.findDeclaredMethod(vfs, "c", String::class.java, String::class.java)
-            val size = KavaReflector.findDeclaredMethod(vfs, "k", String::class.java)
-            if (exists == null || mkdirs == null || copy == null || size == null) return false
-            if (KavaReflector.invoke(exists, null, sourcePath) != true) return false
-            KavaReflector.invoke(mkdirs, null, dir)
+            if (!h.Hchat.hooks.api.media.WeChatVfsHelper.fileExists(finder, loader, sourcePath)) {
+                return false
+            }
+            h.Hchat.hooks.api.media.WeChatVfsHelper.mkdirs(finder, loader, dir)
             val targetPath = dir + targetName
-            KavaReflector.invoke(copy, null, sourcePath, targetPath)
-            val copiedSize = (KavaReflector.invoke(size, null, targetPath) as? Number)?.toLong() ?: 0L
-            copiedSize > 0L
+            val copied = h.Hchat.hooks.api.media.WeChatVfsHelper.copyFile(
+                finder,
+                loader,
+                sourcePath,
+                targetPath
+            )
+            if (copied > 0L) return true
+            h.Hchat.hooks.api.media.WeChatVfsHelper.fileLength(finder, loader, targetPath) > 0L
         }.getOrElse {
             HLog.e("$TAG 原图复制失败: ${it.message}", it)
             false

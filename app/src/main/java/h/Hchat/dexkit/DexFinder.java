@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.util.Pair;
+import h.Hchat.hooks.api.media.WeChatVfsHelper;
 import h.Hchat.hooks.api.runtime.WeChatVersionApi;
 import h.Hchat.preferences.HchatStorage;
 import h.Hchat.utils.KavaReflector;
@@ -19,9 +20,11 @@ import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.query.matchers.MethodsMatcher;
 import org.luckypray.dexkit.result.ClassData;
 import org.luckypray.dexkit.result.FieldData;
+import org.luckypray.dexkit.result.FieldUsingType;
 import org.luckypray.dexkit.result.MethodData;
 import org.luckypray.dexkit.result.UsingFieldData;
 
+import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -34,7 +37,7 @@ import java.util.Map;
 
 /**
  * DexFinder - 使用 DexKit 定位微信混淆后的类和方法
- * 适配微信 8.0.49 ~ 8.0.72+
+ * 适配微信 8.0.49 ~ 8.0.81+
  */
 public class DexFinder {
 
@@ -148,6 +151,12 @@ public class DexFinder {
     public Method localSystemMessageMethod;
     public Method localMessageInsertMethod;
     public Method localMessageCreateTimeMethod;
+    public Method localMessageSetIsSendMethod;
+    public Method localMessageSetTalkerMethod;
+    public Method localMessageSetStatusMethod;
+    public Method localMessageSetContentMethod;
+    public Method localMessageSetCreateTimeMethod;
+    public Method localMessageSetTypeMethod;
     // 视频发送高层入口
     public Method sendVideoMethod;
     public Class<?> sendVideoTaskClass;
@@ -155,6 +164,13 @@ public class DexFinder {
     public Method videoPathOwnerGetterMethod;
     private Class<?> videoInfoClass;
     public Method videoInfoByFileNameMethod;
+    // VFSFileOp 跨版本文件操作入口 (8.0.49 p6 / 8.0.5x~7x w6 / 8.0.81+ d7)
+    public Class<?> vfsFileOpClass;
+    public Method vfsOpenReadMethod;
+    public Method vfsFileExistsMethod;
+    public Method vfsFileLengthMethod;
+    public Method vfsMkdirsMethod;
+    public Method vfsCopyFileMethod;
     // 转账领取/退回
     public Class<?> transferOperationClass;
     // 转账详情查询
@@ -215,6 +231,7 @@ public class DexFinder {
     public Method coreStorageGetter;
     public Class<?> configStorageClass;
     public Class<?> sqliteDbWrapperClass;
+    public Method nativeMessageByIdMethod;
     public Method conversationDeleteMethod;
     public Method messageClearByTalkerMethod;
     public Method messageClearBatchMethod;
@@ -305,6 +322,7 @@ public class DexFinder {
         openUnionLocatorResolved = false;
         networkQueueLocatorResolved = false;
         if (loadCache()) {
+            WeChatVfsHelper.bindFinder(this);
             resolvedAll = true;
             boolean refreshed = false;
             if (!isSendTextLocatorCacheCurrent()) {
@@ -331,6 +349,7 @@ public class DexFinder {
         resolveOpenLuckyMoney();
         resolveNetworkQueue();
         resolveServiceManagerApi();
+        resolveVfsApi();
         resolveSendTextMsg();
         resolveGetContactServiceApi();
         resolveSendImageApi();
@@ -339,6 +358,7 @@ public class DexFinder {
         resolveSendXmlApi();
         resolveGroupSolitaireApi();
         resolveLocalMessageApi();
+        resolveSendVideoApi();
         resolveSendVideoTaskApi();
         resolveSendVideoApi();
         resolveVideoPathApi();
@@ -368,6 +388,7 @@ public class DexFinder {
         resolvePacketCompatClasses();
         resolveProtobufPacketApi();
         resolveEcsGiftApi();
+        WeChatVfsHelper.bindFinder(this);
         logMissingCritical();
         resolvedAll = true;
         saveCache();
@@ -685,6 +706,152 @@ public class DexFinder {
         }
     }
 
+    public void resolveVfsApi() {
+        if (ensureSnapshotLoaded()) return;
+        try {
+            if (vfsFileOpClass != null
+                    && vfsOpenReadMethod != null
+                    && vfsFileExistsMethod != null
+                    && vfsFileLengthMethod != null
+                    && vfsMkdirsMethod != null
+                    && vfsCopyFileMethod != null) {
+                WeChatVfsHelper.bindFinder(this);
+                return;
+            }
+            if (vfsFileOpClass == null || vfsOpenReadMethod == null) {
+                List<MethodData> candidates = dexKit.findMethod(
+                        mkMethodUsingStrings("path is empty"));
+                for (MethodData data : candidates) {
+                    try {
+                        String clsName = data.getClassName();
+                        if (clsName == null || !clsName.startsWith("com.tencent.mm.vfs.")) continue;
+                        Method method = data.getMethodInstance(classLoader);
+                        if (!KavaReflector.isStatic(method)) continue;
+                        if (method.getReturnType() != InputStream.class) continue;
+                        Class<?>[] params = method.getParameterTypes();
+                        if (params.length != 1 || params[0] != String.class) continue;
+                        vfsFileOpClass = method.getDeclaringClass();
+                        vfsOpenReadMethod = KavaReflector.accessible(method);
+                        break;
+                    } catch (Throwable ignored) {}
+                }
+            }
+            if (vfsFileOpClass == null) {
+                List<ClassData> classes = dexKit.findClass(mkClassUsingStrings("MicroMsg.VFSFileOp"));
+                for (ClassData cd : classes) {
+                    try {
+                        String clsName = cd.getName();
+                        if (clsName == null || !clsName.startsWith("com.tencent.mm.vfs.")) continue;
+                        Class<?> clazz = KavaReflector.loadClass(clsName, classLoader);
+                        Method openRead = findUniqueStaticMethod(clazz, InputStream.class, String.class);
+                        if (openRead == null) continue;
+                        vfsFileOpClass = clazz;
+                        vfsOpenReadMethod = KavaReflector.accessible(openRead);
+                        break;
+                    } catch (Throwable ignored) {}
+                }
+            }
+            if (vfsFileOpClass != null) {
+                if (vfsCopyFileMethod == null) {
+                    vfsCopyFileMethod = findUniqueStaticMethod(
+                            vfsFileOpClass, long.class, String.class, String.class);
+                }
+                resolveVfsBooleanAndLengthMethods(vfsFileOpClass);
+                WeChatVfsHelper.bindFinder(this);
+            }
+            logDetail("VFS API: class=" + className(vfsFileOpClass)
+                    + " openRead=" + methodName(vfsOpenReadMethod)
+                    + " exists=" + methodName(vfsFileExistsMethod)
+                    + " length=" + methodName(vfsFileLengthMethod)
+                    + " mkdirs=" + methodName(vfsMkdirsMethod)
+                    + " copy=" + methodName(vfsCopyFileMethod));
+        } catch (Throwable e) {
+            h.Hchat.utils.HLog.e(TAG + " resolveVfsApi 失败: " + e.getMessage(), e);
+        }
+    }
+
+    private void resolveVfsBooleanAndLengthMethods(Class<?> vfsClass) {
+        if (vfsClass == null) return;
+        for (Method method : KavaReflector.declaredMethods(vfsClass)) {
+            if (!KavaReflector.isStatic(method)) continue;
+            Class<?>[] params = method.getParameterTypes();
+            if (params.length != 1 || params[0] != String.class) continue;
+            Class<?> ret = method.getReturnType();
+            if (ret == boolean.class) {
+                try {
+                    MethodData md = dexKit.getMethodData(method);
+                    if (md == null) continue;
+                    boolean callsIsEmpty = false;
+                    boolean callsLength = false;
+                    boolean callsVfsCtor = false;
+                    for (MethodData invoke : md.getInvokes()) {
+                        String ic = invoke.getClassName();
+                        String in = invoke.getMethodName();
+                        if ("java.lang.String".equals(ic) && "isEmpty".equals(in)) {
+                            callsIsEmpty = true;
+                        } else if ("java.lang.String".equals(ic) && "length".equals(in)) {
+                            callsLength = true;
+                        } else if (ic != null
+                                && ic.startsWith("com.tencent.mm.vfs.")
+                                && "<init>".equals(in)) {
+                            callsVfsCtor = true;
+                        }
+                    }
+                    if (callsIsEmpty && vfsFileExistsMethod == null) {
+                        vfsFileExistsMethod = KavaReflector.accessible(method);
+                    } else if (callsLength && callsVfsCtor && vfsMkdirsMethod == null) {
+                        vfsMkdirsMethod = KavaReflector.accessible(method);
+                    }
+                } catch (Throwable ignored) {}
+            } else if (ret == long.class && vfsFileLengthMethod == null) {
+                try {
+                    MethodData md = dexKit.getMethodData(method);
+                    if (md != null && readsFirstLongFieldOfVfsEntry(md)) {
+                        vfsFileLengthMethod = KavaReflector.accessible(method);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private boolean readsFirstLongFieldOfVfsEntry(MethodData md) {
+        if (md == null) return false;
+        try {
+            for (UsingFieldData usage : md.getUsingFields()) {
+                FieldData fd = usage.getField();
+                if (fd == null) continue;
+                String ownerName = fd.getClassName();
+                if (ownerName == null || !ownerName.startsWith("com.tencent.mm.vfs.")) continue;
+                Class<?> entryClass = KavaReflector.loadClass(ownerName, classLoader);
+                if (entryClass == null) continue;
+                Field firstLong = null;
+                for (Field f : KavaReflector.declaredFields(entryClass)) {
+                    if (KavaReflector.isStatic(f) || f.getType() != long.class) continue;
+                    if (firstLong == null || f.getName().compareTo(firstLong.getName()) < 0) {
+                        firstLong = f;
+                    }
+                }
+                if (firstLong != null && firstLong.getName().equals(fd.getFieldName())) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private Method findUniqueStaticMethod(Class<?> clazz, Class<?> returnType, Class<?>... paramTypes) {
+        if (clazz == null) return null;
+        Method found = null;
+        for (Method method : KavaReflector.declaredMethods(clazz)) {
+            if (!KavaReflector.isStatic(method)) continue;
+            if (method.getReturnType() != returnType) continue;
+            if (!Arrays.equals(method.getParameterTypes(), paramTypes)) continue;
+            if (found != null) return null;
+            found = KavaReflector.accessible(method);
+        }
+        return found;
+    }
+
     public void resolveSendTextMsg() {
         boolean snapshotLoaded = ensureSnapshotLoaded();
         if (snapshotLoaded && isSendTextLocatorCacheCurrent()) {
@@ -724,8 +891,10 @@ public class DexFinder {
 
             logDetail("文本发送类: "
                     + (sendTextMsgClass != null ? sendTextMsgClass.getName() : "null")
-                    + " longCtor=" + (sendTextMsgCtorLong != null)
-                    + " objectCtor=" + (sendTextMsgCtorObject != null));
+                    + " longCtor=" + (sendTextMsgCtorLong != null
+                            ? sendTextMsgCtorLong.getParameterTypes().length : 0)
+                    + " objectCtor=" + (sendTextMsgCtorObject != null
+                            ? sendTextMsgCtorObject.getParameterTypes().length : 0));
         } catch (Throwable e) {
             h.Hchat.utils.HLog.e(TAG + " resolveSendText 失败: " + e.getMessage(), e);
         }
@@ -923,6 +1092,27 @@ public class DexFinder {
                 }
             }
 
+            if (!isImageCdnTaskClass(imageCdnTaskClass)) {
+                try {
+                    FindClass fc = new FindClass();
+                    ClassMatcher cm = new ClassMatcher();
+                    cm.addFieldForName("field_mediaId");
+                    cm.addFieldForName("field_fileId");
+                    cm.addFieldForName("field_aesKey");
+                    cm.addFieldForName("field_fullpath");
+                    cm.addFieldForName("field_fileType");
+                    fc.matcher(cm);
+                    for (ClassData classData : dexKit.findClass(fc)) {
+                        try {
+                            Class<?> clazz = classData.getInstance(classLoader);
+                            if (!isImageCdnTaskClass(clazz)) continue;
+                            imageCdnTaskClass = clazz;
+                            break;
+                        } catch (Throwable ignored) {}
+                    }
+                } catch (Throwable ignored) {}
+            }
+
             if (imageCdnTaskClass != null) {
                 FindMethod fm = new FindMethod();
                 MethodMatcher mm = new MethodMatcher();
@@ -1007,6 +1197,11 @@ public class DexFinder {
             try {
                 marsCdnManagerClass = classLoader.loadClass("com.tencent.mars.cdn.CdnManager");
             } catch (Throwable ignored) {}
+            if (marsCdnManagerClass == null) {
+                try {
+                    marsCdnManagerClass = classLoader.loadClass("com.tencent.mars.cdn.CdnLogic");
+                } catch (Throwable ignored) {}
+            }
             try {
                 marsCdnDownloadRequestClass = classLoader.loadClass("com.tencent.mars.cdn.CdnManager$C2CDownloadRequest");
             } catch (Throwable ignored) {}
@@ -1137,13 +1332,22 @@ public class DexFinder {
                                 "THUMBNAIL://",
                                 "THUMBNAIL_DIRPATH://",
                                 "read img buf failed: "));
+                Method fallback = null;
                 for (MethodData methodData : methods) {
                     try {
                         Method method = methodData.getMethodInstance(classLoader);
                         if (!isImageTokenPathMethod(method)) continue;
-                        imageTokenPathMethod = KavaReflector.accessible(method);
-                        break;
+                        if (storageClass != null && method.getDeclaringClass() == storageClass) {
+                            imageTokenPathMethod = KavaReflector.accessible(method);
+                            break;
+                        }
+                        if (fallback == null) {
+                            fallback = KavaReflector.accessible(method);
+                        }
                     } catch (Throwable ignored) {}
+                }
+                if (imageTokenPathMethod == null) {
+                    imageTokenPathMethod = fallback;
                 }
             }
             logDetail("图片原图路径API: path=" + methodName(imageBestPathMethod)
@@ -1763,8 +1967,7 @@ public class DexFinder {
                     owner, "pause ret:%s", boolean.class, boolean.class);
         }
         if (!isExactInstanceMethod(voicePlaybackResumeMethod, owner, boolean.class)) {
-            voicePlaybackResumeMethod = findVoicePlaybackMethod(
-                    owner, "resumePlaying set mute false", boolean.class);
+            voicePlaybackResumeMethod = findVoicePlaybackResumeMethod(owner);
         }
         if (!isExactInstanceMethod(voicePlaybackStopMethod, owner, void.class, boolean.class)) {
             voicePlaybackStopMethod = findVoicePlaybackMethod(
@@ -1774,6 +1977,29 @@ public class DexFinder {
                 + " pause=" + methodName(voicePlaybackPauseMethod)
                 + " resume=" + methodName(voicePlaybackResumeMethod)
                 + " stop=" + methodName(voicePlaybackStopMethod));
+    }
+
+    private Method findVoicePlaybackResumeMethod(Class<?> owner) {
+        Method direct = findVoicePlaybackMethod(
+                owner, "resumePlaying set mute false", boolean.class);
+        if (direct != null) return direct;
+        try {
+            for (MethodData data : dexKit.findMethod(
+                    mkMethodUsingStrings("resumePlaying set mute false"))) {
+                for (MethodData callerData : data.getCallers()) {
+                    try {
+                        Method caller = callerData.getMethodInstance(classLoader);
+                        if (isExactInstanceMethod(caller, owner, boolean.class)) {
+                            return KavaReflector.accessible(caller);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+        Method named = KavaReflector.findMethod(owner, "resume");
+        return isExactInstanceMethod(named, owner, boolean.class)
+                ? KavaReflector.accessible(named)
+                : null;
     }
 
     private Method findVoicePlaybackMethod(Class<?> owner,
@@ -1794,13 +2020,17 @@ public class DexFinder {
     }
 
     private boolean isVoicePlaybackStartMethod(Method method) {
-        return method != null
-                && isExactInstanceMethod(
-                        method,
-                        method.getDeclaringClass(),
-                        boolean.class,
-                        String.class, boolean.class, boolean.class, int.class)
-                && findCtorByExactTypes(method.getDeclaringClass(), Context.class, int.class) != null;
+        if (method == null) return false;
+        Class<?> owner = method.getDeclaringClass();
+        if (!isExactInstanceMethod(
+                method,
+                owner,
+                boolean.class,
+                String.class, boolean.class, boolean.class, int.class)) {
+            return false;
+        }
+        return findCtorByExactTypes(owner, Context.class, int.class) != null
+                || findCtorByExactTypes(owner, Context.class, int.class, float.class) != null;
     }
 
     private boolean isExactInstanceMethod(Method method,
@@ -1936,16 +2166,32 @@ public class DexFinder {
             }
 
             if (emojiAccPathMethod == null) {
+                Class<?> emojiOwner = emojiGetByMd5Method != null
+                        ? emojiGetByMd5Method.getDeclaringClass()
+                        : (emojiCreateInfoMethod != null
+                                ? emojiCreateInfoMethod.getDeclaringClass()
+                                : (emojiUpdateInfoMethod != null
+                                        ? emojiUpdateInfoMethod.getDeclaringClass()
+                                        : null));
+                Method fallback = null;
                 List<MethodData> methods = dexKit.findMethod(
                         mkMethodUsingStrings("getAccPath"));
                 for (MethodData methodData : methods) {
                     try {
                         Method method = methodData.getMethodInstance(classLoader);
                         if (!isNoArgStringMethod(method)) continue;
-                        KavaReflector.accessible(method);
-                        emojiAccPathMethod = method;
-                        break;
+                        if (emojiOwner != null && method.getDeclaringClass() == emojiOwner) {
+                            KavaReflector.accessible(method);
+                            emojiAccPathMethod = method;
+                            break;
+                        }
+                        if (fallback == null) {
+                            fallback = KavaReflector.accessible(method);
+                        }
                     } catch (Throwable ignored) {}
+                }
+                if (emojiAccPathMethod == null) {
+                    emojiAccPathMethod = fallback;
                 }
             }
 
@@ -2693,15 +2939,57 @@ public class DexFinder {
                         "sql is null ");
             }
 
+            resolveNativeMessageByIdApi();
+
             logDetail("数据库API: kernel="
                     + (mmKernelClass != null ? mmKernelClass.getName() : "null")
                     + " storageGetter=" + (coreStorageGetter != null ? coreStorageGetter.getName() : "null")
                     + " coreStorage=" + (coreStorageClass != null ? coreStorageClass.getName() : "null")
                     + " config=" + (configStorageClass != null ? configStorageClass.getName() : "null")
-                    + " sqlite=" + (sqliteDbWrapperClass != null ? sqliteDbWrapperClass.getName() : "null"));
+                    + " sqlite=" + (sqliteDbWrapperClass != null ? sqliteDbWrapperClass.getName() : "null")
+                    + " msgFeatureGetById=" + methodName(nativeMessageByIdMethod));
         } catch (Throwable e) {
             h.Hchat.utils.HLog.e(TAG + " resolveDatabaseApi 失败: " + e.getMessage(), e);
         }
+    }
+
+    private void resolveNativeMessageByIdApi() {
+        if (nativeMessageByIdMethod != null) return;
+        try {
+            List<MethodData> methods = dexKit.findMethod(
+                    mkMethodUsingStrings(
+                            "MicroMsg.MsgFeatureService",
+                            "getMsgById table is null or empty, id:",
+                            "msgId=?"));
+            for (MethodData data : methods) {
+                try {
+                    Method method = data.getMethodInstance(classLoader);
+                    if (!isNativeMessageFeatureGetByIdMethod(method)) continue;
+                    nativeMessageByIdMethod = KavaReflector.accessible(method);
+                    break;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private boolean isNativeMessageFeatureGetByIdMethod(Method method) {
+        if (method == null || KavaReflector.isStatic(method)) return false;
+        Class<?> ret = method.getReturnType();
+        if (ret == null || !ret.getName().startsWith("com.tencent.mm.storage.")) return false;
+        if (localMessageClass != null
+                && !localMessageClass.isAssignableFrom(ret)
+                && !ret.isAssignableFrom(localMessageClass)) {
+            return false;
+        }
+        Class<?>[] params = method.getParameterTypes();
+        if (params.length == 3) {
+            return params[0] == String.class
+                    && (params[1] == long.class || params[1] == Long.class)
+                    && (params[2] == Boolean.class || params[2] == boolean.class);
+        }
+        return params.length == 2
+                && params[0] == String.class
+                && (params[1] == long.class || params[1] == Long.class);
     }
 
     public void resolveConversationDeleteApi() {
@@ -3062,13 +3350,21 @@ public class DexFinder {
     public void resolveLocalMessageApi() {
         if (ensureSnapshotLoaded()) return;
         try {
-            if (hasLocalMessageApi() && localMessageCreateTimeMethod != null) return;
+            if (hasLocalMessageApi()
+                    && localMessageCreateTimeMethod != null
+                    && hasLocalMessageSetters()) {
+                return;
+            }
             int candidateCount = resolveLocalMessageApiBySignature();
+            if (localMessageClass != null && !hasLocalMessageSetters()) {
+                resolveLocalMessageSetters(localMessageClass);
+            }
             logDetail("本地消息API: insert=" + methodName(localMessageInsertMethod)
                     + " system=" + methodName(localSystemMessageMethod)
                     + " createTime=" + methodName(localMessageCreateTimeMethod)
                     + " msg=" + (localMessageClass != null ? localMessageClass.getName() : "null")
-                    + " ctor=" + (localMessageCtor != null ? localMessageCtor.getParameterTypes().length : -1));
+                    + " ctor=" + (localMessageCtor != null ? localMessageCtor.getParameterTypes().length : -1)
+                    + " setters=" + (hasLocalMessageSetters() ? "ok" : "partial"));
             if (!hasLocalMessageApi()) {
                 h.Hchat.utils.HLog.e(TAG + " 本地消息API未找到: candidates=" + candidateCount
                         + " key=" + shortKey(runtimeCacheKey));
@@ -3080,40 +3376,75 @@ public class DexFinder {
 
     private int resolveLocalMessageApiBySignature() {
         int count = 0;
-        resolveLocalSystemMessageMethod();
-        if (localMessageCreateTimeMethod == null) {
-            resolveLocalSystemMessageCreateTimeMethod();
-        }
+        MethodData systemMethodData = resolveLocalSystemMessageMethod();
         try {
+            if (localMessageCreateTimeMethod == null && systemMethodData != null) {
+                localMessageCreateTimeMethod = findCreateTimeMethodFromInvokes(systemMethodData);
+            }
             if (localMessageInsertMethod != null && localMessageCreateTimeMethod == null) {
                 localMessageCreateTimeMethod = findLocalMessageCreateTimeMethod(localMessageInsertMethod.getDeclaringClass());
             }
             if (localMessageInsertMethod != null && localMessageCreateTimeMethod != null) {
                 return count;
             }
-            FindMethod fm = new FindMethod();
-            MethodMatcher mm = new MethodMatcher();
-            mm.name("x");
-            mm.returnType(long.class);
-            mm.paramCount(1);
-            fm.matcher(mm);
-            List<MethodData> methods = dexKit.findMethod(fm);
-            count = methods != null ? methods.size() : 0;
-            if (methods == null) return 0;
-            for (MethodData methodData : methods) {
-                try {
-                    Method method = methodData.getMethodInstance(classLoader);
-                    if (!isLocalMessageInsertMethod(method)) continue;
-                    setLocalMessageApi(method);
-                    break;
-                } catch (Throwable ignored) {}
+
+            List<Class<?>> logicClasses = new ArrayList<>();
+            if (localMessageCreateTimeMethod != null) {
+                logicClasses.add(localMessageCreateTimeMethod.getDeclaringClass());
+            }
+            if (messageClearBatchMethod != null
+                    && !logicClasses.contains(messageClearBatchMethod.getDeclaringClass())) {
+                logicClasses.add(messageClearBatchMethod.getDeclaringClass());
+            }
+            collectSendTextMethodOwnerCandidates(logicClasses, 10, new String[][]{
+                    {"[oneliang] fix recv msg db create time"},
+                    {"[oneliang] fix send msg create time"},
+                    {"MicroMsg.MsgInfoStorageLogic"}
+            });
+            count = logicClasses.size();
+            for (Class<?> logicClass : logicClasses) {
+                Method insert = findLocalMessageInsertMethodOnClass(logicClass);
+                if (insert == null) continue;
+                setLocalMessageApi(insert);
+                return count;
             }
         } catch (Throwable ignored) {}
         return count;
     }
 
-    private void resolveLocalSystemMessageMethod() {
-        if (localSystemMessageMethod != null) return;
+    private Method findCreateTimeMethodFromInvokes(MethodData systemMethodData) {
+        if (systemMethodData == null) return null;
+        try {
+            for (MethodData invoke : systemMethodData.getInvokes()) {
+                try {
+                    Method method = invoke.getMethodInstance(classLoader);
+                    if (!isLocalMessageCreateTimeMethod(method)) continue;
+                    return KavaReflector.accessible(method);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private Method findLocalMessageInsertMethodOnClass(Class<?> logicClass) {
+        if (logicClass == null) return null;
+        Method found = null;
+        for (Method method : KavaReflector.declaredMethods(logicClass)) {
+            if (!isLocalMessageInsertMethod(method)) continue;
+            if (found != null) return null;
+            found = KavaReflector.accessible(method);
+        }
+        return found;
+    }
+
+    private MethodData resolveLocalSystemMessageMethod() {
+        if (localSystemMessageMethod != null) {
+            try {
+                return dexKit != null ? dexKit.getMethodData(localSystemMessageMethod) : null;
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
         try {
             List<MethodData> methods = dexKit.findMethod(
                     mkMethodUsingStrings(
@@ -3126,12 +3457,13 @@ public class DexFinder {
                     Method method = methodData.getMethodInstance(classLoader);
                     if (!isLocalSystemMessageMethod(method)) continue;
                     localSystemMessageMethod = KavaReflector.accessible(method);
-                    break;
+                    return methodData;
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable e) {
             h.Hchat.utils.HLog.e(TAG + " resolveLocalSystemMessageMethod 失败: " + e.getMessage(), e);
         }
+        return null;
     }
 
     private boolean isLocalSystemMessageMethod(Method method) {
@@ -3176,7 +3508,61 @@ public class DexFinder {
         localMessageInsertMethod = method;
         localMessageClass = method.getParameterTypes()[0];
         localMessageCtor = findLocalMessageConstructor(localMessageClass);
-        localMessageCreateTimeMethod = findLocalMessageCreateTimeMethod(method.getDeclaringClass());
+        if (localMessageCreateTimeMethod == null
+                || localMessageCreateTimeMethod.getDeclaringClass() != method.getDeclaringClass()) {
+            localMessageCreateTimeMethod = findLocalMessageCreateTimeMethod(method.getDeclaringClass());
+        }
+        resolveLocalMessageSetters(localMessageClass);
+    }
+
+    private boolean hasLocalMessageSetters() {
+        return localMessageSetIsSendMethod != null
+                && localMessageSetTalkerMethod != null
+                && localMessageSetStatusMethod != null
+                && localMessageSetContentMethod != null
+                && localMessageSetCreateTimeMethod != null;
+    }
+
+    private void resolveLocalMessageSetters(Class<?> msgClass) {
+        if (msgClass == null || dexKit == null) return;
+        Field isSendField = KavaReflector.findFieldRecursive(msgClass, "field_isSend");
+        Class<?> baseClass = isSendField != null ? isSendField.getDeclaringClass() : null;
+        if (baseClass == null) {
+            Field contentField = KavaReflector.findFieldRecursive(msgClass, "field_content");
+            baseClass = contentField != null ? contentField.getDeclaringClass() : msgClass;
+        }
+        String baseName = baseClass.getName();
+        for (Method method : KavaReflector.declaredMethods(baseClass)) {
+            if (KavaReflector.isStatic(method)) continue;
+            if (method.getReturnType() != void.class) continue;
+            Class<?>[] params = method.getParameterTypes();
+            if (params.length != 1) continue;
+            Class<?> paramType = params[0];
+            if (paramType != int.class && paramType != long.class && paramType != String.class) continue;
+            try {
+                MethodData md = dexKit.getMethodData(method);
+                if (md == null) continue;
+                for (UsingFieldData usage : md.getUsingFields()) {
+                    if (usage.getUsingType() != FieldUsingType.Write) continue;
+                    FieldData fd = usage.getField();
+                    if (fd == null || !baseName.equals(fd.getClassName())) continue;
+                    String fname = fd.getFieldName();
+                    if ("field_isSend".equals(fname) && paramType == int.class && localMessageSetIsSendMethod == null) {
+                        localMessageSetIsSendMethod = KavaReflector.accessible(method);
+                    } else if ("field_talker".equals(fname) && paramType == String.class && localMessageSetTalkerMethod == null) {
+                        localMessageSetTalkerMethod = KavaReflector.accessible(method);
+                    } else if ("field_status".equals(fname) && paramType == int.class && localMessageSetStatusMethod == null) {
+                        localMessageSetStatusMethod = KavaReflector.accessible(method);
+                    } else if ("field_content".equals(fname) && paramType == String.class && localMessageSetContentMethod == null) {
+                        localMessageSetContentMethod = KavaReflector.accessible(method);
+                    } else if ("field_createTime".equals(fname) && paramType == long.class && localMessageSetCreateTimeMethod == null) {
+                        localMessageSetCreateTimeMethod = KavaReflector.accessible(method);
+                    } else if ("field_type".equals(fname) && paramType == int.class && localMessageSetTypeMethod == null) {
+                        localMessageSetTypeMethod = KavaReflector.accessible(method);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
     }
 
     public void resolveGroupMemberDisplayName() {
@@ -3757,6 +4143,12 @@ public class DexFinder {
             localSystemMessageMethod = loadMethod("localSystemMessageMethod");
             localMessageInsertMethod = loadMethod("localMessageInsertMethod");
             localMessageCreateTimeMethod = loadMethod("localMessageCreateTimeMethod");
+            localMessageSetIsSendMethod = loadMethod("localMessageSetIsSendMethod");
+            localMessageSetTalkerMethod = loadMethod("localMessageSetTalkerMethod");
+            localMessageSetStatusMethod = loadMethod("localMessageSetStatusMethod");
+            localMessageSetContentMethod = loadMethod("localMessageSetContentMethod");
+            localMessageSetCreateTimeMethod = loadMethod("localMessageSetCreateTimeMethod");
+            localMessageSetTypeMethod = loadMethod("localMessageSetTypeMethod");
             localMessageClass = loadClass("localMessageClass");
             sendVideoMethod = loadMethod("sendVideoMethod");
             sendVideoTaskClass = loadClass("sendVideoTaskClass");
@@ -3764,6 +4156,12 @@ public class DexFinder {
             videoPathOwnerGetterMethod = loadMethod("videoPathOwnerGetterMethod");
             videoInfoClass = loadClass("videoInfoClass");
             videoInfoByFileNameMethod = loadMethod("videoInfoByFileNameMethod");
+            vfsFileOpClass = loadClass("vfsFileOpClass");
+            vfsOpenReadMethod = loadMethod("vfsOpenReadMethod");
+            vfsFileExistsMethod = loadMethod("vfsFileExistsMethod");
+            vfsFileLengthMethod = loadMethod("vfsFileLengthMethod");
+            vfsMkdirsMethod = loadMethod("vfsMkdirsMethod");
+            vfsCopyFileMethod = loadMethod("vfsCopyFileMethod");
             transferOperationClass = loadClass("transferOperationClass");
             transferQueryClass = loadClass("transferQueryClass");
             transferQueryResponseMethod = loadMethod("transferQueryResponseMethod");
@@ -3815,6 +4213,7 @@ public class DexFinder {
             coreStorageClass = loadClass("coreStorageClass");
             configStorageClass = loadClass("configStorageClass");
             sqliteDbWrapperClass = loadClass("sqliteDbWrapperClass");
+            nativeMessageByIdMethod = loadMethod("nativeMessageByIdMethod");
             conversationDeleteMethod = loadMethod("conversationDeleteMethod");
             messageClearByTalkerMethod = loadMethod("messageClearByTalkerMethod");
             messageClearBatchMethod = loadMethod("messageClearBatchMethod");
@@ -3954,9 +4353,15 @@ public class DexFinder {
             return false;
         }
         Class<?>[] params = method.getParameterTypes();
-        return params.length == 2
+        if (params.length == 2
                 && params[0] == String.class
-                && (params[1] == boolean.class || params[1] == Boolean.class);
+                && (params[1] == boolean.class || params[1] == Boolean.class)) {
+            return true;
+        }
+        return params.length == 3
+                && params[0].getName().startsWith("com.tencent.mm.storage.")
+                && params[1].isEnum()
+                && params[2] == String.class;
     }
 
     private boolean isVoiceStartRecordMethod(Method method) {
@@ -4363,17 +4768,26 @@ public class DexFinder {
     private boolean isSendVideoMethod(Method method) {
         if (method == null || method.getReturnType() != void.class) return false;
         Class<?>[] params = method.getParameterTypes();
-        if (params.length < 13) return false;
-        return params[0] == Context.class
-                && params[1] == String.class
-                && params[2] == String.class
-                && params[3] == String.class
-                && (params[4] == int.class || params[4] == Integer.class)
-                && (params[5] == int.class || params[5] == Integer.class)
+        if (params.length < 10) return false;
+        if (params[0] != Context.class
+                || params[1] != String.class
+                || params[2] != String.class
+                || params[3] != String.class
+                || (params[4] != int.class && params[4] != Integer.class)
+                || (params[5] != int.class && params[5] != Integer.class)) {
+            return false;
+        }
+        if (params.length >= 13) {
+            return (params[7] == boolean.class || params[7] == Boolean.class)
+                    && (params[8] == boolean.class || params[8] == Boolean.class)
+                    && params[9] == String.class
+                    && params[10] == String.class;
+        }
+        return params.length == 10
+                && (params[6] == boolean.class || params[6] == Boolean.class)
                 && (params[7] == boolean.class || params[7] == Boolean.class)
-                && (params[8] == boolean.class || params[8] == Boolean.class)
-                && params[9] == String.class
-                && params[10] == String.class;
+                && params[8] == String.class
+                && params[9] == String.class;
     }
 
     private boolean isEmojiSendMethod(Method method) {
@@ -5020,12 +5434,24 @@ public class DexFinder {
             putClass(editor, "localMessageClass", localMessageClass);
             putMethod(editor, "localMessageInsertMethod", localMessageInsertMethod);
             putMethod(editor, "localMessageCreateTimeMethod", localMessageCreateTimeMethod);
+            putMethod(editor, "localMessageSetIsSendMethod", localMessageSetIsSendMethod);
+            putMethod(editor, "localMessageSetTalkerMethod", localMessageSetTalkerMethod);
+            putMethod(editor, "localMessageSetStatusMethod", localMessageSetStatusMethod);
+            putMethod(editor, "localMessageSetContentMethod", localMessageSetContentMethod);
+            putMethod(editor, "localMessageSetCreateTimeMethod", localMessageSetCreateTimeMethod);
+            putMethod(editor, "localMessageSetTypeMethod", localMessageSetTypeMethod);
             putMethod(editor, "sendVideoMethod", sendVideoMethod);
             putClass(editor, "sendVideoTaskClass", sendVideoTaskClass);
             putMethod(editor, "videoPathMethod", videoPathMethod);
             putMethod(editor, "videoPathOwnerGetterMethod", videoPathOwnerGetterMethod);
             putClass(editor, "videoInfoClass", videoInfoClass);
             putMethod(editor, "videoInfoByFileNameMethod", videoInfoByFileNameMethod);
+            putClass(editor, "vfsFileOpClass", vfsFileOpClass);
+            putMethod(editor, "vfsOpenReadMethod", vfsOpenReadMethod);
+            putMethod(editor, "vfsFileExistsMethod", vfsFileExistsMethod);
+            putMethod(editor, "vfsFileLengthMethod", vfsFileLengthMethod);
+            putMethod(editor, "vfsMkdirsMethod", vfsMkdirsMethod);
+            putMethod(editor, "vfsCopyFileMethod", vfsCopyFileMethod);
             putClass(editor, "transferOperationClass", transferOperationClass);
             putClass(editor, "transferQueryClass", transferQueryClass);
             putMethod(editor, "transferQueryResponseMethod", transferQueryResponseMethod);
@@ -5072,6 +5498,7 @@ public class DexFinder {
             putClass(editor, "coreStorageClass", coreStorageClass);
             putClass(editor, "configStorageClass", configStorageClass);
             putClass(editor, "sqliteDbWrapperClass", sqliteDbWrapperClass);
+            putMethod(editor, "nativeMessageByIdMethod", nativeMessageByIdMethod);
             putMethod(editor, "coreStorageGetter", coreStorageGetter);
             putMethod(editor, "conversationDeleteMethod", conversationDeleteMethod);
             putMethod(editor, "messageClearByTalkerMethod", messageClearByTalkerMethod);
@@ -5362,12 +5789,16 @@ public class DexFinder {
     }
 
     private Constructor<?> findRevokeMsgCtor(Class<?> cl) {
-        if (cl == null || localMessageClass == null) return null;
+        if (cl == null) return null;
         for (Constructor<?> ctor : KavaReflector.declaredConstructors(cl)) {
             Class<?>[] params = ctor.getParameterTypes();
             if (params.length != 3) continue;
-            if (!params[0].isAssignableFrom(localMessageClass)
-                    && !localMessageClass.isAssignableFrom(params[0])) {
+            if (localMessageClass != null) {
+                if (!params[0].isAssignableFrom(localMessageClass)
+                        && !localMessageClass.isAssignableFrom(params[0])) {
+                    continue;
+                }
+            } else if (params[0] == null || !params[0].getName().startsWith("com.tencent.mm.storage.")) {
                 continue;
             }
             if (params[1] != String.class || params[2] != String.class) continue;
@@ -5437,9 +5868,11 @@ public class DexFinder {
             Class<?>[] params = method.getParameterTypes();
             if (params.length != 6) continue;
             if (params[0] != String.class || params[1] != String.class) continue;
-            if (!params[2].getName().equals("jh2.a")
-                    || !params[3].getName().equals("jh2.a")
-                    || !params[4].getName().equals("jh2.a")) {
+            if (params[2] == null
+                    || params[2].isPrimitive()
+                    || params[2] == String.class
+                    || params[2] != params[3]
+                    || params[3] != params[4]) {
                 continue;
             }
             if (params[5] != boolean.class && params[5] != Boolean.class) continue;
@@ -5450,6 +5883,19 @@ public class DexFinder {
 
     private Method findLocalMessageCreateTimeMethod(Class<?> owner) {
         if (owner == null) return null;
+        if (dexKit != null) {
+            try {
+                for (MethodData data : dexKit.findMethod(
+                        mkMethodUsingStrings("[oneliang] fix recv msg db create time"))) {
+                    try {
+                        Method method = data.getMethodInstance(classLoader);
+                        if (method.getDeclaringClass() != owner) continue;
+                        if (!isLocalMessageCreateTimeMethod(method)) continue;
+                        return KavaReflector.accessible(method);
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+        }
         Method fallback = null;
         for (Method method : KavaReflector.declaredMethods(owner)) {
             if (!isLocalMessageCreateTimeMethod(method)) continue;

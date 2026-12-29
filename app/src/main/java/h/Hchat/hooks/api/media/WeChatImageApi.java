@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 微信图片发送 API。
@@ -50,6 +51,7 @@ public final class WeChatImageApi {
             new ConcurrentHashMap<>();
     private static final ConcurrentMap<Class<?>, Object> marsCdnManagers =
             new ConcurrentHashMap<>();
+    private static final AtomicLong MARS_FILE_KEY_SEQ = new AtomicLong();
 
     public WeChatImageApi(Context hostContext, DexFinder dexFinder, Logger logger) {
         this.hostContext = hostContext;
@@ -78,13 +80,15 @@ public final class WeChatImageApi {
     public String cdnDiagnostics() {
         installMarsCdnManagerHook(dexFinder != null ? dexFinder.marsCdnManagerClass : null, logger);
         if (dexFinder == null) return "dexFinder=null";
+        boolean staticStart = dexFinder.marsCdnStartDownloadMethod != null
+                && KavaReflector.isStatic(dexFinder.marsCdnStartDownloadMethod);
         return "marsReady=" + dexFinder.isMarsCdnReady()
                 + " managerClass=" + (dexFinder.marsCdnManagerClass != null)
                 + " requestClass=" + (dexFinder.marsCdnDownloadRequestClass != null)
                 + " callbackClass=" + (dexFinder.marsCdnDownloadCallbackClass != null)
                 + " startMethod=" + (dexFinder.marsCdnStartDownloadMethod != null)
                 + " managerInstance="
-                + (resolveMarsCdnManager(dexFinder.marsCdnManagerClass) != null);
+                + (staticStart || resolveMarsCdnManager(dexFinder.marsCdnManagerClass) != null);
     }
 
     public boolean send(String talker, String imagePath) {
@@ -197,7 +201,8 @@ public final class WeChatImageApi {
                 return false;
             }
 
-            boolean submitted = downloadByMarsCdn(cdnUrl, aesKey, savePath, fileType, callbackState);
+            boolean submitted = downloadByMarsCdn(
+                    cdnUrl, aesKey, savePath, fileType, callbackState);
             if (!submitted) callbackState.error("CDN任务提交失败");
             return submitted;
         } catch (Throwable e) {
@@ -225,28 +230,88 @@ public final class WeChatImageApi {
     }
 
     public String resolvePathToken(String token) {
+        return resolvePathTokenInternal(null, token, false);
+    }
+
+    public String resolvePathToken(Object nativeMessage, String token) {
+        return resolvePathTokenInternal(nativeMessage, token, false);
+    }
+
+    public String resolveThumbPath(Object nativeMessage, String token) {
+        return resolvePathTokenInternal(nativeMessage, token, true);
+    }
+
+    private String resolvePathTokenInternal(Object nativeMessage, String token, boolean preferThumb) {
         Method method = dexFinder != null ? dexFinder.imageTokenPathMethod : null;
-        if (TextUtils.isEmpty(token) || method == null) return "";
+        if (method == null) return "";
+        String safeToken = token != null ? token.trim() : "";
         try {
             Object target = imageStorage(method.getDeclaringClass());
             if (target == null) return "";
-            String best = "";
-            for (boolean original : new boolean[]{true, false}) {
-                String path = (String) KavaReflector.invoke(method, target, token, original);
-                if (TextUtils.isEmpty(path)) continue;
-                String readable = materializeImagePath(
-                        path,
-                        method.getDeclaringClass().getClassLoader());
-                if (!readable.isEmpty()
-                        && (best.isEmpty() || new File(readable).length() > new File(best).length())) {
-                    best = readable;
+            Class<?>[] params = method.getParameterTypes();
+            if (params.length == 2) {
+                if (safeToken.isEmpty()) return "";
+                String best = "";
+                boolean[] modes = preferThumb
+                        ? new boolean[]{false, true}
+                        : new boolean[]{true, false};
+                for (boolean original : modes) {
+                    String path = (String) KavaReflector.invoke(method, target, safeToken, original);
+                    if (TextUtils.isEmpty(path)) continue;
+                    String readable = materializeImagePath(
+                            path,
+                            method.getDeclaringClass().getClassLoader());
+                    if (!readable.isEmpty()) {
+                        if (preferThumb) return readable;
+                        if (best.isEmpty() || new File(readable).length() > new File(best).length()) {
+                            best = readable;
+                        }
+                    }
                 }
+                return best;
             }
-            return best;
+            if (params.length == 3 && params[1].isEnum()) {
+                Object msgArg = params[0].isInstance(nativeMessage) ? nativeMessage : null;
+                // 8.0.81 C2C 迁移后的 AppMsg 缩略图 imgPath 可能为空串，需靠 nativeMessage + 空 token 定位。
+                if (safeToken.isEmpty() && msgArg == null) return "";
+                String[] preferredNames = preferThumb
+                        ? new String[]{"THUMB_IMAGE", "HD_THUMB_IMAGE", "ORIGIN_IMAGE"}
+                        : new String[]{"ORIGIN_IMAGE", "MID_IMAGE", "HD_THUMB_IMAGE", "THUMB_IMAGE"};
+                String best = "";
+                for (String enumName : preferredNames) {
+                    Object enumValue = findEnumConstant(params[1], enumName);
+                    if (enumValue == null) continue;
+                    String path = (String) KavaReflector.invoke(method, target, msgArg, enumValue, safeToken);
+                    if (TextUtils.isEmpty(path)) continue;
+                    String readable = materializeImagePath(
+                            path,
+                            method.getDeclaringClass().getClassLoader());
+                    if (!readable.isEmpty()) {
+                        if (preferThumb) return readable;
+                        if (best.isEmpty() || new File(readable).length() > new File(best).length()) {
+                            best = readable;
+                        }
+                    }
+                }
+                return best;
+            }
+            return "";
         } catch (Throwable e) {
             log("解析图片路径标识异常: " + e.getMessage());
             return "";
         }
+    }
+
+    private Object findEnumConstant(Class<?> enumClass, String name) {
+        if (enumClass == null || !enumClass.isEnum() || TextUtils.isEmpty(name)) return null;
+        Object[] constants = enumClass.getEnumConstants();
+        if (constants == null) return null;
+        for (Object constant : constants) {
+            if (constant instanceof Enum && name.equals(((Enum<?>) constant).name())) {
+                return constant;
+            }
+        }
+        return null;
     }
 
     private synchronized String materializeImagePath(String path, ClassLoader classLoader) {
@@ -276,25 +341,7 @@ public final class WeChatImageApi {
     }
 
     private InputStream openVfsInputStream(ClassLoader classLoader, String path) {
-        if (classLoader == null || TextUtils.isEmpty(path)) return null;
-        for (String className : new String[]{"com.tencent.mm.vfs.w6", "com.tencent.mm.vfs.p6"}) {
-            Class<?> clazz = KavaReflector.loadClass(className, classLoader);
-            if (clazz == null) continue;
-            for (String methodName : new String[]{"E", "F"}) {
-                Method method = KavaReflector.findMethod(clazz, methodName, String.class);
-                Object value = KavaReflector.invoke(method, null, path);
-                if (value instanceof InputStream) return (InputStream) value;
-            }
-            for (Method method : KavaReflector.declaredMethods(clazz)) {
-                if (!Modifier.isStatic(method.getModifiers())) continue;
-                if (method.getReturnType() != InputStream.class) continue;
-                Class<?>[] params = method.getParameterTypes();
-                if (params.length != 1 || params[0] != String.class) continue;
-                Object value = KavaReflector.invoke(method, null, path);
-                if (value instanceof InputStream) return (InputStream) value;
-            }
-        }
-        return null;
+        return WeChatVfsHelper.openRead(dexFinder, classLoader, path);
     }
 
     private Object imageStorage(Class<?> storageClass) {
@@ -325,6 +372,7 @@ public final class WeChatImageApi {
 
     public static void installMarsCdnManagerHook(Class<?> managerClass, Logger logger) {
         if (managerClass == null
+                || !hasInstanceStartC2CDownload(managerClass)
                 || marsHookedManagerClasses.putIfAbsent(managerClass, Boolean.TRUE) != null) {
             return;
         }
@@ -350,6 +398,16 @@ public final class WeChatImageApi {
             marsHookedManagerClasses.remove(managerClass);
             logStatic(logger, "Mars CDN实例捕获Hook安装失败: " + e.getMessage());
         }
+    }
+
+    private static boolean hasInstanceStartC2CDownload(Class<?> managerClass) {
+        if (managerClass == null) return false;
+        for (Method method : KavaReflector.declaredMethods(managerClass)) {
+            if ("startC2CDownload".equals(method.getName()) && !KavaReflector.isStatic(method)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Object resolveMarsCdnManager(Class<?> managerClass) {
@@ -415,25 +473,28 @@ public final class WeChatImageApi {
             int fileType,
             DownloadCallbackState callbackState
     ) {
-        Object manager = resolveMarsCdnManager(dexFinder.marsCdnManagerClass);
-        if (manager == null) {
+        Method startMethod = dexFinder.marsCdnStartDownloadMethod;
+        boolean staticMethod = KavaReflector.isStatic(startMethod);
+        Object target = staticMethod ? null : resolveMarsCdnManager(dexFinder.marsCdnManagerClass);
+        if (!staticMethod && target == null) {
             log("Mars CDN未提交: 尚未捕获CdnManager实例");
             return false;
         }
         try {
-            Object request = KavaReflector.newInstance(KavaReflector.findConstructor(dexFinder.marsCdnDownloadRequestClass));
+            Object request = KavaReflector.newInstance(
+                    KavaReflector.findConstructor(dexFinder.marsCdnDownloadRequestClass));
             if (request == null) {
                 log("Mars CDN未提交: 无法创建C2CDownloadRequest");
                 return false;
             }
             String fileKey = generateFkStyleFileKey(cdnUrl);
-            callSetter(request, "setFileKey", fileKey);
-            callSetter(request, "setFileid", cdnUrl);
-            callSetter(request, "setAeskey", aesKey);
-            callSetter(request, "setFileType", fileType > 0 ? fileType : 2);
-            callSetter(request, "setSavePath2", savePath);
-            callSetter(request, "setBizid", 1);
-            callSetter(request, "setApptype", 1);
+            setRequestValue(request, "setFileKey", "fileKey", fileKey);
+            setRequestValue(request, "setFileid", "fileid", cdnUrl);
+            setRequestValue(request, "setAeskey", "aeskey", aesKey);
+            setRequestValue(request, "setFileType", "fileType", fileType > 0 ? fileType : 2);
+            setRequestValue(request, "setSavePath2", "savePath", savePath);
+            setRequestValue(request, "setBizid", "bizid", 1);
+            setRequestValue(request, "setApptype", "apptype", 1);
             Method build = KavaReflector.findMethod(request.getClass(), "build");
             if (build != null) KavaReflector.invoke(build, request);
 
@@ -442,8 +503,8 @@ public final class WeChatImageApi {
                     new Class<?>[]{dexFinder.marsCdnDownloadCallbackClass},
                     marsCallbackHandler(fileKey, callbackState));
             Object result = KavaReflector.invoke(
-                    dexFinder.marsCdnStartDownloadMethod,
-                    manager,
+                    startMethod,
+                    target,
                     request,
                     callback);
             if (result instanceof Boolean) return (Boolean) result;
@@ -453,6 +514,17 @@ public final class WeChatImageApi {
             log("Mars CDN提交异常: " + e.getClass().getSimpleName() + ": " + e.getMessage());
             callbackState.error(e.getClass().getSimpleName() + ": " + e.getMessage());
             return false;
+        }
+    }
+
+    private void setRequestValue(Object request, String setterName, String fieldName, Object value) {
+        Method method = KavaReflector.findCompatibleMethod(request.getClass(), setterName, value);
+        if (method != null) {
+            KavaReflector.invoke(method, request, value);
+            return;
+        }
+        if (!TextUtils.isEmpty(fieldName)) {
+            writeTaskField(request, fieldName, value);
         }
     }
 
@@ -560,10 +632,11 @@ public final class WeChatImageApi {
     }
 
     private String generateFkStyleFileKey(String fileId) {
+        long seq = MARS_FILE_KEY_SEQ.incrementAndGet();
         if (TextUtils.isEmpty(fileId)) {
-            return "fk_dl_0_" + System.currentTimeMillis();
+            return "fk_dl_0_" + System.currentTimeMillis() + "_" + seq;
         }
-        return "fk_dl_" + Math.abs(fileId.hashCode()) + "_" + System.currentTimeMillis();
+        return "fk_dl_" + (fileId.hashCode() & 0x7fffffff) + "_" + System.currentTimeMillis() + "_" + seq;
     }
 
     private Object targetFor(Method method) {

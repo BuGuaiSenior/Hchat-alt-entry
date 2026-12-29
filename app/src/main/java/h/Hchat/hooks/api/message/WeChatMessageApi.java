@@ -352,7 +352,7 @@ public final class WeChatMessageApi {
             WeChatApis.database().messageTableForTalker(message.talker);
         }
         Object nativeMessage = WeChatApis.database() != null
-                ? WeChatApis.database().nativeMessageById(localMsgId)
+                ? WeChatApis.database().nativeMessageById(message.talker, localMsgId)
                 : null;
         if (nativeMessage == null) {
             nativeMessage = findNativeMessage(message);
@@ -415,13 +415,13 @@ public final class WeChatMessageApi {
 
     private Object findNativeMessage(WeChatMessage message) {
         if (message == null || WeChatApis.database() == null) return null;
-        Object nativeMessage = WeChatApis.database().nativeMessageById(message.msgId);
+        Object nativeMessage = WeChatApis.database().nativeMessageById(message.talker, message.msgId);
         if (nativeMessage != null) return nativeMessage;
 
         if (message.msgSvrId > 0L && messageStoreApi != null) {
             WeChatMessage bySvrId = messageStoreApi.getMessageBySvrId(message.talker, message.msgSvrId);
             if (bySvrId != null && bySvrId.msgId > 0L && bySvrId.msgId != message.msgId) {
-                nativeMessage = WeChatApis.database().nativeMessageById(bySvrId.msgId);
+                nativeMessage = WeChatApis.database().nativeMessageById(bySvrId.talker, bySvrId.msgId);
                 if (nativeMessage != null) return nativeMessage;
             }
         }

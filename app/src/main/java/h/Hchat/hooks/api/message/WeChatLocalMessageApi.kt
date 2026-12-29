@@ -209,17 +209,19 @@ class WeChatLocalMessageApi(
         } else {
             normalizeCreateTimeMillis(createTime)
         }
-        callIntSetter(msg, 0, "U0", "k1", "j1")
+        val finder = dexFinder
+        invokeResolvedSetter(finder?.localMessageSetIsSendMethod, msg, 0)
             || setIntField(msg, 0, "field_isSend", "isSend")
-        callStringSetter(msg, talker, "i1", "A1", "H1", "C1", "u1")
+        invokeResolvedSetter(finder?.localMessageSetTalkerMethod, msg, talker)
             || setStringField(msg, talker, "field_talker", "talker")
-        callIntSetter(msg, 3, "h1", "z1", "E1", "y1", "t1", "r1")
+        invokeResolvedSetter(finder?.localMessageSetStatusMethod, msg, 3)
             || setIntField(msg, 3, "field_status", "status")
-        callStringSetter(msg, content, "J0", "Y0", "d1", "c1")
+        invokeResolvedSetter(finder?.localMessageSetContentMethod, msg, content)
             || setStringField(msg, content, "field_content", "content")
-        callLongSetter(msg, wechatCreateTime, "K0", "a1", "f1", "e1", "d1")
+        invokeResolvedSetter(finder?.localMessageSetCreateTimeMethod, msg, wechatCreateTime)
             || setLongField(msg, wechatCreateTime, "field_createTime", "createTime")
-        callIntSetter(msg, WeChatMessageTypes.SYSTEM, "setType")
+        invokeResolvedSetter(finder?.localMessageSetTypeMethod, msg, WeChatMessageTypes.SYSTEM)
+            || callIntSetter(msg, WeChatMessageTypes.SYSTEM, "setType")
             || setIntField(msg, WeChatMessageTypes.SYSTEM, "field_type", "type")
         setLongField(msg, 0L, "field_msgSvrId", "msgSvrId")
         setStringField(msg, "", "field_imgPath", "imgPath")
@@ -239,18 +241,14 @@ class WeChatLocalMessageApi(
         return (value as? Number)?.toLong() ?: createTime
     }
 
-    private fun callStringSetter(target: Any, value: String, vararg preferredNames: String): Boolean {
-        return callSetter(target, String::class.java, value, *preferredNames)
+    private fun invokeResolvedSetter(method: Method?, target: Any, value: Any): Boolean {
+        if (method == null || !method.declaringClass.isInstance(target)) return false
+        return invokeSetter(method, target, value)
     }
 
     private fun callIntSetter(target: Any, value: Int, vararg names: String): Boolean {
         return callSetter(target, Integer.TYPE, value, *names)
             || callSetter(target, Integer::class.java, value, *names)
-    }
-
-    private fun callLongSetter(target: Any, value: Long, vararg names: String): Boolean {
-        return callSetter(target, java.lang.Long.TYPE, value, *names)
-            || callSetter(target, java.lang.Long::class.java, value, *names)
     }
 
     private fun callSetter(target: Any, parameterType: Class<*>, value: Any, vararg preferredNames: String): Boolean {

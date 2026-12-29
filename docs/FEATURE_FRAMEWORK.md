@@ -2247,3 +2247,21 @@ ield_size/width/height/type 取实际最终图片；已有行只修元数据，�
   - `WeChatMessageApi.sendAppMsgXml` 在调用微信 `AppMsgLogic` 前清洗解析后 `AppMsgContent` 的 `android.util.Pair` 字段（8.0.49 `pe0/q.r2`、8.0.81 `oz0/r.w2`），将 `null` 或缺省 `first/second` 补齐为 `""`，修复 `<type>53</type>` 且不含 `<extinfo><solitaire_info>` 的 XML 在微信序列化时触发 `NullPointerException` 的问题；调用入口改用 `invokeOrThrow` 暴露真实异常而非吞掉后输出 `AppMsgLogic返回 null`。
 - 最初的 8.0.81 兼容修复已在 8.0.49 和 8.0.81 上进行 dexsql 静态核验，并完成 Gradle Release 离线编译和 JVM 回归测试。
 - XML 补定位使用 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.77、8.0.78 和 8.0.81 的 APK 核对签名。JVM 测试使用项目 DexKit 查找真实 APK 中的候选方法，模拟微信端的解析和发送，检查参数、调用次数及缓存恢复。8.0.76 缺少本地 APK。实际收发和服务端回包仍需真机验证。
+- **定时发包**：娱乐分组 `Protobuf` 设置页新增第三个 `定时发包` 标签（并在 `自定义发包` 页提供「存为定时发包」一键带入），支持多任务管理、独立启停开关、总开关、手动立即发送一次及最近执行结果回显。支持 **单次定时**（精确到秒，发完自动停止）、**每日定时**（每天固定 `HH:mm:ss`）和 **间隔循环**（最小 1 秒，可设最大发送次数，0 为不限）三种模式。运行时 `ProtobufPacketScheduler` 复用 `WeChatApis.tasks()`（单次/每日与 ≥15 秒间隔走 `runOnMainAtExact` 唤醒定时，短间隔走 `runOnMainDelayed`，冷启动未就绪自动有限重试）并在 `ProtobufPacketFeature.onFeatureDestroy` 全量取消与清理，不新增任何微信内部 Hook。已完成 Gradle Release 离线编译与 JVM 调度/存储回归测试，真机后台定时与实发效果仍需安装验证。
+
+## 微信 8.0.81 公共 API 全量审计与修复
+
+- 对 `dexkit/**` 与 `hooks/api/**` 全部 69 个文件完成微信 `8.0.81`（`versionCode=3240`）`dexsql` 字节码审计，并在 `8.0.49` 与 `8.0.81` 双版本交叉核验后修复 12 项兼容问题（`DexFinder.CACHE_SNAPSHOT_VERSION` 升至 `"4"`，缓存自动重建）：
+  1. **文本发送（`SendTextMsg`）**：`DexFinder` + `WeChatMessageApi` 兼容 6 参 `NetSceneSendMsg` 构造（`8.0.81` `Li81/s0;` 末尾新增 `String msgSource`，传 `null` 保持默认行为）。
+  2. **本地系统消息插入（`WeChatLocalMessageApi`）**：移除 `DexFinder` 中硬编码的 `mm.name("x")` 与 `"m"`，经 `localSystemMessageMethod` 调用链定位 `fixRecvMsgCreateTime`（`8.0.49` `Ltj0/a9;->m`、`8.0.81` `Lo61/ba;->p`）与 `insertMsgInfo`（`8.0.49` `Ltj0/a9;->x`、`8.0.81` `Lo61/ba;->A`）；按 `FieldUsingType.Write` 动态解析 `MsgInfo` 6 个 setter，移除会写错字段的硬编码混淆名。
+  3. **撤回消息与 `nativeMessageById`**：`findRevokeMsgCtor` 放宽 `localMessageClass` 为空时的 `com.tencent.mm.storage.*` 首参校验；`DexFinder.resolveDatabaseApi` 新增 `MicroMsg.MsgFeatureService`（`Lh20/e2;->Rj(String, long, Boolean)->i9`）定位，`WeChatDatabaseApi` 支持带 `talker` 查原生消息并在无单参 `getById(long)` 时回退 `MsgFeatureService`，`updateNativeMessageContent` 失败时回退同类其它 `(long, MsgInfo)->int` 更新方法。
+  4. **静默发视频（`WeChatVideoApi`）**：`8.0.81` 移除 `CopyVideoTask`；`DexFinder.resolveAll()` 接入 `resolveSendVideoApi()` 定位 `SendMsgMgr` 视频入口（`Liy5/c5;->pk` 16 参），`WeChatVideoApi.send` 在无 `CopyVideoTask` 时走 `SendMsgMgr` 静默发送。
+  5. **原生语音播放（`WeChatVoiceApi`）**：兼容 `SceneVoicePlayer`（`Lim/x;`）3 参 `(Context, int, float)` 构造（默认 `1.0f`），并按 `"resumePlaying set mute false"` 的调用方关系与 `resume()` 回退定位恢复方法。
+  6. **朋友圈视频上传（`WeChatSnsApi`）**：兼容 5 参 `UploadPackHelper.addSightObjectByPath`（`p8.f`，第 5 参传 `""`）。
+  7. **群接龙发送（`DexFinder.resolveGroupSolitaireApi`）**：移除硬编码 `"jh2.a"`，改为按 `params[2]==params[3]==params[4]` 非基本类型匹配。
+  8. **VFSFileOp 动态封装（`WeChatVfsHelper`）**：`DexFinder.resolveVfsApi()` 动态定位 `VFSFileOp`（`8.0.49` `p6`、`8.0.81` `d7`）的 `openRead`/`fileExists`/`fileLength`/`mkdirs`/`copyFile`，替换全部 7 处硬编码 `w6`/`p6` 调用。
+  9. **朋友圈菜单点击（`SnsContextMenuLocator`）**：旧版锚点收敛为 `"delete comment fail!!! snsInfo is null"` + `TimeLineMMMenuItemSelectedListener`，补齐 `8.0.81` Improve 点击锚点，缓存键升级为 `menu_click_v2`。
+  10. **收藏链接/小程序标题（`WeChatFavoriteApi`）**：兼容 `8.0.81` `FavProto.m`（`FavUrlItem`）与 `is0.m`。
+  11. **表情 `getAccPath` 与 `ImageCdnTask`**：`emojiAccPathMethod` 优先匹配表情服务同属类；`imageCdnTaskClass` 增加 5 个 `field_*` 字段匹配兜底。
+  12. **图片路径标识 `imageTokenPathMethod`**：`8.0.81` 中 `ImgInfoStorage` 将 `(String, boolean)->String` 改为 `Ly71/k0;->m4(MsgInfo, Enum, String)->String`；`DexFinder` 优先匹配 `ImgInfoStorage` 同属类并兼容两参/三参，`WeChatImageApi.resolvePathToken/resolveThumbPath` 按枚举名（`THUMB_IMAGE`/`HD_THUMB_IMAGE`/`ORIGIN_IMAGE`）动态调用。
+- 核验范围：已完成本机 `8.0.49` 与 `8.0.81` APK 的 `dexsql` 静态字节码双版核验与 Gradle Release 编译（未覆盖缺少本地 APK 的中间版本），真机运行时收发、播放、撤回与菜单交互仍需安装验证。
