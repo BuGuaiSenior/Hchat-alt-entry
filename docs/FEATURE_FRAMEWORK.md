@@ -2234,14 +2234,15 @@ ield_size/width/height/type 取实际最终图片；已有行只修元数据，�
 - 写库方法全部按语义锚点 + 存储类交叉约束从 DexKit 定位并缓存到 Hchat_emoji_collection_method_cache：新增走 create_emoji_info_notify，已有行走 event_update_emoji（带观察者通知），兜底走 insert: %s, %s；保存后回读 provider 记录和原文件校验 MD5/加密标记。路径使用微信 EmojiInfo.getPath()，不再用账号根目录手拼。
 - 保存成功后调用微信原生重排（EmojiAddCustomDialogUI 中唯一的 (int,List)boolean，把新 MD5 移到自定义列表首位并重排 reserved3）、cs.v.m(true) 表情面板缓存失效，并在主线程发布 EmojiUpdatePanelEvent（payload =1）让面板刷新；失败环节按阶段提示，已有图片提示已在表情库。相关锚点与 8.0.81 验证记录见下方本轮日志说明。
 - 8.0.81 真机（文件传输助手、悦阁）：保存为表情[H] 菜单可见；普通图片候选路径中 WXGF 候选无法解码时会继续尝试其它候选并成功；日志显示 stage=plan ... plan=Save、panel_cache_invalidate ok target=public void cs.v.m(boolean)、panel_source contains=true position=0、stage=verified result=Added，表情面板/聊天内可见新增表情。新增的 EmojiCollectionChecksTest 共 16 例，当前总单测 113 项通过。
-## Protobuf 抓包与自定义发包兼容修复（8.0.81）
 ## Protobuf 抓包与自定义发包
+
+> 同步说明（2026-12-30）：本轮从主仓库同步了微信 8.0.81 公共 API 审计修复、XML 发送定位与 13 参数入口修复、Protobuf 通用发包修复和按需挂载网络 Hook。本分支未引入主仓库 `5eb036a` 的定时发包子系统，`ProtobufPacketFeature` 仍由 DexInstallScheduler 预热安装并在销毁时卸载；下文中的定时任务、调度器协调及 `ProtobufPacketScheduler*` 描述不适用于本分支。
 
 ### 网络 Hook 生命周期（微信 8.0.80 扫码、红包和转账兼容）
 
-- Dex 预热完成后发布发包服务。抓包关闭、没有脚本监听且没有通用请求在途时，Protobuf 功能在微信网络链路上的 Hook 数为 0。定时任务的创建和等待只使用调度器。
+- Dex 预热完成后发布发包服务。抓包关闭、没有脚本监听且没有通用请求在途时，Protobuf 功能在微信网络链路上的 Hook 数为 0。
 - 抓包开关和脚本数据包监听共享 `protobuf_packet.dispatch`。启动读取已保存的开关和已注册的监听器，开关变化或脚本增删监听时由 `DexInstallScheduler` 串行更新。两个来源都关闭时解除挂载。只有需要代理响应回调且接口匹配时才复制参数。解除挂载失败时保留句柄，由调度器有限重试。
-- 手动、脚本和定时发送共用 `ProtobufGenericSender`。仅在通用请求构造成功、即将入队时安装 `protobuf_packet.scene_notify`。按请求对象身份识别本模块的回调，微信原生请求直接执行 `chain.proceed()`。入队失败或收到最后一个在途请求的通知后释放句柄。热重载时取消补装任务、注销配置监听并清理两类句柄。
+- 手动和脚本发送共用 `ProtobufGenericSender`。仅在通用请求构造成功、即将入队时安装 `protobuf_packet.scene_notify`。按请求对象身份识别本模块的回调，微信原生请求直接执行 `chain.proceed()`。入队失败或收到最后一个在途请求的通知后释放句柄。热重载时取消补装任务、注销配置监听并清理两类句柄。
 - 用 dexsql 核对 `MicroMsg.NetSceneBase` 锚点、`dispatch` 三参数方法与 `NetSceneQueue.onSceneEnd` 的单次通知调用。微信 8.0.80（3220，`0x28005033`）为 `modelbase.n1.dispatch` 和 `modelbase.s1.b`。8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.77、8.0.78 和 8.0.81 的 APK 也有对应入口。8.0.76 缺少本地 APK。扫码、红包及转账的实际恢复情况需要 8.0.80 真机验证。
 
 ### 8.0.81 兼容记录
@@ -2257,7 +2258,7 @@ ield_size/width/height/type 取实际最终图片；已有行只修元数据，�
   - `WeChatMessageApi.sendAppMsgXml` 在调用微信 `AppMsgLogic` 前清洗解析后 `AppMsgContent` 的 `android.util.Pair` 字段（8.0.49 `pe0/q.r2`、8.0.81 `oz0/r.w2`），将 `null` 或缺省 `first/second` 补齐为 `""`，修复 `<type>53</type>` 且不含 `<extinfo><solitaire_info>` 的 XML 在微信序列化时触发 `NullPointerException` 的问题；调用入口改用 `invokeOrThrow` 暴露真实异常而非吞掉后输出 `AppMsgLogic返回 null`。
 - 最初的 8.0.81 兼容修复已在 8.0.49 和 8.0.81 上进行 dexsql 静态核验，并完成 Gradle Release 离线编译和 JVM 回归测试。
 - XML 补定位使用 8.0.49、8.0.58、8.0.66、8.0.68、8.0.72、8.0.74、8.0.77、8.0.78 和 8.0.81 的 APK 核对签名。JVM 测试使用项目 DexKit 查找真实 APK 中的候选方法，模拟微信端的解析和发送，检查参数、调用次数及缓存恢复。8.0.76 缺少本地 APK。实际收发和服务端回包仍需真机验证。
-- **定时发包**：娱乐分组 `Protobuf` 设置页新增第三个 `定时发包` 标签（并在 `自定义发包` 页提供「存为定时发包」一键带入），支持多任务管理、独立启停开关、总开关、手动立即发送一次及最近执行结果回显。支持 **单次定时**（精确到秒，发完自动停止）、**每日定时**（每天固定 `HH:mm:ss`）和 **间隔循环**（最小 1 秒，可设最大发送次数，0 为不限）三种模式。运行时 `ProtobufPacketScheduler` 复用 `WeChatApis.tasks()`（单次/每日与 ≥15 秒间隔走 `runOnMainAtExact` 唤醒定时，短间隔走 `runOnMainDelayed`，冷启动未就绪自动有限重试）并在 `ProtobufPacketFeature.onFeatureDestroy` 全量取消与清理，不新增任何微信内部 Hook。已完成 Gradle Release 离线编译与 JVM 调度/存储回归测试，真机后台定时与实发效果仍需安装验证。
+- 本分支未引入定时发包子系统，仅同步上面的通用发包与按需网络 Hook 修复；手动和脚本发包继续可用。
 
 ## 微信 8.0.81 公共 API 全量审计与修复
 
