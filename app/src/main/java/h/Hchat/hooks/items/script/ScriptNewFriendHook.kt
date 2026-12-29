@@ -53,7 +53,6 @@ object ScriptNewFriendHook {
         recentEvents[key] = now
         trimCaches()
         dispatchNative(event)
-        ScriptPluginRuntime.dispatchOnNewFriend(event.wxid, event.ticket, event.scene)
     }
 
     fun resolveVerifyUsername(wxid: String?, ticket: String?, scene: Int): String {
@@ -132,7 +131,6 @@ object ScriptNewFriendHook {
         recentEvents[key] = now
         trimCaches()
         dispatchNative(event)
-        ScriptPluginRuntime.dispatchOnNewFriend(event.wxid, event.ticket, event.scene)
     }
 
     fun subscribe(listener: (NewFriendEvent) -> Unit): NativeSubscription {

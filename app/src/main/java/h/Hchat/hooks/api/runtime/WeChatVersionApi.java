@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.os.Build;
+import android.os.SystemClock;
 import android.text.TextUtils;
 
 import h.Hchat.hooks.api.model.WeChatVersionInfo;
@@ -27,11 +28,14 @@ public final class WeChatVersionApi {
     private static final Pattern PATCH_ID_PATTERN =
             Pattern.compile("intent_patch_(?:new|old)_version\\s*[=:]\\s*([^,}\\s]+)");
     private static final String STABLE_CACHE_SCOPE = "stable";
+    private static final long CACHE_TTL_MS = 30_000L;
 
     private final Context hostContext;
     private final ClassLoader classLoader;
     private final Logger logger;
     private volatile WeChatVersionInfo cached;
+    private volatile long cachedAtMs;
+    private volatile boolean ttlCached;
 
     public WeChatVersionApi(Context hostContext, ClassLoader classLoader, Logger logger) {
         this.hostContext = hostContext;
@@ -45,8 +49,15 @@ public final class WeChatVersionApi {
 
     public WeChatVersionInfo current() {
         WeChatVersionInfo value = cached;
+        long now = SystemClock.elapsedRealtime();
+        if (ttlCached && value != null && !shouldRefresh(value)
+                && now - cachedAtMs >= 0L && now - cachedAtMs < CACHE_TTL_MS) {
+            return value;
+        }
         WeChatVersionInfo fresh = build(hostContext, classLoader);
+        cachedAtMs = now;
         if (value == null) {
+            ttlCached = true;
             cached = fresh;
             return fresh;
         }
@@ -55,9 +66,11 @@ public final class WeChatVersionApi {
                 || !TextUtils.equals(value.clientVersion, fresh.clientVersion)
                 || !TextUtils.equals(value.tinkerId, fresh.tinkerId)
                 || !TextUtils.equals(value.patchId, fresh.patchId)) {
+            ttlCached = true;
             cached = fresh;
             return fresh;
         }
+        ttlCached = true;
         return value;
     }
 

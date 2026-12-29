@@ -71,7 +71,7 @@ internal class LinkParseRuntime(private val context: FeatureContext) {
                 cleanup(File(host.cacheDir, CACHE_DIR))
                 cleanupPendingUploads()
             }
-        }, 0, 30, TimeUnit.MINUTES)
+        }, 30, 30, TimeUnit.MINUTES)
         DexInstallScheduler.schedule("link_parse_message_write", "链接解析消息写入", DexInstallScheduler.Stage.WARMUP) { installMessageWriteHook() }
         val changes = WeChatApis.message().changes()
         if (changes == null) HLog.e("[Hchat:LinkParse] 数据库监听不可用") else {

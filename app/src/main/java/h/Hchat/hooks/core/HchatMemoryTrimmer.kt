@@ -5,13 +5,9 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import h.Hchat.hooks.api.message.WeChatMessageApi
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsRuntime
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
 import h.Hchat.hooks.items.customnotify.CustomNotificationRuntime
 import h.Hchat.hooks.items.keywordnotify.KeywordNotificationRuntime
-import h.Hchat.hooks.items.quicktoolbar.QuickToolbarNativeBridge
 import h.Hchat.ui.miuix.AvatarMemoryCache
-import h.Hchat.ui.miuix.liquid.ChatWallpaperBlurCache
-import h.Hchat.ui.miuix.liquid.LiquidGlassDrawable
 import java.lang.ref.WeakReference
 
 internal object HchatMemoryTrimmer {
@@ -26,7 +22,8 @@ internal object HchatMemoryTrimmer {
         uninstall()
         val cb = object : ComponentCallbacks2 {
             override fun onTrimMemory(level: Int) {
-                if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+                // 仅在进程退到后台或真正低内存时清理，避免前台使用期间反复清缓存造成解码抖动。
+                if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
                     trimCaches()
                 }
             }
@@ -57,14 +54,9 @@ internal object HchatMemoryTrimmer {
     @JvmStatic
     fun trimCaches() {
         runCatching { AvatarMemoryCache.clear() }
-        runCatching { ChatWallpaperBlurCache.clear() }
-        runCatching { LiquidGlassDrawable.clearSharedShader() }
-        runCatching { h.Hchat.ui.miuix.liquid.SharedChatBackdropHub.pruneStale() }
         runCatching { CustomNotificationRuntime.clearAvatarCache() }
         runCatching { KeywordNotificationRuntime.clearAvatarCache() }
-        runCatching { CustomFriendAvatarStore.clearCache() }
         runCatching { ConversationTabsRuntime.clearBitmapCache() }
-        runCatching { QuickToolbarNativeBridge.clearIconCache() }
         runCatching { WeChatMessageApi.clearThumbCache() }
     }
 }

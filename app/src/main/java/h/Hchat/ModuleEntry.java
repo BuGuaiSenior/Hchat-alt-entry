@@ -14,22 +14,15 @@ import h.Hchat.hooks.core.FeatureManager;
 import h.Hchat.hooks.core.HchatMemoryTrimmer;
 import h.Hchat.hooks.core.HookRegistry;
 import h.Hchat.hooks.items.fakelocation.FakeLocationFeature;
-import h.Hchat.hooks.items.custombottombar.CustomBottomBarFeature;
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsFeature;
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateFeature;
 import h.Hchat.hooks.items.miniprogrambaselib.FakeMiniProgramBaseLibFeature;
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFeature;
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature;
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutRuntime;
-import h.Hchat.hooks.items.script.ScriptPluginRuntime;
-import h.Hchat.hooks.items.script.agent.CodexWebGuard;
-import h.Hchat.hooks.items.script.agent.ModuleResourceMenuFallback;
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentLocalReverseTools;
 import h.Hchat.hooks.items.tablet.WeChatTabletFeature;
 import h.Hchat.loader.utils.NativeLibraryLoader;
 import h.Hchat.preferences.ConfigStore;
 import h.Hchat.preferences.HchatStorage;
-import h.Hchat.preferences.TermsGate;
 import h.Hchat.dexkit.DexBridgeHolder;
 import h.Hchat.event.EventBus;
 import h.Hchat.ui.UIRegistry;
@@ -114,10 +107,6 @@ public class ModuleEntry extends XposedModule {
                         manager.destroyForHotReload(context);
                     }
                     try {
-                        FloatingShortcutRuntime.INSTANCE.destroy();
-                    } catch (Throwable ignored) {
-                    }
-                    try {
                         CrashReportRuntime.uninstallForHotReload(app);
                     } catch (Throwable ignored) {
                     }
@@ -190,20 +179,12 @@ public class ModuleEntry extends XposedModule {
         if (!main) {
             return initializeAppBrandProcess(app, hostClassLoader);
         }
-        if (TermsGate.INSTANCE.isAccepted(app)) {
-            CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
-            try {
-                ConversationTabsFeature.installEarly(hostClassLoader);
-            } catch (Throwable e) {
-                HLog.e(TAG + " 标签分组热重载安装失败", e);
-            }
-            try {
-                FloatingShortcutRuntime.INSTANCE.install(app);
-            } catch (Throwable e) {
-                HLog.e(TAG + " 悬浮快捷菜单热重载安装失败", e);
-            }
+        CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
+        try {
+            ConversationTabsFeature.installEarly(hostClassLoader);
+        } catch (Throwable e) {
+            HLog.e(TAG + " 标签分组热重载安装失败", e);
         }
-        installCustomBottomBarEarly(app, hostClassLoader);
         boolean ok = initModuleSync(app, apkPath, hostClassLoader, null);
         reloadApplication = app;
         return ok;
@@ -238,7 +219,6 @@ public class ModuleEntry extends XposedModule {
         }
 
         installMarsCdnHook(ready);
-        installCustomBottomBarEarlyHook(ready);
 
         HookRegistry.get().intercept(
                 KavaReflector.findDeclaredMethod(Application.class, "onCreate"),
@@ -246,27 +226,19 @@ public class ModuleEntry extends XposedModule {
                 chain -> {
                     Application app = (Application) chain.getThisObject();
                     boolean target = app != null && ready.getPackageName().equals(app.getPackageName());
-                    if (target && TermsGate.INSTANCE.isAccepted(app)) {
+                    if (target) {
                         CrashReportRuntime.prepare(app);
                     }
                     Object result = chain.proceed();
                     if (!target) return result;
                     ClassLoader hostClassLoader = resolveHostClassLoader(app, ready);
                     reloadClassLoader = hostClassLoader;
-                    if (TermsGate.INSTANCE.isAccepted(app)) {
-                        CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
-                        try {
-                            ConversationTabsFeature.installEarly(hostClassLoader);
-                        } catch (Throwable e) {
-                            HLog.e(TAG + " 标签分组早期安装失败", e);
-                        }
-                        try {
-                            FloatingShortcutRuntime.INSTANCE.install(app);
-                        } catch (Throwable e) {
-                            HLog.e(TAG + " 悬浮快捷菜单早期安装失败", e);
-                        }
+                    CrashReportRuntime.install(app, ModuleEntry.this.getClass().getClassLoader());
+                    try {
+                        ConversationTabsFeature.installEarly(hostClassLoader);
+                    } catch (Throwable e) {
+                        HLog.e(TAG + " 标签分组早期安装失败", e);
                     }
-                    installCustomBottomBarEarly(app, hostClassLoader);
                     String apkPath = ready.getApplicationInfo().sourceDir;
                     new Thread(() -> {
                         initModuleSync(app, apkPath, hostClassLoader, ready);
@@ -355,7 +327,6 @@ public class ModuleEntry extends XposedModule {
     private boolean installAppBrandProcessHook(Context context,
                                               ClassLoader classLoader,
                                               boolean applicationReady) {
-        if (!TermsGate.INSTANCE.isAccepted(context)) return true;
         HookRegistry registry = HookRegistry.get();
         boolean complete = registry.installForOwner(FakeMiniProgramBaseLibFeature.ID,
                 () -> FakeMiniProgramBaseLibFeature.isEnabled(context),
@@ -372,13 +343,6 @@ public class ModuleEntry extends XposedModule {
         }
         complete &= registry.installForOwner(FakeLocationFeature.ID, () -> FakeLocationFeature.isEnabled(context),
                 () -> FakeLocationFeature.installCached(context, classLoader));
-        if (applicationReady) {
-            ScriptPluginRuntime.installAppBrandProcess(
-                    context,
-                    classLoader,
-                    processName
-            );
-        }
         return complete;
     }
 
@@ -408,7 +372,6 @@ public class ModuleEntry extends XposedModule {
                                            Object tinkerApp,
                                            String stage) {
         try {
-            if (!TermsGate.INSTANCE.isAccepted(context)) return;
             if (!DisableHotUpdateFeature.isEnabled(context)) return;
             if ("before".equals(stage)) {
                 DisableHotUpdateFeature.installEarly(context, ready.getClassLoader());
@@ -461,42 +424,11 @@ public class ModuleEntry extends XposedModule {
                 ready.getClassLoader(), message -> HLog.e("[Hchat:WechatApi] " + message));
     }
 
-    private void installCustomBottomBarEarlyHook(PackageReadyParam ready) {
-        try {
-            HookRegistry.get().intercept(
-                    tinkerAttachMethod(ready),
-                    "entry.custom_bottom_bar.tinker_attach",
-                    chain -> {
-                        Object result = chain.proceed();
-                        Context context = (Context) chain.getArg(0);
-                        ClassLoader classLoader = resolveTinkerClassLoader(chain.getThisObject());
-                        if (classLoader == null) {
-                            classLoader = resolveHostClassLoader(context, ready);
-                        }
-                        installCustomBottomBarEarly(context, classLoader);
-                        return result;
-                    }
-            );
-        } catch (Throwable e) {
-            HLog.e(TAG + " 自定义底栏早期入口安装失败: " + e.getMessage(), e);
-        }
-    }
-
-    private void installCustomBottomBarEarly(Context context, ClassLoader classLoader) {
-        try {
-            if (!TermsGate.INSTANCE.isAccepted(context)) return;
-            CustomBottomBarFeature.installEarly(context, classLoader);
-        } catch (Throwable e) {
-            HLog.e(TAG + " 自定义底栏早期Hook失败: " + e.getMessage(), e);
-        }
-    }
-
     private void installTabletHookForAttach(PackageReadyParam ready,
                                             Context context,
                                             Object tinkerApp,
                                             String stage) {
         try {
-            if (!TermsGate.INSTANCE.isAccepted(context)) return;
             if (!WeChatTabletFeature.isEnabled(context)) return;
             ClassLoader resolvedClassLoader = resolveTinkerClassLoader(tinkerApp);
             if (resolvedClassLoader == null) {
@@ -550,8 +482,6 @@ public class ModuleEntry extends XposedModule {
             Context moduleContext = createModuleContext(hostContext);
             ConfigStore configStore = new ConfigStore(hostContext);
 
-            ModuleResourceMenuFallback.INSTANCE.install(hostClassLoader);
-
             DexInstallScheduler.runDexKitTask(() -> {
                 DexKitBridge dexKit = createDexKitBridge(hostClassLoader, apkPath);
                 DexFinder finder = new DexFinder(dexKit, hostClassLoader, hostContext);
@@ -561,7 +491,6 @@ public class ModuleEntry extends XposedModule {
 
                 DexBridgeHolder dexBridgeHolder = new DexBridgeHolder(
                         dexKit, finder, hostClassLoader, apkPath);
-                ScriptPluginAgentLocalReverseTools.install(dexBridgeHolder, hostContext);
 
                 featureContext = new FeatureContext(
                         hostContext,
@@ -578,8 +507,6 @@ public class ModuleEntry extends XposedModule {
 
                 featureManager = FeatureRegistry.createDefaultManager();
                 featureManager.installAll(featureContext);
-
-                CodexWebGuard.INSTANCE.restore(hostContext);
 
                 installMsgDescTextFallback(finder);
             });

@@ -47,18 +47,6 @@ import h.Hchat.crash.CrashReportRuntime
 import h.Hchat.crash.CrashReportSettings
 import h.Hchat.crash.CrashReportSettingsProvider
 import h.Hchat.hooks.api.ui.HchatAgentIconDrawable
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutFeature
-import h.Hchat.hooks.items.script.market.PluginMarketClient
-import h.Hchat.hooks.items.script.market.PluginMarketSettings
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyph
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyphDrawable
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutGlyphs
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutIconPickResult
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutIconPicker
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutIconStore
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutItem
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutRuntime
-import h.Hchat.hooks.items.floatingshortcut.FloatingShortcutSettings
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -238,14 +226,9 @@ import h.Hchat.hooks.items.autovieworiginal.AutoViewOriginalFeature
 import h.Hchat.hooks.items.autovieworiginal.AutoViewOriginalSettings
 import h.Hchat.hooks.items.atallnotify.AtAllNotificationBlockFeature
 import h.Hchat.hooks.items.atallnotify.AtAllNotificationBlockSettings
-import h.Hchat.hooks.items.automessageforward.AutoMessageForwardFeature
-import h.Hchat.hooks.items.automessageforward.AutoMessageForwardRule
-import h.Hchat.hooks.items.automessageforward.AutoMessageForwardSettings
 import h.Hchat.hooks.items.callmedialimit.CallMediaLimitFeature
 import h.Hchat.hooks.items.callmedialimit.CallMediaLimitSettings
 import h.Hchat.hooks.items.callmedialimit.CallRingtoneBlockFeature
-import h.Hchat.hooks.items.chattime.ChatTimeStyleFeature
-import h.Hchat.hooks.items.chattime.ChatTimeStyleSettings
 import h.Hchat.hooks.items.conversationgroup.ConversationGroup
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupFeature
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupPickerSupport
@@ -253,15 +236,9 @@ import h.Hchat.hooks.items.conversationgroup.ConversationGroupRuntime
 import h.Hchat.hooks.items.conversationgroup.ConversationGroupStore
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsFeature
 import h.Hchat.hooks.items.conversationtabs.ConversationTabsStore
-import h.Hchat.hooks.items.custombottombar.CustomBottomBarFeature
-import h.Hchat.hooks.items.custombottombar.FloatingBottomBarSettings
 import h.Hchat.hooks.items.customnotify.CustomNotificationFeature
 import h.Hchat.hooks.items.customnotify.CustomNotificationRule
 import h.Hchat.hooks.items.customnotify.CustomNotificationRuntime
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarFeature
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarPicker
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarSettings
-import h.Hchat.hooks.items.customfriendavatar.CustomFriendAvatarStore
 import h.Hchat.hooks.items.customnotify.CustomNotificationSettings
 import h.Hchat.hooks.items.editmsg.EditMessageFeature
 import h.Hchat.hooks.items.editmsg.EditMessageSettings
@@ -293,24 +270,12 @@ import h.Hchat.hooks.items.grouprename.GroupRenameMonitorFeature
 import h.Hchat.hooks.items.grouprename.GroupRenameReplyTemplate
 import h.Hchat.hooks.items.grouprename.GroupRenameMonitorSettings
 import h.Hchat.hooks.items.grouprename.GroupRenameTemplateBinding
-import h.Hchat.hooks.items.hideavatar.HideChatAvatarFeature
-import h.Hchat.hooks.items.hideavatar.HideChatAvatarSettings
 import h.Hchat.hooks.items.hidemenu.HideChatMenuFeature
 import h.Hchat.hooks.items.hidemenu.HideChatMenuSettings
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateFeature
 import h.Hchat.hooks.items.hotupdate.DisableHotUpdateSettings
-import h.Hchat.hooks.items.hometextcolor.HomeTextColorFeature
-import h.Hchat.hooks.items.hometextcolor.HomeTextColorSettings
-import h.Hchat.hooks.items.inputhint.InputHintFeature
-import h.Hchat.hooks.items.floatingchatfooter.FloatingChatFooterFeature
-import h.Hchat.hooks.items.floatingchattopbar.FloatingChatTopBarFeature
-import h.Hchat.hooks.items.liquidglassmenu.LiquidGlassMenuFeature
-import h.Hchat.hooks.items.quicktoolbar.QuickToolbarFeature
-import h.Hchat.hooks.items.inputhint.InputHintSettings
-import h.Hchat.hooks.items.inputhint.InputHintStats
 import h.Hchat.hooks.items.legacychatinput.LegacyChatInputFeature
 import h.Hchat.hooks.items.legacychatinput.LegacyChatInputSettings
-import h.Hchat.hooks.items.inputhint.OutgoingMessageStatsRepository
 import h.Hchat.hooks.items.linkparse.LinkParseFeature
 import h.Hchat.hooks.items.linkparse.LinkParseSettings
 import h.Hchat.hooks.items.keepalive.WeChatKeepAliveFeature
@@ -330,15 +295,6 @@ import h.Hchat.hooks.items.membertitle.MemberTitleSettings
 import h.Hchat.hooks.items.membertitle.MemberTitleStore
 import h.Hchat.hooks.items.messageaffix.MessageAffixFeature
 import h.Hchat.hooks.items.messageaffix.MessageAffixSettings
-import h.Hchat.hooks.items.messagebubble.MessageBubbleFeature
-import h.Hchat.hooks.items.messagebubble.MessageBubblePickResult
-import h.Hchat.hooks.items.messagebubble.MessageBubblePicker
-import h.Hchat.hooks.items.messagebubble.MessageBubbleSettings
-import h.Hchat.hooks.items.messagebubble.MessageBubbleSlot
-import h.Hchat.hooks.items.messagebubble.MessageBubbleStore
-import h.Hchat.hooks.items.messagebubble.MessageBubbleKind
-import h.Hchat.hooks.items.messagetextcolor.MessageTextColorFeature
-import h.Hchat.hooks.items.messagetextcolor.MessageTextColorSettings
 import h.Hchat.hooks.items.messageblock.MessageBlockBinding
 import h.Hchat.hooks.items.messageblock.MessageBlockDefaultRule
 import h.Hchat.hooks.items.messageblock.MessageBlockFeature
@@ -354,8 +310,6 @@ import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsFea
 import h.Hchat.hooks.items.miniprogramsplashad.SkipGlobalMiniProgramSplashAdsSettings
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsFeature
 import h.Hchat.hooks.items.miniprogramvideoad.SkipMiniProgramVideoAdsSettings
-import h.Hchat.hooks.items.musicorder.QQMusicOrderFeature
-import h.Hchat.hooks.items.musicorder.QQMusicOrderSettings
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadFeature
 import h.Hchat.hooks.items.moments.OriginalMomentsUploadSettings
 import h.Hchat.hooks.items.moments.MomentsAutoCommentFeature
@@ -428,52 +382,6 @@ import h.Hchat.hooks.items.articleads.RemoveArticleAdsFeature
 import h.Hchat.hooks.items.realtail.RealNameTailFeature
 import h.Hchat.hooks.items.realtail.RealNameTailSettings
 import h.Hchat.hooks.items.realtail.RealNameTailStore
-import h.Hchat.hooks.items.roundavatar.RoundAvatarFeature
-import h.Hchat.hooks.items.roundavatar.RoundAvatarSettings
-import h.Hchat.hooks.items.script.ScriptPluginFeature
-import h.Hchat.hooks.items.script.ScriptPluginManager
-import h.Hchat.hooks.items.script.ScriptPluginRuntime
-import h.Hchat.hooks.items.script.ScriptPluginSettings
-import h.Hchat.hooks.items.script.market.PluginMarketHistoryVersion
-import h.Hchat.hooks.items.script.market.PluginMarketInstaller
-import h.Hchat.hooks.items.script.market.PluginMarketException
-import h.Hchat.hooks.items.script.market.PluginMarketFile
-import h.Hchat.hooks.items.script.market.PluginMarketComment
-import h.Hchat.hooks.items.script.market.PluginMarketNotification
-import h.Hchat.hooks.items.script.market.PluginMarketPlugin
-import h.Hchat.hooks.items.script.market.PluginMarketRepository
-import h.Hchat.hooks.items.script.market.PluginMarketReviewStatus
-import h.Hchat.hooks.items.script.market.PluginMarketUserIdentity
-import h.Hchat.hooks.items.script.agent.CodexSettings
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentClient
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentAttachment
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentChatMessage
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentConfig
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentCancellation
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentContext
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentDiff
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentDraft
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentEventIds
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentLocalFiles
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentMcpServer
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentReasoning
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentRequest
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentResumeState
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSession
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSessionStore
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSettings
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentProfile
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentQuotedMessage
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentSpeech
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentTextMerge
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentToolEvent
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentToolResultStore
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentValidator
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceChange
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceToolConfirmation
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceWriteDecision
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWorkspaceTools
-import h.Hchat.hooks.items.script.agent.ScriptPluginAgentWriter
 import h.Hchat.hooks.items.scheduledtask.ScheduledTaskContentItem
 import h.Hchat.hooks.items.scheduledtask.ScheduledTaskFeature
 import h.Hchat.hooks.items.scheduledtask.ScheduledTaskItem
@@ -483,7 +391,6 @@ import h.Hchat.hooks.items.selectedmessages.SelectedMessageSnapshot
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesFeature
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesRuntimeCoordinator
 import h.Hchat.hooks.items.selectedmessages.SelectedMessagesSettings
-import h.Hchat.hooks.items.settings.PluginAgentEntryProvider
 import h.Hchat.hooks.items.settings.SettingsEntrySettings
 import h.Hchat.hooks.items.settings.SettingsFeature
 import h.Hchat.hooks.items.shortvideo.FinderMediaDownloadFeature
@@ -515,7 +422,6 @@ import h.Hchat.hooks.items.voicepreview.VoicePreviewSettings
 import h.Hchat.media.AudioTransformBridge
 import h.Hchat.preferences.ConfigStore
 import h.Hchat.preferences.HchatStorage
-import h.Hchat.preferences.TermsGate
 import h.Hchat.ui.FeatureSettingsProvider
 import h.Hchat.ui.UIRegistry
 import h.Hchat.utils.KavaReflector
@@ -601,12 +507,6 @@ internal const val SCHEDULED_TASK_FILE_REQUEST_CODE = 0x4843525A
 internal const val AUDIO_TRANSFORM_INPUT_REQUEST_CODE = 0x4843525B
 internal const val AUDIO_TRANSFORM_OUTPUT_REQUEST_CODE = 0x4843525C
 internal const val FAKE_LOCATION_WECHAT_PICKER_REQUEST_CODE = 0x4843525D
-internal const val SCRIPT_AGENT_ATTACHMENT_REQUEST_CODE = 0x4843525E
-internal const val PLUGIN_MARKET_EXTRA_FILE_REQUEST_CODE = 0x4843525F
-internal const val SCRIPT_PLUGIN_EXPORT_REQUEST_CODE = 0x48435260
-internal const val SCRIPT_PLUGIN_IMPORT_REQUEST_CODE = 0x48435261
-internal const val MARKDOWN_LINK_TAG = "md_link"
-internal val MARKDOWN_LINK_REGEX = Regex("""\[([^\]]+)]\(([^)\s]+)\)""")
 internal val NAVIGATION_BUTTON_MIN_INSET = 24.dp
 internal val NAVIGATION_BUTTON_EXTRA_GAP = 8.dp
 internal const val REDPACKET_AT_SENDER_VARIABLE = "{@发红包的人}"
@@ -654,15 +554,6 @@ internal val messageAffixTemplateVariables = listOf(
     TemplateVariable(MessageAffixSettings.VAR_TRANSFER_MESSAGES, "转账消息数"),
     TemplateVariable(MessageAffixSettings.VAR_RED_PACKET_MESSAGES, "红包消息数"),
     TemplateVariable(MessageAffixSettings.VAR_FILE_MESSAGES, "文件消息数")
-)
-internal val inputHintTemplateVariables = listOf(
-    TemplateVariable(InputHintSettings.VAR_TOTAL_MESSAGES, "发送总数"),
-    TemplateVariable(InputHintSettings.VAR_TEXT_MESSAGES, "文字消息数"),
-    TemplateVariable(InputHintSettings.VAR_TEXT_CHARACTERS, "文字字数"),
-    TemplateVariable(InputHintSettings.VAR_EMOJI_MESSAGES, "表情消息数"),
-    TemplateVariable(InputHintSettings.VAR_TRANSFER_MESSAGES, "转账消息数"),
-    TemplateVariable(InputHintSettings.VAR_RED_PACKET_MESSAGES, "红包消息数"),
-    TemplateVariable(InputHintSettings.VAR_FILE_MESSAGES, "文件消息数")
 )
 internal val keywordNotificationTemplateVariables = listOf(
     TemplateVariable("%keyword%", "关键词"),
@@ -1025,21 +916,14 @@ internal fun RegisterSettingsBackHandler(onBack: (() -> Unit)?) {
 object MiuixSettingsPage {
     private const val PAGE_TAG = "Hchat:MiuixSettingsPage"
 
-    private class SettingsPageHostTag(val floatingAgent: Boolean) {
+    private class SettingsPageHostTag {
         var close: (() -> Unit)? = null
-        var collapseAgent: (() -> Unit)? = null
     }
 
     @OptIn(ExperimentalAnimationApi::class)
     @JvmStatic
     fun show(context: Context) {
-        show(context, null, floatingAgent = false)
-    }
-
-    @OptIn(ExperimentalAnimationApi::class)
-    @JvmStatic
-    fun showScriptPluginAgent(context: Context) {
-        show(context, DetailPage.ScriptPluginAgent(), floatingAgent = false)
+        show(context, null)
     }
 
     @JvmStatic
@@ -1047,42 +931,17 @@ object MiuixSettingsPage {
         val provider = UIRegistry.get().getAllProviders()
             .firstOrNull { it.featureId() == featureId }
             ?: return false
-        show(context, DetailPage.Feature(provider), floatingAgent = false)
-        return true
-    }
-
-    @JvmStatic
-    fun toggleFloatingScriptPluginAgent(context: Context): Boolean {
-        val activity = context as? Activity ?: return false
-        val decor = activity.window?.decorView as? ViewGroup ?: return false
-        val existing = findExistingPage(decor)
-        val tag = existing?.getTag(R.id.hchat_settings_page_host) as? SettingsPageHostTag
-        if (tag?.floatingAgent == true) {
-            (tag.collapseAgent ?: tag.close)?.invoke()
-            return true
-        }
-        show(activity, DetailPage.ScriptPluginAgent(), floatingAgent = true)
-        return true
-    }
-
-    @JvmStatic
-    fun collapseFloatingScriptPluginAgent(context: Context): Boolean {
-        val activity = context as? Activity ?: return false
-        val decor = activity.window?.decorView as? ViewGroup ?: return false
-        val page = findExistingPage(decor) ?: return false
-        val tag = page.getTag(R.id.hchat_settings_page_host) as? SettingsPageHostTag ?: return false
-        if (!tag.floatingAgent) return false
-        (tag.collapseAgent ?: tag.close)?.invoke()
+        show(context, DetailPage.Feature(provider))
         return true
     }
 
     @OptIn(ExperimentalAnimationApi::class)
-    private fun show(context: Context, initialPage: DetailPage?, floatingAgent: Boolean) {
+    private fun show(context: Context, initialPage: DetailPage?) {
         val activity = context as? Activity ?: return
         val decor = activity.window?.decorView as? ViewGroup ?: return
         removeExistingPage(decor)
 
-        val hostTag = SettingsPageHostTag(floatingAgent)
+        val hostTag = SettingsPageHostTag()
         val owner = EmbeddedComposeOwner()
         val detailBackStack = navBackStackOf(SettingsNavKey(initialPage))
         fun currentDetail(): DetailPage? = (detailBackStack.lastOrNull() as? SettingsNavKey)?.page
@@ -1092,14 +951,12 @@ object MiuixSettingsPage {
         fun popDetail() {
             if (detailBackStack.size > 1) detailBackStack.removeLastOrNull()
         }
-        val readmeDialogPlugin = mutableStateOf<ScriptPluginRuntime.ScriptPlugin?>(null)
         val configVersion = mutableStateOf(0)
         val settingsBackHandlers = SettingsBackHandlerRegistry()
         lateinit var page: FrameLayout
         val activityBackHooks = ArrayList<HookHandle>()
         var consumingBack = false
         var closed = false
-        var agentExitHandler: (() -> Unit)? = null
         fun unhookActivityBack() {
             activityBackHooks.forEach {
                 try {
@@ -1113,8 +970,6 @@ object MiuixSettingsPage {
             if (closed) return
             closed = true
             hostTag.close = null
-            hostTag.collapseAgent = null
-            agentExitHandler = null
             settingsBackHandlers.clear()
             unhookActivityBack()
             runCatching {
@@ -1135,9 +990,7 @@ object MiuixSettingsPage {
             if (consumingBack) return
             consumingBack = true
             val selected = currentDetail()
-            if (selected is DetailPage.ScriptPluginAgent && agentExitHandler != null) {
-                agentExitHandler?.invoke()
-            } else if (settingsBackHandlers.handle()) {
+            if (settingsBackHandlers.handle()) {
                 // The current nested settings route owns this back event.
             } else if (selected == null) {
                 closePage()
@@ -1147,7 +1000,6 @@ object MiuixSettingsPage {
             page.post { consumingBack = false }
         }
         hostTag.close = { closePage() }
-        if (floatingAgent) hostTag.collapseAgent = { closePage() }
         fun installActivityBackHooks() {
             if (activityBackHooks.isNotEmpty()) return
             val keyHook = object : MethodHook() {
@@ -1219,7 +1071,6 @@ object MiuixSettingsPage {
         owner.install(page)
         owner.attach()
         val selectedTab = mutableStateOf(MainTab.PRACTICAL)
-        val termsAccepted = mutableStateOf(TermsGate.isAccepted(activity))
         val composeView = try {
             ComposeView(activity).apply {
                 id = android.R.id.content
@@ -1234,23 +1085,6 @@ object MiuixSettingsPage {
                     LocalSettingsBackHandlerRegistry provides settingsBackHandlers
                 ) {
                     HchatMiuixTheme(activity) {
-                        readmeDialogPlugin.value?.let { plugin ->
-                            ScriptPluginSettingsMiuixContent.ScriptPluginReadmeDialog(
-                                context = activity,
-                                plugin = plugin,
-                                onClose = { readmeDialogPlugin.value = null }
-                            )
-                        }
-                        if (!termsAccepted.value) {
-                            ScriptPluginSettingsMiuixContent.FirstUseAgreementDialog(
-                                context = activity,
-                                onCancel = { closePage() },
-                                onAccepted = {
-                                    termsAccepted.value = true
-                                    Toast.makeText(activity, "已同意协议，重启微信后完整启用模块功能", Toast.LENGTH_LONG).show()
-                                }
-                            )
-                        }
                         NavDisplay(
                             backStack = detailBackStack,
                             modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.background),
@@ -1272,10 +1106,6 @@ object MiuixSettingsPage {
                                     onOpenSearch = { openDetail(DetailPage.Search) },
                                     onOpenProvider = { openDetail(DetailPage.Feature(it)) },
                                     onOpenGroup = { openDetail(DetailPage.FeatureGroup(it)) },
-                                    onOpenScriptPluginReadme = { readmeDialogPlugin.value = it },
-                                    onOpenScriptPluginAgent = { openDetail(DetailPage.ScriptPluginAgent()) },
-                                    onOpenScriptPluginMarket = { openDetail(DetailPage.ScriptPluginMarket()) },
-                                    onOpenScriptPluginManager = { openDetail(DetailPage.ScriptPluginManager()) },
                                     onConfigImported = { configVersion.value += 1 }
                                 )
                             } else if (targetPage is DetailPage.Search) {
@@ -1289,8 +1119,7 @@ object MiuixSettingsPage {
                                             sourceGroup = group,
                                             returnToSearch = true
                                         ))
-                                    },
-                                    onOpenScriptPluginReadme = { readmeDialogPlugin.value = it }
+                                    }
                                 )
                             } else if (targetPage is DetailPage.FeatureGroup) {
                                 FeatureGroupSettingsPage(
@@ -1307,40 +1136,7 @@ object MiuixSettingsPage {
                                     provider = targetPage.provider,
                                     onBack = {
                                         popDetail()
-                                    },
-                                    onOpenScriptPluginAgent = {
-                                        openDetail(DetailPage.ScriptPluginAgent(targetPage))
-                                    },
-                                    onOpenScriptPluginMarket = {
-                                        openDetail(DetailPage.ScriptPluginMarket(targetPage))
-                                    },
-                                    onOpenScriptPluginManager = {
-                                        openDetail(DetailPage.ScriptPluginManager(targetPage))
                                     }
-                                )
-                            } else if (targetPage is DetailPage.ScriptPluginAgent) {
-                                ScriptPluginAgentUi.ScriptPluginAgentWorkspacePage(
-                                    context = activity,
-                                    onBack = {
-                                        if (floatingAgent) closePage()
-                                        else popDetail()
-                                    },
-                                    onExitHandlerChanged = { handler ->
-                                        agentExitHandler = handler
-                                        if (floatingAgent) {
-                                            hostTag.collapseAgent = handler ?: { closePage() }
-                                        }
-                                    }
-                                )
-                            } else if (targetPage is DetailPage.ScriptPluginMarket) {
-                                PluginMarketUi.ScriptPluginMarketPage(
-                                    context = activity,
-                                    onBack = { popDetail() }
-                                )
-                            } else if (targetPage is DetailPage.ScriptPluginManager) {
-                                ScriptPluginSettingsMiuixContent.ScriptPluginManagerPage(
-                                    context = activity,
-                                    onBack = { popDetail() }
                                 )
                             }
                             }
@@ -1668,292 +1464,6 @@ internal object RingtonePickerBridge {
         } catch (_: Throwable) {
         }
     }
-}
-
-internal object ScriptPluginAgentAttachmentPickerBridge {
-    private val hookedClasses = HashSet<Class<*>>()
-    private var pending: PendingResult? = null
-
-    @Synchronized
-    fun launch(
-        activity: Activity,
-        directory: File,
-        onResult: (List<ScriptPluginAgentAttachment>) -> Unit
-    ) {
-        pending = PendingResult(activity, directory.apply { mkdirs() }, onResult)
-        hookActivityResult(activity.javaClass)
-        hookActivityResult(Activity::class.java)
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        }.preferSystemDocumentsUi(activity)
-        try {
-            activity.startActivityForResult(intent, SCRIPT_AGENT_ATTACHMENT_REQUEST_CODE)
-        } catch (_: Throwable) {
-            val fallback = Intent(Intent.ACTION_GET_CONTENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            activity.startActivityForResult(
-                Intent.createChooser(fallback, "选择文件或图片"),
-                SCRIPT_AGENT_ATTACHMENT_REQUEST_CODE
-            )
-        }
-    }
-
-    @Synchronized
-    private fun hookActivityResult(clazz: Class<*>) {
-        if (hookedClasses.contains(clazz)) return
-        try {
-            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
-                override fun afterHookedMethod(param: MethodHookParam) {
-                    val requestCode = param.args.getOrNull(0) as? Int ?: return
-                    if (requestCode != SCRIPT_AGENT_ATTACHMENT_REQUEST_CODE) return
-                    val pending = takePending() ?: return
-                    val resultCode = param.args.getOrNull(1) as? Int ?: return
-                    if (resultCode != Activity.RESULT_OK) return
-                    val data = param.args.getOrNull(2) as? Intent ?: return
-                    val activity = pending.activity
-                    val directory = pending.directory
-                    val uris = pickedUris(data)
-                    val persistentUris = uris.filter { uri ->
-                        takeReadPermission(activity, data, uri)
-                    }.mapTo(HashSet()) { it.toString() }
-                    Thread({
-                        val attachments = uris.mapNotNull { uri ->
-                            copyAttachment(
-                                activity,
-                                directory,
-                                uri,
-                                uri.toString() in persistentUris
-                            )
-                        }.distinctBy { it.sourceUri.ifBlank { it.path } }
-                        if (attachments.isNotEmpty()) {
-                            Handler(Looper.getMainLooper()).post { pending.callback(attachments) }
-                        }
-                    }, "Hchat-Agent-Attachment-Copy").start()
-                }
-            })
-            hookedClasses.add(clazz)
-        } catch (_: Throwable) {
-        }
-    }
-
-    private fun pickedUris(data: Intent): List<Uri> {
-        val result = ArrayList<Uri>()
-        data.data?.let(result::add)
-        val clip = data.clipData
-        if (clip != null) {
-            for (index in 0 until clip.itemCount) {
-                runCatching { clip.getItemAt(index)?.uri }.getOrNull()?.let(result::add)
-            }
-        }
-        return result.distinct()
-    }
-
-    private fun takeReadPermission(activity: Activity, data: Intent, uri: Uri): Boolean {
-        if (uri.scheme != "content") return false
-        val resolver = activity.contentResolver
-        if (runCatching {
-                resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
-            }.getOrDefault(false)
-        ) {
-            return true
-        }
-        val flags = data.flags and
-            (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        if ((flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0 ||
-            (flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) == 0
-        ) {
-            return false
-        }
-        return runCatching {
-            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
-        }.getOrDefault(false)
-    }
-
-    private fun copyAttachment(
-        context: Context,
-        directory: File,
-        uri: Uri,
-        persistentAccess: Boolean
-    ): ScriptPluginAgentAttachment? {
-        var target: File? = null
-        return runCatching {
-            val displayName = queryDisplayName(context, uri)
-                ?: uri.lastPathSegment
-                ?: "attachment"
-            val safeName = displayName.replace(Regex("""[\\/:*?"<>|]"""), "_").ifBlank { "attachment" }
-            val copyId = java.util.UUID.randomUUID().toString().substring(0, 8)
-            val outputFile = File(directory, "${System.currentTimeMillis()}_${copyId}_$safeName")
-            target = outputFile
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                outputFile.outputStream().use { output ->
-                    val buffer = ByteArray(32 * 1024)
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        output.write(buffer, 0, count)
-                    }
-                }
-            } ?: return null
-            val attachment = ScriptPluginAgentAttachment(
-                name = displayName,
-                path = outputFile.absolutePath,
-                mimeType = context.contentResolver.getType(uri).orEmpty().ifBlank { "application/octet-stream" },
-                size = outputFile.length(),
-                sourceUri = uri.toString().takeIf { persistentAccess }.orEmpty()
-            )
-            attachment.takeIf { outputFile.isFile && outputFile.length() > 0L }
-                ?: run {
-                    outputFile.delete()
-                    null
-                }
-        }.getOrElse {
-            target?.delete()
-            Handler(Looper.getMainLooper()).post {
-                Toast.makeText(context, it.message ?: "读取附件失败", Toast.LENGTH_SHORT).show()
-            }
-            null
-        }
-    }
-
-    @Synchronized
-    private fun takePending(): PendingResult? {
-        val result = pending
-        pending = null
-        return result
-    }
-
-    private data class PendingResult(
-        val activity: Activity,
-        val directory: File,
-        val callback: (List<ScriptPluginAgentAttachment>) -> Unit
-    )
-
-}
-
-internal object PluginMarketExtraFilePickerBridge {
-    private val hookedClasses = HashSet<Class<*>>()
-    private var pending: PendingResult? = null
-
-    @Synchronized
-    fun launch(activity: Activity, onResult: (List<PluginMarketFile>) -> Unit) {
-        pending = PendingResult(activity, onResult)
-        hookActivityResult(activity.javaClass)
-        hookActivityResult(Activity::class.java)
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        }.preferSystemDocumentsUi(activity)
-        try {
-            activity.startActivityForResult(intent, PLUGIN_MARKET_EXTRA_FILE_REQUEST_CODE)
-        } catch (_: Throwable) {
-            val fallback = Intent(Intent.ACTION_GET_CONTENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            activity.startActivityForResult(
-                Intent.createChooser(fallback, "选择插件附加文件"),
-                PLUGIN_MARKET_EXTRA_FILE_REQUEST_CODE
-            )
-        }
-    }
-
-    @Synchronized
-    private fun hookActivityResult(clazz: Class<*>) {
-        if (!hookedClasses.add(clazz)) return
-        runCatching {
-            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
-                override fun afterHookedMethod(param: MethodHookParam) {
-                    val requestCode = param.args.getOrNull(0) as? Int ?: return
-                    if (requestCode != PLUGIN_MARKET_EXTRA_FILE_REQUEST_CODE) return
-                    val result = takePending() ?: return
-                    val resultCode = param.args.getOrNull(1) as? Int ?: return
-                    if (resultCode != Activity.RESULT_OK) return
-                    val data = param.args.getOrNull(2) as? Intent ?: return
-                    val uris = pickedUris(data)
-                    if (uris.isEmpty()) return
-                    Thread({
-                        val files = uris.mapNotNull { uri -> readFile(result.activity, uri) }
-                            .distinctBy { it.name.lowercase(Locale.ROOT) }
-                        if (files.isNotEmpty()) {
-                            Handler(Looper.getMainLooper()).post { result.callback(files) }
-                        }
-                    }, "Hchat-Plugin-Market-Files").start()
-                }
-            })
-        }.onFailure {
-            hookedClasses.remove(clazz)
-        }
-    }
-
-    private fun pickedUris(data: Intent): List<Uri> {
-        val result = ArrayList<Uri>()
-        data.data?.let(result::add)
-        data.clipData?.let { clip ->
-            for (index in 0 until clip.itemCount) {
-                runCatching { clip.getItemAt(index)?.uri }.getOrNull()?.let(result::add)
-            }
-        }
-        return result.distinct()
-    }
-
-    private fun readFile(activity: Activity, uri: Uri): PluginMarketFile? {
-        return runCatching {
-            val displayName = queryDisplayName(activity, uri)
-                ?.substringAfterLast('/')
-                ?.substringAfterLast('\\')
-                ?.ifBlank { null }
-                ?: uri.lastPathSegment?.substringAfterLast('/').orEmpty()
-            require(displayName.isNotBlank()) { "无法读取所选文件名" }
-            val bytes = java.io.ByteArrayOutputStream().use { output ->
-                activity.contentResolver.openInputStream(uri)?.use { input ->
-                    val buffer = ByteArray(32 * 1024)
-                    var total = 0L
-                    while (true) {
-                        val count = input.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        require(total <= PluginMarketInstaller.MAX_EXTRA_FILE_BYTES) {
-                            "$displayName 超过 ${PluginMarketInstaller.MAX_EXTRA_FILE_BYTES / 1024} KiB"
-                        }
-                        output.write(buffer, 0, count)
-                    }
-                } ?: error("无法打开所选文件")
-                output.toByteArray()
-            }
-            PluginMarketInstaller.createExternalFile(displayName, bytes)
-        }.getOrElse {
-            Handler(Looper.getMainLooper()).post {
-                Toast.makeText(activity, it.message ?: "读取附加文件失败", Toast.LENGTH_SHORT).show()
-            }
-            null
-        }
-    }
-
-    @Synchronized
-    private fun takePending(): PendingResult? {
-        val result = pending
-        pending = null
-        return result
-    }
-
-    private data class PendingResult(
-        val activity: Activity,
-        val callback: (List<PluginMarketFile>) -> Unit
-    )
 }
 
 internal fun Intent.preferSystemDocumentsUi(context: Context): Intent {
@@ -2444,131 +1954,6 @@ internal object AudioTransformDocumentBridge {
     }
 }
 
-internal object ScriptPluginDocumentBridge {
-    private val hookedClasses = HashSet<Class<*>>()
-    private var exportCallback: ((Uri) -> Unit)? = null
-    private var importCallback: ((Uri) -> Unit)? = null
-    private var exportOwner: WeakReference<Activity>? = null
-    private var importOwner: WeakReference<Activity>? = null
-
-    @Synchronized
-    fun launchExport(activity: Activity, fileName: String, onPicked: (Uri) -> Unit) {
-        if (exportCallback != null) {
-            Toast.makeText(activity, "已有导出文件选择正在进行", Toast.LENGTH_SHORT).show()
-            return
-        }
-        exportCallback = onPicked
-        exportOwner = WeakReference(activity)
-        hookActivityResult(activity.javaClass)
-        hookActivityResult(Activity::class.java)
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/zip"
-            putExtra(Intent.EXTRA_TITLE, fileName)
-            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        }.preferSystemDocumentsUi(activity)
-        try {
-            activity.startActivityForResult(intent, SCRIPT_PLUGIN_EXPORT_REQUEST_CODE)
-        } catch (_: Throwable) {
-            exportCallback = null
-            exportOwner = null
-            Toast.makeText(activity, "当前系统不支持创建 ZIP 文件", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    @Synchronized
-    fun launchImport(activity: Activity, onPicked: (Uri) -> Unit) {
-        if (importCallback != null) {
-            Toast.makeText(activity, "已有导入文件选择正在进行", Toast.LENGTH_SHORT).show()
-            return
-        }
-        importCallback = onPicked
-        importOwner = WeakReference(activity)
-        hookActivityResult(activity.javaClass)
-        hookActivityResult(Activity::class.java)
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            putExtra(
-                Intent.EXTRA_MIME_TYPES,
-                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
-            )
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-        }.preferSystemDocumentsUi(activity)
-        try {
-            activity.startActivityForResult(intent, SCRIPT_PLUGIN_IMPORT_REQUEST_CODE)
-        } catch (_: Throwable) {
-            val fallback = Intent(Intent.ACTION_GET_CONTENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            try {
-                activity.startActivityForResult(
-                    Intent.createChooser(fallback, "选择插件 ZIP 文件"),
-                    SCRIPT_PLUGIN_IMPORT_REQUEST_CODE
-                )
-            } catch (_: Throwable) {
-                importCallback = null
-                importOwner = null
-                Toast.makeText(activity, "当前系统不支持选择 ZIP 文件", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    @Synchronized
-    private fun hookActivityResult(clazz: Class<*>) {
-        if (hookedClasses.contains(clazz)) return
-        try {
-            HookRegistry.get().hookAllMethods(clazz, "onActivityResult", object : MethodHook() {
-                override fun afterHookedMethod(param: MethodHookParam) {
-                    val requestCode = param.args.getOrNull(0) as? Int ?: return
-                    if (requestCode != SCRIPT_PLUGIN_EXPORT_REQUEST_CODE &&
-                        requestCode != SCRIPT_PLUGIN_IMPORT_REQUEST_CODE
-                    ) {
-                        return
-                    }
-                    val owner = param.thisObject as? Activity ?: return
-                    val callback = synchronized(this@ScriptPluginDocumentBridge) {
-                        if (requestCode == SCRIPT_PLUGIN_EXPORT_REQUEST_CODE) {
-                            val matches = exportOwner?.get() === owner
-                            exportCallback.takeIf { matches }.also {
-                                exportCallback = null
-                                exportOwner = null
-                            }
-                        } else {
-                            val matches = importOwner?.get() === owner
-                            importCallback.takeIf { matches }.also {
-                                importCallback = null
-                                importOwner = null
-                            }
-                        }
-                    } ?: return
-                    val resultCode = param.args.getOrNull(1) as? Int ?: return
-                    if (resultCode != Activity.RESULT_OK) return
-                    val data = param.args.getOrNull(2) as? Intent ?: return
-                    val uri = data.data ?: return
-                    if (requestCode == SCRIPT_PLUGIN_IMPORT_REQUEST_CODE && uri.scheme == "content") {
-                        runCatching {
-                            val flags = data.flags and
-                                (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                            if ((flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0) {
-                                owner.contentResolver.takePersistableUriPermission(
-                                    uri,
-                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                )
-                            }
-                        }
-                    }
-                    callback(uri)
-                }
-            })
-            hookedClasses.add(clazz)
-        } catch (_: Throwable) {
-        }
-    }
-}
-
 internal object ConfigImportExportBridge {
     private val hookedClasses = HashSet<Class<*>>()
     private var onImported: (() -> Unit)? = null
@@ -2684,7 +2069,6 @@ internal object HchatConfigBackup {
         MomentsFakeInteractionSettings.PREFS_NAME,
         ProfileIdSettings.PREFS_NAME,
         SettingsEntrySettings.PREFS_NAME,
-        FloatingShortcutSettings.PREFS_NAME,
         QuickMarkReadSettings.PREFS_NAME,
         CustomNotificationSettings.PREFS_NAME,
         ConversationGroupStore.PREFS_NAME,
@@ -2694,7 +2078,6 @@ internal object HchatConfigBackup {
         ConfigStore.featurePrefsName(RemoveSubscribeAdsFeature.ID),
         ConfigStore.featurePrefsName(RemoveArticleAdsFeature.ID),
         MessageAffixSettings.PREFS_NAME,
-        InputHintSettings.PREFS_NAME,
         LegacyChatInputSettings.PREFS_NAME,
         LinkParseSettings.PREFS_NAME,
         AutoOriginalImageSettings.PREFS_NAME,
@@ -2706,18 +2089,12 @@ internal object HchatConfigBackup {
         ZombieCheckSettings.PREFS_NAME,
         WeChatKeepAliveSettings.PREFS_NAME,
         QuoteDeleteClearSettings.PREFS_NAME,
-        ChatTimeStyleSettings.PREFS_NAME,
         EmojiSaveSettings.PREFS_NAME,
         SwipeQuoteSettings.PREFS_NAME,
         AudioTransformSettings.PREFS_NAME,
         FakeVoiceDurationSettings.PREFS_NAME,
-        MessageBubbleSettings.PREFS_NAME,
-        MessageTextColorSettings.PREFS_NAME,
-        HideChatAvatarSettings.PREFS_NAME,
         HideChatMenuSettings.PREFS_NAME,
         QuickContactEditSettings.PREFS_NAME,
-        RoundAvatarSettings.PREFS_NAME,
-        CustomFriendAvatarSettings.PREFS_NAME,
         MessageBlockSettings.PREFS_NAME,
         GroupLeaveMonitorSettings.PREFS_NAME,
         GroupRenameMonitorSettings.PREFS_NAME,
@@ -2727,7 +2104,6 @@ internal object HchatConfigBackup {
         RedPacketSettings.PREFS_NAME,
         AntiRecallSettings.PREFS_NAME,
         ProtobufPacketSettings.PREFS_NAME,
-        ScriptPluginSettings.PREFS_NAME,
         WeChatTabletSettings.PREFS_NAME,
         AutoTransferSettings.PREFS_NAME,
         FakeWalletBalanceSettings.PREFS_NAME,
@@ -2924,10 +2300,6 @@ internal fun MainSettingsPage(
     onOpenSearch: () -> Unit,
     onOpenProvider: (FeatureSettingsProvider) -> Unit,
     onOpenGroup: (FeatureGroupEntry) -> Unit,
-    onOpenScriptPluginReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit,
-    onOpenScriptPluginAgent: () -> Unit,
-    onOpenScriptPluginMarket: () -> Unit,
-    onOpenScriptPluginManager: () -> Unit,
     onConfigImported: () -> Unit
 ) {
     val uiPrefs = remember(configVersion) { HchatStorage.preferences(context, UI_PREFS_NAME) }
@@ -2935,13 +2307,11 @@ internal fun MainSettingsPage(
     var floatingNav by remember(configVersion) { mutableStateOf(uiPrefs.getBoolean(KEY_FLOATING_NAV, true)) }
     var glassNav by remember(configVersion) { mutableStateOf(glassSupported && uiPrefs.getBoolean(KEY_GLASS_NAV, true)) }
     val entertainmentListState = rememberLazyListState()
-    val pluginListState = rememberLazyListState()
     val settingsListState = rememberLazyListState()
     val practicalProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_PRACTICAL }
     val entertainmentProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_ENTERTAINMENT }
     val enhanceProviders = providers.filter {
-        it.category() == FeatureSettingsProvider.CATEGORY_ENHANCE &&
-            it.featureId() != ScriptPluginFeature.ID
+        it.category() == FeatureSettingsProvider.CATEGORY_ENHANCE
     }
     val practicalGroups = remember(practicalProviders, enhanceProviders) {
         practicalFeatureGroups(practicalProviders, enhanceProviders)
@@ -2951,34 +2321,6 @@ internal fun MainSettingsPage(
     }
     val scrollBehavior = MiuixScrollBehavior()
     val scope = rememberCoroutineScope()
-    var gateUpdate by remember { mutableStateOf<ModuleUpdateInfo?>(null) }
-    var showGateUpdate by remember { mutableStateOf(false) }
-    val gatePrefs = remember { HchatStorage.preferences(context, MODULE_UPDATE_PREFS) }
-    LaunchedEffect(Unit) {
-        val result = withContext(Dispatchers.IO) {
-            runCatching {
-                val root = PluginMarketClient.moduleUpdate(context).getOrThrow()
-                ModuleUpdateInfo.fromJson(root, PluginMarketSettings.serviceUrl(context))
-            }
-        }
-        result.onSuccess { info ->
-            gateUpdate = info
-            val hasNewerVersion = info.versionCode > BuildConfig.VERSION_CODE
-            gatePrefs.edit().putBoolean("has_update", hasNewerVersion).apply()
-            if (hasNewerVersion && gatePrefs.getInt(MODULE_UPDATE_IGNORED_CODE, -1) != info.versionCode) {
-                showGateUpdate = true
-            }
-        }
-    }
-    gateUpdate?.takeIf { showGateUpdate && it.versionCode > BuildConfig.VERSION_CODE }?.let { update ->
-        ModuleUpdateDialog(
-            context = context,
-            activity = context as? Activity,
-            update = update,
-            prefs = gatePrefs,
-            onDismiss = { showGateUpdate = false }
-        )
-    }
     val tabs = MainTab.entries
     val pagerState = rememberPagerState(
         initialPage = selectedTab.ordinal,
@@ -3015,7 +2357,6 @@ internal fun MainSettingsPage(
             val activeListState = when (tab) {
                 MainTab.PRACTICAL -> listState
                 MainTab.ENTERTAINMENT -> entertainmentListState
-                MainTab.PLUGIN -> pluginListState
                 MainTab.SETTINGS -> settingsListState
             }
             LazyColumn(
@@ -3050,18 +2391,6 @@ internal fun MainSettingsPage(
                         if (entertainmentProviders.isEmpty()) {
                             item { SmallTitle(text = "娱乐功能") }
                             item { FeatureListCard(emptyList(), "暂无娱乐功能", onOpenProvider) }
-                        }
-                    }
-                    MainTab.PLUGIN -> {
-                        item { SmallTitle(text = "脚本插件") }
-                        item {
-                            ScriptPluginSettingsMiuixContent.ScriptPluginSettingsContent(
-                                context,
-                                onOpenScriptPluginReadme,
-                                onOpenScriptPluginMarket,
-                                onOpenScriptPluginAgent,
-                                onOpenScriptPluginManager
-                            )
                         }
                     }
                     MainTab.SETTINGS -> {
@@ -3214,30 +2543,9 @@ internal fun practicalFeatureGroups(
             )
         ),
         FeatureGroupEntry(
-            title = "美化",
-            providers = practicalProviders.filterByIds(
-                MessageBubbleFeature.ID,
-                MessageTextColorFeature.ID,
-                HomeTextColorFeature.ID,
-                ChatTimeStyleFeature.ID,
-                InputHintFeature.ID,
-                QuickToolbarFeature.ID,
-                FloatingChatFooterFeature.ID,
-                FloatingChatTopBarFeature.ID,
-                LiquidGlassMenuFeature.ID,
-                HideChatAvatarFeature.ID,
-                RoundAvatarFeature.ID,
-                CustomFriendAvatarFeature.ID,
-                CustomBottomBarFeature.ID,
-                FloatingBottomBarSettings.FEATURE_ID
-            )
-        ),
-        FeatureGroupEntry(
             title = "界面",
             providers = practicalProviders.filterByIds(
                 SettingsFeature.ID,
-                PluginAgentEntryProvider.ID,
-                FloatingShortcutFeature.ID,
                 ProfileIdFeature.ID,
                 GroupMemberHistorySettingsProvider.FEATURE_ID,
                 QuickContactEditFeature.ID,
@@ -3271,10 +2579,6 @@ internal fun entertainmentFeatureGroups(
     entertainmentProviders: List<FeatureSettingsProvider>
 ): List<FeatureGroupEntry> {
     return listOf(
-        FeatureGroupEntry(
-            title = "点歌",
-            providers = entertainmentProviders.filterByIds(QQMusicOrderFeature.ID)
-        ),
         FeatureGroupEntry(
             title = "群聊",
             providers = entertainmentProviders.filterByIds(
@@ -3319,18 +2623,15 @@ internal fun SettingsSearchPage(
     context: Context,
     providers: List<FeatureSettingsProvider>,
     onBack: () -> Unit,
-    onOpenProvider: (FeatureSettingsProvider, FeatureGroupEntry?) -> Unit,
-    onOpenScriptPluginReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit
+    onOpenProvider: (FeatureSettingsProvider, FeatureGroupEntry?) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var pluginListVersion by remember { mutableStateOf(0) }
     val uiPrefs = remember { HchatStorage.preferences(context, UI_PREFS_NAME) }
     var searchHistory by remember { mutableStateOf(readSearchHistory(uiPrefs)) }
     val practicalProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_PRACTICAL }
     val entertainmentProviders = providers.filter { it.category() == FeatureSettingsProvider.CATEGORY_ENTERTAINMENT }
     val enhanceProviders = providers.filter {
-        it.category() == FeatureSettingsProvider.CATEGORY_ENHANCE &&
-            it.featureId() != ScriptPluginFeature.ID
+        it.category() == FeatureSettingsProvider.CATEGORY_ENHANCE
     }
     val groups = remember(practicalProviders, enhanceProviders, entertainmentProviders) {
         practicalFeatureGroups(practicalProviders, enhanceProviders) +
@@ -3339,21 +2640,11 @@ internal fun SettingsSearchPage(
     val featureResults = remember(query, groups, providers) {
         filterFeatureSearchResults(query, groups, providers)
     }
-    val plugins = remember(pluginListVersion) {
-        ScriptPluginManager.listForDisplay(context).map { it.plugin }
-    }
-    val pluginResults = remember(query, plugins) { filterPluginSearchResults(query, plugins) }
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
     fun recordSearch() {
         val next = rememberSearchKeyword(uiPrefs, query)
         searchHistory = next
-    }
-    DisposableEffect(context) {
-        val subscription = ScriptPluginRuntime.subscribePluginCatalog(context) {
-            Handler(Looper.getMainLooper()).post { pluginListVersion++ }
-        }
-        onDispose { subscription.unsubscribe() }
     }
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -3384,16 +2675,6 @@ internal fun SettingsSearchPage(
                         onOpenProvider = { provider, group ->
                             recordSearch()
                             onOpenProvider(provider, group)
-                        }
-                    )
-                }
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "插件(${pluginResults.size})") }
-                item {
-                    PluginSearchResultCard(
-                        plugins = pluginResults,
-                        onOpenReadme = { plugin ->
-                            recordSearch()
-                            onOpenScriptPluginReadme(plugin)
                         }
                     )
                 }
@@ -3604,81 +2885,6 @@ internal fun FeatureSearchResultRow(result: FeatureSearchResult, onClick: () -> 
     }
 }
 
-@Composable
-internal fun PluginSearchResultCard(
-    plugins: List<ScriptPluginRuntime.ScriptPlugin>,
-    onOpenReadme: (ScriptPluginRuntime.ScriptPlugin) -> Unit
-) {
-    SettingsCard {
-        if (plugins.isEmpty()) {
-            EmptyText("没有匹配插件")
-        } else {
-            plugins.forEachIndexed { index, plugin ->
-                PluginSearchResultRow(
-                    plugin = plugin,
-                    onClick = { onOpenReadme(plugin) }
-                )
-                if (index < plugins.lastIndex) {
-                    InsetDivider()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun PluginSearchResultRow(plugin: ScriptPluginRuntime.ScriptPlugin, onClick: () -> Unit) {
-    var pressed by remember { mutableStateOf(false) }
-    val pressFeedbackColor = rememberPressFeedbackColor(pressed)
-    val title = buildString {
-        append(plugin.displayName ?: plugin.name.ifBlank { plugin.dir.name })
-        if (plugin.version.isNotBlank()) {
-            append("(")
-            append(plugin.version)
-            append(")")
-        }
-    }
-    val summary = buildString {
-        append(plugin.dir.name)
-        if (plugin.author.isNotBlank()) {
-            append("\n作者: ")
-            append(plugin.author)
-        }
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(pressFeedbackColor)
-            .responsiveTap(
-                onClick = onClick,
-                onPressedChange = { pressed = it }
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                ClickHintTag()
-            }
-            Text(
-                text = summary,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = 12.sp
-            )
-        }
-        Text(text = "›", color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 22.sp)
-    }
-}
-
 internal fun LazyListScope.featureGroupMenu(
     title: String,
     groups: List<FeatureGroupEntry>,
@@ -3734,7 +2940,6 @@ internal fun FeatureGroupSettingsPage(
 internal enum class MainTab {
     PRACTICAL,
     ENTERTAINMENT,
-    PLUGIN,
     SETTINGS
 }
 
@@ -3768,13 +2973,9 @@ internal sealed class DetailPage {
         val sourceGroup: FeatureGroupEntry? = null,
         val returnToSearch: Boolean = false
     ) : DetailPage()
-    data class ScriptPluginAgent(val parentFeature: Feature? = null) : DetailPage()
-    data class ScriptPluginMarket(val parentFeature: Feature? = null) : DetailPage()
-    data class ScriptPluginManager(val parentFeature: Feature? = null) : DetailPage()
 }
 
 internal data class SettingsNavKey(val page: DetailPage?) : NavKey
-
 
 internal fun filterFeatureSearchResults(
     query: String,
@@ -3861,10 +3062,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "小智", "小智AI", "小智回复", "小智语音", "小智语音回复", "小智文字回复", "唤醒词", "语音输入", "TTS",
             "Hermes Agent", "Hermes", "智聊AI", "上下文", "固定ID", "清空上下文", "智谱", "模型", "Agent", "角色", "语音角色", "好友自动化", "新好友打招呼"
         )
-        AutoMessageForwardFeature.ID -> listOf(
-            "消息自动转发", "自动转发消息", "转发规则", "监听会话", "转发到", "好友", "群聊", "公众号",
-            "文字", "图片", "语音", "视频", "表情", "文件", "链接", "音乐", "小程序", "关键词", "包含关键词", "排除关键词", "替换关键词", "替换规则"
-        )
         ConversationGroupFeature.ID -> listOf(
             "会话分组", "聊天分组", "嵌套分组", "归拢会话", "隐藏会话", "移动会话", "分组管理"
         )
@@ -3873,9 +3070,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         )
         MessageAffixFeature.ID -> listOf(
             "发送文本格式", "消息格式", "消息前后缀", "消息前缀", "消息后缀", "固定文字", "发送时间", "换行"
-        )
-        InputHintFeature.ID -> listOf(
-            "输入框提示", "聊天输入框", "默认提示", "占位文字", "发送统计", "消息数量", "文字字数"
         )
         LegacyChatInputFeature.ID -> listOf(
             "恢复旧版聊天输入框", "旧版输入栏", "聊天输入栏样式", "输入栏长按语音"
@@ -3952,7 +3146,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "文字转语音播报", "文字转语音", "语音播报", "TTS引擎", "语音引擎", "播报角色", "TTS角色", "声音角色", "音色", "Voice", "自动播放语音", "播放语音消息", "原语音", "音键控制", "音量键控制", "播报发送人", "免打扰", "开始时间", "结束时间", "设置允许名单", "允许名单"
         )
         ZombieCheckFeature.ID -> listOf("僵尸粉检测", "好友关系检测", "单向好友", "删除好友", "异常好友", "好友标签")
-        QQMusicOrderFeature.ID -> listOf("QQ点歌", "点歌", "音乐卡片", "点歌发送卡片", "点歌发送语音", "触发词", "歌手", "封面", "AppID", "允许点歌聊天")
         GroupChatLabelFeature.ID -> listOf("群聊标签", "群组分类", "群聊分类", "标签群聊", "批量选择群聊")
         QuickGroupChatLabelFeature.ID -> listOf("快捷设置群聊标签", "群聊标签", "会话长按菜单", "聊天分组", "群聊分类")
         GroupLeaveMonitorFeature.ID -> listOf("进退群监控", "进群邀请", "退群提醒", "监听群", "批量保护", "新群保护", "群成员变化")
@@ -3974,35 +3167,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         MomentsFakeCommentSettingsProvider.ID -> listOf("朋友圈伪评论", "伪评论[H]", "使用非好友", "群成员", "多选好友", "全选好友", "随机评论", "添加新评论", "评论池", "评论时间", "评论顺序", "隐藏长按菜单", "自定义文本", "清除伪评论")
         MomentsFakeForwardSettingsProvider.ID -> listOf("朋友圈伪转发", "伪转发[H]", "本地朋友圈", "日期", "时间", "重复转发", "隐藏长按菜单", "自定义文本", "清空伪转发", "调试日志")
         RemoveMomentsAdsFeature.ID -> listOf("去除朋友圈广告", "朋友圈广告", "广告屏蔽")
-        MessageBubbleFeature.ID -> listOf("消息气泡", "聊天气泡", "液态玻璃", "液态玻璃气泡", "自定义气泡", "左侧气泡", "右侧气泡", "红包气泡", "转账气泡", "系统消息气泡", "浅色模式", "深色模式", "NinePatch", "九宫格")
-        MessageTextColorFeature.ID -> listOf("消息文本颜色", "文字颜色", "聊天气泡文字", "取色器", "浅色模式", "深色模式")
-        HomeTextColorFeature.ID -> listOf("首页文字颜色", "标题颜色", "副标题颜色", "渐变文字", "微信首页", "通讯录", "发现", "我")
-        ChatTimeStyleFeature.ID -> listOf("会话时间样式", "聊天时间", "微信时间", "自定义时间", "隐藏时间", "时间格式")
-        HideChatAvatarFeature.ID -> listOf("隐藏头像", "隐藏自己头像", "隐藏对方头像", "聊天头像", "群聊头像", "私聊头像")
-        CustomBottomBarFeature.ID -> listOf(
-            "自定义底栏", "底部导航", "微信首页", "修改图标", "修改标题", "隐藏标题", "隐藏底栏"
-        )
-        FloatingBottomBarSettings.FEATURE_ID -> listOf(
-            "悬浮底栏", "底部导航", "微信首页", "液态玻璃", "模糊半径", "隐藏标签", "显示角标", "振动反馈", "振动强度"
-        )
-        QuickToolbarFeature.ID -> listOf(
-            "快捷工具栏", "输入框上方", "液态玻璃", "加号面板", "原生图标", "模糊半径", "折射强度",
-            "边缘色散", "图标大小", "工具栏高度", "圆角半径", "显隐", "排序"
-        )
-        FloatingChatFooterFeature.ID -> listOf(
-            "悬浮聊天底栏", "聊天底栏", "输入框", "液态玻璃", "悬浮", "圆角", "模糊半径",
-            "折射强度", "边缘色散", "悬浮间距", "语音按钮", "表情按钮", "加号按钮",
-            "加号面板", "表情面板", "表情加号分离", "独立胶囊"
-        )
-        FloatingChatTopBarFeature.ID -> listOf(
-            "悬浮聊天顶栏", "聊天顶栏", "顶栏", "标题栏", "会话头像", "顶栏头像", "Telegram", "TG", "液态玻璃",
-            "悬浮", "分离胶囊", "状态栏穿透", "圆角", "模糊半径", "折射强度", "边缘色散"
-        )
-        LiquidGlassMenuFeature.ID -> listOf(
-            "液态玻璃长按菜单", "长按菜单", "弹出菜单", "消息长按", "会话长按", "液态玻璃",
-            "模糊半径", "折射强度", "边缘色散", "白玻璃", "自适应浅色"
-        )
-        RoundAvatarFeature.ID -> listOf("圆角头像", "圆形头像", "头像圆角", "头像弧度", "朋友圈头像", "公众号头像", "通知头像")
         SettingsFeature.ID -> listOf(
             "设置入口",
             "微信设置入口",
@@ -4010,13 +3174,6 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "长按加号",
             "启动器入口",
             "入口开关"
-        )
-        PluginAgentEntryProvider.ID -> listOf("插件 Agent 入口", "插件Agent入口", "右上角加号", "AI 插件入口")
-        FloatingShortcutFeature.ID -> listOf(
-            "悬浮快捷菜单", "悬浮按钮", "快捷入口", "插件 Agent", "展开 Agent", "收起 Agent",
-            "按钮外观", "主按钮大小", "主按钮颜色", "副按钮大小", "副按钮颜色", "按钮渐变",
-            "菜单名称颜色", "菜单名称大小", "菜单文字",
-            "微信页面", "扫一扫", "朋友圈", "视频号", "收藏", "钱包"
         )
         ProfileIdFeature.ID -> listOf("显示ID", "好友ID", "群聊ID", "wxid", "复制ID", "资料页ID")
         QuickContactEditFeature.ID -> listOf("快捷设置备注和标签", "好友备注", "好友标签", "新建标签", "会话长按菜单", "朋友圈头像")
@@ -4035,24 +3192,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
         RealNameTailFeature.ID -> listOf("实名尾巴", "群聊尾巴", "实名后缀", "尾巴格式", "群成员实名")
         GroupNicknameColorSettings.FEATURE_ID -> listOf("群昵称自定义颜色", "群昵称颜色", "群内昵称颜色", "昵称渐变", "昵称粗细", "颜色取色器")
         MemberTitleFeature.ID -> listOf("群成员头衔", "头衔颜色", "自定义头衔", "头衔模板", "群昵称头衔", "颜色取色器")
-        ScriptPluginFeature.ID -> listOf("脚本插件", "插件列表", "插件 Agent", "AI 生成插件", "插件 README", "插件配置", "启用插件", "禁用插件")
         else -> emptyList()
-    }
-}
-
-internal fun filterPluginSearchResults(
-    query: String,
-    plugins: List<ScriptPluginRuntime.ScriptPlugin>
-): List<ScriptPluginRuntime.ScriptPlugin> {
-    val keyword = query.trim()
-    if (keyword.isEmpty()) return emptyList()
-    return plugins.filter { plugin ->
-        containsSearchText(plugin.displayName.orEmpty(), keyword) ||
-            containsSearchText(plugin.name, keyword) ||
-            containsSearchText(plugin.id, keyword) ||
-            containsSearchText(plugin.dir.name, keyword) ||
-            containsSearchText(plugin.author, keyword) ||
-            containsSearchText(plugin.version, keyword)
     }
 }
 
@@ -4524,7 +3664,6 @@ internal fun MainNavigationBar(
         listOf(
             MainNavItem(MainTab.PRACTICAL, "实用", NavIcons.Practical),
             MainNavItem(MainTab.ENTERTAINMENT, "娱乐", NavIcons.Entertainment),
-            MainNavItem(MainTab.PLUGIN, "插件", NavIcons.Modules),
             MainNavItem(MainTab.SETTINGS, "设置", NavIcons.Settings)
         )
     }
@@ -4671,10 +3810,7 @@ internal fun GiftMiuixPage(
 internal fun FeatureSettingsPage(
     context: Context,
     provider: FeatureSettingsProvider,
-    onBack: () -> Unit,
-    onOpenScriptPluginAgent: () -> Unit = {},
-    onOpenScriptPluginMarket: () -> Unit = {},
-    onOpenScriptPluginManager: () -> Unit = {}
+    onBack: () -> Unit
 ) {
     when (provider.featureId()) {
         AutoRedPacketFeature.ID -> RedPacketMiuixPage(context, provider, onBack)
@@ -4705,8 +3841,6 @@ internal fun FeatureSettingsPage(
         RemoveForwardLimitFeature.ID -> RemoveForwardLimitMiuixPage(context, provider, onBack)
         AtAllNotificationBlockFeature.ID -> AtAllNotificationBlockMiuixPage(context, provider, onBack)
         SettingsFeature.ID -> SettingsEntryMiuixPage(context, provider, onBack)
-        PluginAgentEntryProvider.ID -> PluginAgentEntryMiuixPage(context, provider, onBack)
-        FloatingShortcutFeature.ID -> FloatingShortcutMiuixPage(context, provider, onBack)
         MessageDetailsSettingsProvider.FEATURE_ID -> MessageDetailsConfigPage(
             context = context,
             sp = HchatStorage.preferences(context, HchatExtraSettings.PREFS_NAME),
@@ -4738,14 +3872,12 @@ internal fun FeatureSettingsPage(
         )
         QuickMarkReadFeature.ID -> QuickMarkReadMiuixPage(context, provider, onBack)
         AutoReplyFeature.ID -> AutoReplyMiuixPage(context, provider, onBack)
-        AutoMessageForwardFeature.ID -> AutoMessageForwardMiuixPage(context, provider, onBack)
         ConversationGroupFeature.ID -> ConversationGroupMiuixPage(context, provider, onBack)
         ConversationTabsFeature.ID -> ConversationTabsMiuixPage(context, onBack)
         CustomNotificationFeature.ID -> CustomNotificationMiuixPage(context, provider, onBack)
         KeywordNotificationFeature.ID -> KeywordNotificationMiuixPage(context, provider, onBack)
         TextSpeechFeature.ID -> TextSpeechMiuixPage(context, provider, onBack)
         ZombieCheckFeature.ID -> ZombieCheckMiuixPage(context, provider, onBack)
-        QQMusicOrderFeature.ID -> QQMusicOrderMiuixPage(context, provider, onBack)
         WeChatKeepAliveFeature.ID -> WeChatKeepAliveMiuixPage(context, provider, onBack)
         QuoteDeleteClearFeature.ID -> QuoteDeleteClearMiuixPage(context, provider, onBack)
         EmojiSaveFeature.ID -> EmojiSaveMiuixPage(context, provider, onBack)
@@ -4769,22 +3901,8 @@ internal fun FeatureSettingsPage(
         SkipGlobalMiniProgramSplashAdsFeature.ID -> SkipGlobalMiniProgramSplashAdsMiuixPage(context, provider, onBack)
         FakeLocationFeature.ID -> FakeLocationMiuixPage(context, provider, onBack)
         GameEmojiFeature.ID -> GameEmojiMiuixPage(context, provider, onBack)
-        MessageBubbleFeature.ID -> MessageBubbleMiuixPage(context, provider, onBack)
-        MessageTextColorFeature.ID -> MessageTextColorMiuixPage(context, provider, onBack)
-        HomeTextColorFeature.ID -> HomeTextColorMiuixPage(context, provider, onBack)
-        ChatTimeStyleFeature.ID -> ChatTimeStyleMiuixPage(context, provider, onBack)
-        InputHintFeature.ID -> InputHintMiuixPage(context, provider, onBack)
         LegacyChatInputFeature.ID -> LegacyChatInputMiuixPage(context, provider, onBack)
         LinkParseFeature.ID -> LinkParseMiuixPage(context, provider, onBack)
-        QuickToolbarFeature.ID -> QuickToolbarMiuixPage(context, provider, onBack)
-        FloatingChatFooterFeature.ID -> FloatingChatFooterMiuixPage(context, provider, onBack)
-        FloatingChatTopBarFeature.ID -> FloatingChatTopBarMiuixPage(context, provider, onBack)
-        LiquidGlassMenuFeature.ID -> LiquidGlassMenuMiuixPage(context, provider, onBack)
-        HideChatAvatarFeature.ID -> HideChatAvatarMiuixPage(context, provider, onBack)
-        CustomBottomBarFeature.ID -> CustomBottomBarMiuixPage(context, provider, onBack)
-        FloatingBottomBarSettings.FEATURE_ID -> FloatingBottomBarMiuixPage(context, provider, onBack)
-        RoundAvatarFeature.ID -> RoundAvatarMiuixPage(context, provider, onBack)
-        CustomFriendAvatarFeature.ID -> CustomFriendAvatarMiuixPage(context, provider, onBack)
         MessageBlockFeature.ID -> MessageBlockMiuixPage(context, provider, onBack)
         GroupChatLabelFeature.ID -> GroupChatLabelMiuixPage(context, provider, onBack)
         GroupLeaveMonitorFeature.ID -> GroupLeaveMonitorMiuixPage(context, provider, onBack)
@@ -4814,14 +3932,6 @@ internal fun FeatureSettingsPage(
         ProtobufPacketFeature.ID -> ProtobufPacketMiuixPage(context, provider, onBack)
         CrashReportSettingsProvider.ID -> CrashReportMiuixPage(context, provider, onBack)
         StatusTextLimitFeature.ID -> StatusTextLimitMiuixPage(context, provider, onBack)
-        ScriptPluginFeature.ID -> ScriptPluginMiuixPage(
-            context,
-            provider,
-            onBack,
-            onOpenScriptPluginMarket,
-            onOpenScriptPluginAgent,
-            onOpenScriptPluginManager
-        )
         WeChatTabletFeature.ID -> WeChatTabletMiuixPage(context, provider, onBack)
         else -> UnsupportedFeaturePage(provider, onBack)
     }
@@ -5780,119 +4890,6 @@ internal fun MessageAffixMiuixPage(
                         InputRow("时间格式", "例如 HH:mm:ss 或 yyyy-MM-dd HH:mm:ss", timeFormat) {
                             timeFormat = it
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun InputHintMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val sp = remember { InputHintSettings.preferences(context) }
-    var enabled by remember {
-        mutableStateOf(sp.getBoolean(InputHintSettings.KEY_ENABLE, InputHintSettings.DEFAULT_ENABLE))
-    }
-    var statisticsEnabled by remember {
-        mutableStateOf(
-            sp.getBoolean(
-                InputHintSettings.KEY_STATISTICS_ENABLE,
-                InputHintSettings.DEFAULT_STATISTICS_ENABLE
-            )
-        )
-    }
-    var template by remember { mutableStateOf(InputHintSettings.template(sp)) }
-    var stats by remember { mutableStateOf(InputHintStats()) }
-    DisposableEffect(statisticsEnabled) {
-        val subscription = if (statisticsEnabled) {
-            stats = OutgoingMessageStatsRepository.current()
-            OutgoingMessageStatsRepository.subscribe {
-                stats = OutgoingMessageStatsRepository.current()
-            }
-        } else {
-            stats = InputHintStats()
-            null
-        }
-        onDispose { subscription?.unsubscribe() }
-    }
-    val preview = InputHintSettings.renderTemplate(template, stats)
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-
-    PageScaffold(
-        title = provider.title(),
-        largeTitle = provider.title(),
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
-                primaryText = "保存",
-                onPrimaryClick = {
-                    template = InputHintSettings.normalizeTemplate(template)
-                    sp.edit()
-                        .putBoolean(InputHintSettings.KEY_ENABLE, enabled)
-                        .putBoolean(InputHintSettings.KEY_STATISTICS_ENABLE, statisticsEnabled)
-                        .putString(InputHintSettings.KEY_TEMPLATE, template)
-                        .apply()
-                    Toast.makeText(context, "设置已保存", Toast.LENGTH_SHORT).show()
-                },
-                secondaryText = "重置",
-                onSecondaryClick = {
-                    enabled = InputHintSettings.DEFAULT_ENABLE
-                    statisticsEnabled = InputHintSettings.DEFAULT_STATISTICS_ENABLE
-                    template = InputHintSettings.DEFAULT_TEMPLATE
-                },
-                middleText = "取消",
-                onMiddleClick = onBack
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "聊天输入框") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        checked = enabled,
-                        title = "输入框提示",
-                        summary = "自定义聊天输入框没有文字时显示的内容"
-                    ) {
-                        enabled = it
-                    }
-                    if (enabled) {
-                        InsetDivider()
-                        SwitchRow(
-                            checked = statisticsEnabled,
-                            title = "统计今日发送数量",
-                            summary = "统计今天自己实际发送的消息"
-                        ) {
-                            statisticsEnabled = it
-                        }
-                        InsetDivider()
-                        VariableInputRow(
-                            title = "提示文本",
-                            summary = if (statisticsEnabled) {
-                                "点击下方中文变量插入到光标位置"
-                            } else {
-                                "输入自定义提示内容"
-                            },
-                            value = template,
-                            variables = if (statisticsEnabled) inputHintTemplateVariables else emptyList(),
-                            minLines = 2
-                        ) {
-                            template = it
-                        }
-                        InsetDivider()
-                        InfoRow("当前提示", preview)
                     }
                 }
             }
@@ -9867,879 +8864,6 @@ internal fun SettingsEntryMiuixPage(
 }
 
 @Composable
-internal fun PluginAgentEntryMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val sp = remember { HchatStorage.preferences(context, SettingsEntrySettings.PREFS_NAME) }
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-
-    PageScaffold(
-        title = provider.title(),
-        largeTitle = provider.title(),
-        scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "加号菜单") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        sp,
-                        SettingsEntrySettings.KEY_PLUGIN_AGENT_PLUS_MENU_ENABLE,
-                        "插件 Agent 入口",
-                        "在微信右上角加号菜单中显示插件 Agent，重启微信后生效",
-                        SettingsEntrySettings.DEFAULT_PLUGIN_AGENT_PLUS_MENU_ENABLE
-                    )
-                }
-            }
-        }
-    }
-}
-
-internal data class FloatingShortcutEditorRequest(
-    val original: FloatingShortcutItem?,
-    val draft: FloatingShortcutItem
-)
-
-internal enum class FloatingShortcutRoute {
-    MAIN,
-    APPEARANCE
-}
-
-@Composable
-internal fun FloatingShortcutMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val sp = remember { HchatStorage.preferences(context, FloatingShortcutSettings.PREFS_NAME) }
-    var enabled by remember { mutableStateOf(FloatingShortcutRuntime.isEnabled(context)) }
-    var scope by remember {
-        mutableStateOf(
-            sp.getString(FloatingShortcutSettings.KEY_SCOPE, FloatingShortcutSettings.DEFAULT_SCOPE)
-                ?: FloatingShortcutSettings.DEFAULT_SCOPE
-        )
-    }
-    var displayMode by remember {
-        mutableStateOf(
-            sp.getString(
-                FloatingShortcutSettings.KEY_DISPLAY_MODE,
-                FloatingShortcutSettings.DEFAULT_DISPLAY_MODE
-            ) ?: FloatingShortcutSettings.DEFAULT_DISPLAY_MODE
-        )
-    }
-    var expandDirection by remember {
-        mutableStateOf(
-            sp.getString(
-                FloatingShortcutSettings.KEY_EXPAND_DIRECTION,
-                FloatingShortcutSettings.DEFAULT_EXPAND_DIRECTION
-            ) ?: FloatingShortcutSettings.DEFAULT_EXPAND_DIRECTION
-        )
-    }
-    var bubbleIcon by remember {
-        mutableStateOf(sp.getString(FloatingShortcutSettings.KEY_BUBBLE_ICON, "").orEmpty())
-    }
-    var bubbleDarkIcon by remember {
-        mutableStateOf(sp.getString(FloatingShortcutSettings.KEY_BUBBLE_DARK_ICON, "").orEmpty())
-    }
-    var shortcuts by remember { mutableStateOf(FloatingShortcutSettings.loadItems(context)) }
-    var editor by remember { mutableStateOf<FloatingShortcutEditorRequest?>(null) }
-    var route by remember { mutableStateOf(FloatingShortcutRoute.MAIN) }
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-
-    fun saveShortcuts(value: List<FloatingShortcutItem>) {
-        shortcuts = value
-        FloatingShortcutSettings.saveItems(context, value)
-    }
-
-    fun pickIcon(key: String, onSaved: (String) -> Unit) {
-        val activity = (context as? Activity) ?: WeChatApis.currentActivity()?.currentActivity()
-        if (activity == null) {
-            Toast.makeText(context, "当前页面无法打开图片选择器", Toast.LENGTH_SHORT).show()
-            return
-        }
-        FloatingShortcutIconPicker.launch(activity, key) { result ->
-            when (result) {
-                is FloatingShortcutIconPickResult.Saved -> onSaved(result.path)
-                FloatingShortcutIconPickResult.FAILED ->
-                    Toast.makeText(context, "图标读取失败", Toast.LENGTH_SHORT).show()
-                FloatingShortcutIconPickResult.CANCELLED -> Unit
-            }
-        }
-    }
-
-    fun dismissEditor() {
-        val request = editor ?: return
-        if (request.draft.iconPath != request.original?.iconPath) {
-            FloatingShortcutIconStore.delete(context, request.draft.iconPath)
-        }
-        if (request.draft.darkIconPath != request.original?.darkIconPath) {
-            FloatingShortcutIconStore.delete(context, request.draft.darkIconPath)
-        }
-        editor = null
-    }
-
-    SettingsRouteTransition(
-        targetState = route,
-        label = "FloatingShortcutRoute",
-        depthOf = { if (it == FloatingShortcutRoute.MAIN) 0 else 1 }
-    ) { currentRoute ->
-        when (currentRoute) {
-            FloatingShortcutRoute.MAIN -> PageScaffold(
-        title = provider.title(),
-        largeTitle = provider.title(),
-        scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "悬浮入口") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        checked = enabled,
-                        title = "悬浮快捷菜单",
-                        summary = "在微信页面显示可自由拖动和停放的快捷入口",
-                        onCheckedChange = {
-                            enabled = it
-                            FloatingShortcutRuntime.setEnabled(context, it)
-                        }
-                    )
-                }
-            }
-            if (enabled) {
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "显示方式") }
-                item {
-                    SettingsCard {
-                        PopupChoiceRow(
-                            title = "显示范围",
-                            summary = if (scope == FloatingShortcutSettings.SCOPE_ALL) {
-                                "微信所有页面"
-                            } else {
-                                "仅微信主页"
-                            },
-                            options = listOf(
-                                PopupChoice("仅微信主页", FloatingShortcutSettings.SCOPE_HOME),
-                                PopupChoice("所有微信页面", FloatingShortcutSettings.SCOPE_ALL)
-                            ),
-                            currentValue = scope,
-                            onValueChanged = {
-                                scope = it
-                                sp.edit().putString(FloatingShortcutSettings.KEY_SCOPE, it).apply()
-                            }
-                        )
-                        InsetDivider()
-                        PopupChoiceRow(
-                            title = "快捷项样式",
-                            summary = when (displayMode) {
-                                FloatingShortcutSettings.DISPLAY_TEXT -> "仅文字"
-                                FloatingShortcutSettings.DISPLAY_BOTH -> "图标和文字"
-                                else -> "仅图标"
-                            },
-                            options = listOf(
-                                PopupChoice("仅图标", FloatingShortcutSettings.DISPLAY_ICON),
-                                PopupChoice("仅文字", FloatingShortcutSettings.DISPLAY_TEXT),
-                                PopupChoice("图标和文字", FloatingShortcutSettings.DISPLAY_BOTH)
-                            ),
-                            currentValue = displayMode,
-                            onValueChanged = {
-                                displayMode = it
-                                sp.edit().putString(FloatingShortcutSettings.KEY_DISPLAY_MODE, it).apply()
-                            }
-                        )
-                        InsetDivider()
-                        PopupChoiceRow(
-                            title = "展开方向",
-                            summary = when (expandDirection) {
-                                FloatingShortcutSettings.EXPAND_DOWN -> "向下展开"
-                                FloatingShortcutSettings.EXPAND_LEFT -> "向左展开"
-                                FloatingShortcutSettings.EXPAND_RIGHT -> "向右展开"
-                                else -> "向上展开"
-                            },
-                            options = listOf(
-                                PopupChoice("向上展开", FloatingShortcutSettings.EXPAND_UP),
-                                PopupChoice("向下展开", FloatingShortcutSettings.EXPAND_DOWN),
-                                PopupChoice("向左展开", FloatingShortcutSettings.EXPAND_LEFT),
-                                PopupChoice("向右展开", FloatingShortcutSettings.EXPAND_RIGHT)
-                            ),
-                            currentValue = expandDirection,
-                            onValueChanged = {
-                                expandDirection = it
-                                sp.edit().putString(FloatingShortcutSettings.KEY_EXPAND_DIRECTION, it).apply()
-                            }
-                        )
-                        InsetDivider()
-                        ActionRow(
-                            title = "按钮外观",
-                            summary = "设置按钮渐变、大小和菜单名称样式",
-                            onClick = { route = FloatingShortcutRoute.APPEARANCE }
-                        )
-                    }
-                }
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "主按钮图标") }
-                item {
-                    SettingsCard {
-                        FloatingShortcutIconActionRow(
-                            title = "浅色模式图标",
-                            iconPath = bubbleIcon,
-                            defaultSummary = "未选择时使用内置快捷菜单图标",
-                            onSelect = {
-                                pickIcon("bubble-${System.nanoTime()}") { path ->
-                                    val previous = bubbleIcon
-                                    bubbleIcon = path
-                                    sp.edit().putString(FloatingShortcutSettings.KEY_BUBBLE_ICON, path).apply()
-                                    FloatingShortcutIconStore.delete(context, previous)
-                                }
-                            },
-                            onReset = if (bubbleIcon.isBlank()) null else {
-                                {
-                                    val previous = bubbleIcon
-                                    bubbleIcon = ""
-                                    sp.edit().remove(FloatingShortcutSettings.KEY_BUBBLE_ICON).apply()
-                                    FloatingShortcutIconStore.delete(context, previous)
-                                }
-                            }
-                        )
-                        InsetDivider()
-                        FloatingShortcutIconActionRow(
-                            title = "深色模式图标",
-                            iconPath = bubbleDarkIcon,
-                            defaultSummary = "未选择时沿用浅色模式图标",
-                            onSelect = {
-                                pickIcon("bubble-dark-${System.nanoTime()}") { path ->
-                                    val previous = bubbleDarkIcon
-                                    bubbleDarkIcon = path
-                                    sp.edit().putString(FloatingShortcutSettings.KEY_BUBBLE_DARK_ICON, path).apply()
-                                    FloatingShortcutIconStore.delete(context, previous)
-                                }
-                            },
-                            onReset = if (bubbleDarkIcon.isBlank()) null else {
-                                {
-                                    val previous = bubbleDarkIcon
-                                    bubbleDarkIcon = ""
-                                    sp.edit().remove(FloatingShortcutSettings.KEY_BUBBLE_DARK_ICON).apply()
-                                    FloatingShortcutIconStore.delete(context, previous)
-                                }
-                            }
-                        )
-                    }
-                }
-                item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "快捷项") }
-                item {
-                    SettingsCard {
-                        if (shortcuts.isEmpty()) {
-                            Text(
-                                text = "暂无快捷项",
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
-                                textAlign = TextAlign.Center
-                            )
-                        } else {
-                            shortcuts.forEachIndexed { index, item ->
-                                if (index > 0) InsetDivider()
-                                FloatingShortcutSettingsItemRow(
-                                    item = item,
-                                    canMoveUp = index > 0,
-                                    canMoveDown = index < shortcuts.lastIndex,
-                                    onEnabledChange = { checked ->
-                                        saveShortcuts(shortcuts.toMutableList().apply {
-                                            this[index] = item.copy(enabled = checked)
-                                        })
-                                    },
-                                    onMoveUp = {
-                                        if (index > 0) {
-                                            saveShortcuts(shortcuts.toMutableList().apply {
-                                                val moved = removeAt(index)
-                                                add(index - 1, moved)
-                                            })
-                                        }
-                                    },
-                                    onMoveDown = {
-                                        if (index < shortcuts.lastIndex) {
-                                            saveShortcuts(shortcuts.toMutableList().apply {
-                                                val moved = removeAt(index)
-                                                add(index + 1, moved)
-                                            })
-                                        }
-                                    },
-                                    onEdit = { editor = FloatingShortcutEditorRequest(item, item) },
-                                    onDelete = {
-                                        FloatingShortcutIconStore.delete(context, item.iconPath)
-                                        FloatingShortcutIconStore.delete(context, item.darkIconPath)
-                                        saveShortcuts(shortcuts.filterNot { it.id == item.id })
-                                    }
-                                )
-                            }
-                        }
-                        InsetDivider()
-                        ActionRow(
-                            title = "新增快捷项",
-                            summary = "添加微信页面、模块设置或插件 Agent 入口",
-                            onClick = {
-                                editor = FloatingShortcutEditorRequest(
-                                    original = null,
-                                    draft = FloatingShortcutItem(
-                                        id = "shortcut_${System.currentTimeMillis()}_${shortcuts.size}",
-                                        title = "",
-                                        actionType = FloatingShortcutSettings.ACTION_ACTIVITY,
-                                        target = ""
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-            FloatingShortcutRoute.APPEARANCE -> FloatingShortcutAppearanceMiuixPage(
-                context = context,
-                onBack = { route = FloatingShortcutRoute.MAIN }
-            )
-        }
-    }
-
-    editor?.let { request ->
-        val draft = request.draft
-        val valid = draft.title.isNotBlank() &&
-            (draft.actionType != FloatingShortcutSettings.ACTION_ACTIVITY || draft.target.isNotBlank())
-        WindowDialog(
-            show = true,
-            title = if (request.original == null) "新增快捷项" else "编辑快捷项",
-            onDismissRequest = ::dismissEditor,
-            content = {
-                Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    InputRow(
-                        title = "名称",
-                        summary = "显示在展开菜单中的名称",
-                        value = draft.title,
-                        onValueChange = { editor = request.copy(draft = draft.copy(title = it)) }
-                    )
-                    PopupChoiceRow(
-                        title = "动作类型",
-                        summary = when (draft.actionType) {
-                            FloatingShortcutSettings.ACTION_MODULE_SETTINGS -> "打开 Hchat 设置"
-                            FloatingShortcutSettings.ACTION_PLUGIN_AGENT -> "展开或收起插件 Agent"
-                            else -> "打开微信页面"
-                        },
-                        options = listOf(
-                            PopupChoice("微信页面", FloatingShortcutSettings.ACTION_ACTIVITY),
-                            PopupChoice("模块设置", FloatingShortcutSettings.ACTION_MODULE_SETTINGS),
-                            PopupChoice("插件 Agent", FloatingShortcutSettings.ACTION_PLUGIN_AGENT)
-                        ),
-                        currentValue = draft.actionType,
-                        onValueChanged = { type ->
-                            editor = request.copy(
-                                draft = draft.copy(
-                                    actionType = type,
-                                    target = if (type == FloatingShortcutSettings.ACTION_ACTIVITY) draft.target else ""
-                                )
-                            )
-                        }
-                    )
-                    if (draft.actionType == FloatingShortcutSettings.ACTION_ACTIVITY) {
-                        InputRow(
-                            title = "Activity 类名",
-                            summary = "填写微信页面的完整 Activity 类名",
-                            value = draft.target,
-                            onValueChange = { editor = request.copy(draft = draft.copy(target = it)) }
-                        )
-                    }
-                    FloatingShortcutIconActionRow(
-                        title = "浅色模式图标",
-                        iconPath = draft.iconPath,
-                        defaultSummary = "未选择时使用内置图标",
-                        onSelect = {
-                            pickIcon("item-${draft.id}-${System.nanoTime()}") { path ->
-                                if (draft.iconPath != request.original?.iconPath) {
-                                    FloatingShortcutIconStore.delete(context, draft.iconPath)
-                                }
-                                editor = request.copy(draft = draft.copy(iconPath = path))
-                            }
-                        },
-                        onReset = if (draft.iconPath.isBlank()) null else {
-                            {
-                                if (draft.iconPath != request.original?.iconPath) {
-                                    FloatingShortcutIconStore.delete(context, draft.iconPath)
-                                }
-                                editor = request.copy(draft = draft.copy(iconPath = ""))
-                            }
-                        }
-                    )
-                    FloatingShortcutIconActionRow(
-                        title = "深色模式图标",
-                        iconPath = draft.darkIconPath,
-                        defaultSummary = "未选择时沿用浅色模式图标",
-                        onSelect = {
-                            pickIcon("item-dark-${draft.id}-${System.nanoTime()}") { path ->
-                                if (draft.darkIconPath != request.original?.darkIconPath) {
-                                    FloatingShortcutIconStore.delete(context, draft.darkIconPath)
-                                }
-                                editor = request.copy(draft = draft.copy(darkIconPath = path))
-                            }
-                        },
-                        onReset = if (draft.darkIconPath.isBlank()) null else {
-                            {
-                                if (draft.darkIconPath != request.original?.darkIconPath) {
-                                    FloatingShortcutIconStore.delete(context, draft.darkIconPath)
-                                }
-                                editor = request.copy(draft = draft.copy(darkIconPath = ""))
-                            }
-                        }
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TextButton(
-                            text = "取消",
-                            onClick = ::dismissEditor,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary()
-                        )
-                        TextButton(
-                            text = "保存",
-                            onClick = {
-                                if (!valid) {
-                                    Toast.makeText(context, "请填写完整的快捷项信息", Toast.LENGTH_SHORT).show()
-                                    return@TextButton
-                                }
-                                val saved = draft.copy(
-                                    title = draft.title.trim(),
-                                    target = draft.target.trim()
-                                )
-                                val original = request.original
-                                if (original != null && original.iconPath != saved.iconPath) {
-                                    FloatingShortcutIconStore.delete(context, original.iconPath)
-                                }
-                                if (original != null && original.darkIconPath != saved.darkIconPath) {
-                                    FloatingShortcutIconStore.delete(context, original.darkIconPath)
-                                }
-                                val next = shortcuts.toMutableList()
-                                val index = next.indexOfFirst { it.id == saved.id }
-                                if (index >= 0) next[index] = saved else next.add(saved)
-                                saveShortcuts(next)
-                                editor = null
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColorsPrimary()
-                        )
-                    }
-                }
-            }
-        )
-    }
-}
-
-@Composable
-internal fun FloatingShortcutAppearanceMiuixPage(
-    context: Context,
-    onBack: () -> Unit
-) {
-    val sp = remember { HchatStorage.preferences(context, FloatingShortcutSettings.PREFS_NAME) }
-    var bubbleSize by remember {
-        mutableStateOf(
-            sp.getInt(
-                FloatingShortcutSettings.KEY_BUBBLE_SIZE,
-                FloatingShortcutSettings.DEFAULT_BUBBLE_SIZE
-            ).coerceIn(FloatingShortcutSettings.MIN_BUTTON_SIZE, FloatingShortcutSettings.MAX_BUTTON_SIZE)
-        )
-    }
-    var bubbleColor by remember {
-        mutableStateOf(
-            sp.getString(
-                FloatingShortcutSettings.KEY_BUBBLE_COLOR,
-                FloatingShortcutSettings.DEFAULT_BUBBLE_COLOR
-            ) ?: FloatingShortcutSettings.DEFAULT_BUBBLE_COLOR
-        )
-    }
-    var actionSize by remember {
-        mutableStateOf(
-            sp.getInt(
-                FloatingShortcutSettings.KEY_ACTION_SIZE,
-                FloatingShortcutSettings.DEFAULT_ACTION_SIZE
-            ).coerceIn(FloatingShortcutSettings.MIN_BUTTON_SIZE, FloatingShortcutSettings.MAX_BUTTON_SIZE)
-        )
-    }
-    var actionColor by remember {
-        mutableStateOf(
-            sp.getString(
-                FloatingShortcutSettings.KEY_ACTION_COLOR,
-                FloatingShortcutSettings.DEFAULT_ACTION_COLOR
-            ) ?: FloatingShortcutSettings.DEFAULT_ACTION_COLOR
-        )
-    }
-    var labelTextSize by remember {
-        mutableStateOf(
-            sp.getInt(
-                FloatingShortcutSettings.KEY_LABEL_TEXT_SIZE,
-                FloatingShortcutSettings.DEFAULT_LABEL_TEXT_SIZE
-            ).coerceIn(
-                FloatingShortcutSettings.MIN_LABEL_TEXT_SIZE,
-                FloatingShortcutSettings.MAX_LABEL_TEXT_SIZE
-            )
-        )
-    }
-    var labelColor by remember {
-        mutableStateOf(
-            sp.getString(
-                FloatingShortcutSettings.KEY_LABEL_COLOR,
-                FloatingShortcutSettings.DEFAULT_LABEL_COLOR
-            ) ?: FloatingShortcutSettings.DEFAULT_LABEL_COLOR
-        )
-    }
-    val currentBubbleSize by rememberUpdatedState(bubbleSize)
-    val currentBubbleColor by rememberUpdatedState(bubbleColor)
-    val currentActionSize by rememberUpdatedState(actionSize)
-    val currentActionColor by rememberUpdatedState(actionColor)
-    val currentLabelTextSize by rememberUpdatedState(labelTextSize)
-    val currentLabelColor by rememberUpdatedState(labelColor)
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-
-    fun persistAppearance() {
-        sp.edit()
-            .putInt(FloatingShortcutSettings.KEY_BUBBLE_SIZE, currentBubbleSize)
-            .putString(FloatingShortcutSettings.KEY_BUBBLE_COLOR, currentBubbleColor.trim())
-            .putInt(FloatingShortcutSettings.KEY_ACTION_SIZE, currentActionSize)
-            .putString(FloatingShortcutSettings.KEY_ACTION_COLOR, currentActionColor.trim())
-            .putInt(FloatingShortcutSettings.KEY_LABEL_TEXT_SIZE, currentLabelTextSize)
-            .putString(FloatingShortcutSettings.KEY_LABEL_COLOR, currentLabelColor.trim())
-            .apply()
-    }
-
-    DisposableEffect(sp) {
-        onDispose(::persistAppearance)
-    }
-
-    PageScaffold(
-        title = "按钮外观",
-        largeTitle = "按钮外观",
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
-                primaryText = "返回",
-                onPrimaryClick = {
-                    persistAppearance()
-                    onBack()
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "主按钮") }
-            item {
-                SettingsCard {
-                    FloatingShortcutSizeSlider("主按钮大小", bubbleSize) { bubbleSize = it }
-                    InsetDivider()
-                    ColorPickerRow(
-                        title = "主按钮颜色",
-                        summary = "圆形背景色",
-                        value = bubbleColor,
-                        onReset = { bubbleColor = FloatingShortcutSettings.DEFAULT_BUBBLE_COLOR }
-                    ) { bubbleColor = it.take(19) }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "副按钮") }
-            item {
-                SettingsCard {
-                    FloatingShortcutSizeSlider("副按钮大小", actionSize) { actionSize = it }
-                    InsetDivider()
-                    ColorPickerRow(
-                        title = "副按钮颜色",
-                        summary = "留空时跟随深浅色模式",
-                        value = actionColor,
-                        onReset = { actionColor = FloatingShortcutSettings.DEFAULT_ACTION_COLOR }
-                    ) { actionColor = it.take(19) }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "菜单名称") }
-            item {
-                SettingsCard {
-                    FloatingShortcutTextSizeSlider("菜单名称大小", labelTextSize) { labelTextSize = it }
-                    InsetDivider()
-                    ColorPickerRow(
-                        title = "菜单名称颜色",
-                        summary = "留空时跟随深浅色模式",
-                        value = labelColor,
-                        onReset = { labelColor = FloatingShortcutSettings.DEFAULT_LABEL_COLOR }
-                    ) { labelColor = it.take(19) }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "重置") }
-            item {
-                SettingsCard {
-                    ActionRow(
-                        title = "恢复默认外观",
-                        summary = "恢复按钮和菜单名称的默认外观",
-                        onClick = {
-                            bubbleSize = FloatingShortcutSettings.DEFAULT_BUBBLE_SIZE
-                            bubbleColor = FloatingShortcutSettings.DEFAULT_BUBBLE_COLOR
-                            actionSize = FloatingShortcutSettings.DEFAULT_ACTION_SIZE
-                            actionColor = FloatingShortcutSettings.DEFAULT_ACTION_COLOR
-                            labelTextSize = FloatingShortcutSettings.DEFAULT_LABEL_TEXT_SIZE
-                            labelColor = FloatingShortcutSettings.DEFAULT_LABEL_COLOR
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun FloatingShortcutTextSizeSlider(
-    title: String,
-    value: Int,
-    onValueChange: (Int) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(
-            text = "$title ${value}sp",
-            color = MiuixTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium
-        )
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onValueChange(it.toInt()) },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            valueRange = FloatingShortcutSettings.MIN_LABEL_TEXT_SIZE.toFloat()..
-                FloatingShortcutSettings.MAX_LABEL_TEXT_SIZE.toFloat(),
-            steps = FloatingShortcutSettings.MAX_LABEL_TEXT_SIZE -
-                FloatingShortcutSettings.MIN_LABEL_TEXT_SIZE - 1,
-            showKeyPoints = true,
-            keyPoints = listOf(10f, 12f, 14f, 16f, 18f, 20f, 24f)
-        )
-    }
-}
-
-@Composable
-internal fun FloatingShortcutSizeSlider(
-    title: String,
-    value: Int,
-    onValueChange: (Int) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(
-            text = "$title ${value}dp",
-            color = MiuixTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Medium
-        )
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onValueChange(it.toInt()) },
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            valueRange = FloatingShortcutSettings.MIN_BUTTON_SIZE.toFloat()..
-                FloatingShortcutSettings.MAX_BUTTON_SIZE.toFloat(),
-            steps = FloatingShortcutSettings.MAX_BUTTON_SIZE -
-                FloatingShortcutSettings.MIN_BUTTON_SIZE - 1,
-            showKeyPoints = true,
-            keyPoints = listOf(36f, 44f, 52f, 60f, 64f)
-        )
-    }
-}
-
-@Composable
-internal fun FloatingShortcutSettingsItemRow(
-    item: FloatingShortcutItem,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onEnabledChange: (Boolean) -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FloatingShortcutIconPreview(
-                if (isSystemInDarkTheme() && item.darkIconPath.isNotBlank()) item.darkIconPath else item.iconPath,
-                item.title,
-                isPluginAgent = item.actionType == FloatingShortcutSettings.ACTION_PLUGIN_AGENT,
-                defaultGlyph = FloatingShortcutGlyphs.forItem(item)
-            )
-            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(
-                    text = item.title,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = when (item.actionType) {
-                        FloatingShortcutSettings.ACTION_MODULE_SETTINGS -> "模块设置"
-                        FloatingShortcutSettings.ACTION_PLUGIN_AGENT -> "插件 Agent"
-                        else -> item.target
-                    },
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Switch(checked = item.enabled, onCheckedChange = onEnabledChange)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FloatingShortcutItemAction(NavIcons.MoveUp, "上移", canMoveUp, onMoveUp)
-            FloatingShortcutItemAction(NavIcons.MoveDown, "下移", canMoveDown, onMoveDown)
-            FloatingShortcutItemAction(NavIcons.Edit, "编辑", true, onEdit)
-            FloatingShortcutItemAction(NavIcons.Delete, "删除", true, onDelete, destructive = true)
-        }
-    }
-}
-
-@Composable
-internal fun FloatingShortcutItemAction(
-    icon: ImageVector,
-    description: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    destructive: Boolean = false
-) {
-    val color = when {
-        !enabled -> MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.35f)
-        destructive -> Color(0xFFD93025)
-        else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
-    }
-    Image(
-        imageVector = icon,
-        contentDescription = description,
-        colorFilter = ColorFilter.tint(color),
-        modifier = Modifier.padding(start = 4.dp).size(34.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(7.dp)
-    )
-}
-
-@Composable
-internal fun FloatingShortcutIconActionRow(
-    title: String,
-    iconPath: String,
-    defaultSummary: String,
-    onSelect: () -> Unit,
-    onReset: (() -> Unit)?
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FloatingShortcutIconPreview(iconPath, title)
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(text = title, color = MiuixTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-            Text(
-                text = if (iconPath.isBlank()) defaultSummary else File(iconPath).name,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        TextButton(
-            text = "选择",
-            onClick = onSelect,
-            colors = ButtonDefaults.textButtonColorsPrimary()
-        )
-        if (onReset != null) {
-            TextButton(
-                text = "默认",
-                onClick = onReset,
-                colors = ButtonDefaults.textButtonColorsPrimary()
-            )
-        }
-    }
-}
-
-@Composable
-internal fun FloatingShortcutIconPreview(
-    path: String,
-    description: String,
-    isPluginAgent: Boolean = false,
-    defaultGlyph: FloatingShortcutGlyph? = null
-) {
-    val previewSizePx = with(LocalDensity.current) { 40.dp.roundToPx() }
-    val bitmap = remember(path, previewSizePx) {
-        path.takeIf { it.isNotBlank() }?.let { decodeFavoriteImage(it, previewSizePx) }
-    }
-    val fallbackTint = MiuixTheme.colorScheme.onSecondaryVariant.toArgb()
-    Box(
-        modifier = Modifier.size(40.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MiuixTheme.colorScheme.secondaryVariant),
-        contentAlignment = Alignment.Center
-    ) {
-        if (bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = description,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else if (isPluginAgent) {
-            AndroidView(
-                factory = { viewContext ->
-                    ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_INSIDE }
-                },
-                update = { imageView ->
-                    imageView.contentDescription = description
-                    imageView.setImageDrawable(
-                        HchatAgentIconDrawable(fallbackTint, HchatAgentIconDrawable.Frame.CIRCLE)
-                    )
-                },
-                modifier = Modifier.size(26.dp)
-            )
-        } else if (defaultGlyph != null) {
-            AndroidView(
-                factory = { viewContext ->
-                    ImageView(viewContext).apply { scaleType = ImageView.ScaleType.CENTER_INSIDE }
-                },
-                update = { imageView ->
-                    imageView.contentDescription = description
-                    imageView.setImageDrawable(FloatingShortcutGlyphDrawable(defaultGlyph, fallbackTint))
-                },
-                modifier = Modifier.size(24.dp)
-            )
-        } else {
-            Image(
-                imageVector = NavIcons.Practical,
-                contentDescription = description,
-                colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onSecondaryVariant),
-                modifier = Modifier.size(22.dp)
-            )
-        }
-    }
-}
-
-@Composable
 internal fun QuickMarkReadMiuixPage(
     context: Context,
     provider: FeatureSettingsProvider,
@@ -11394,677 +9518,6 @@ internal fun AutoReplyMiuixPage(
         )
         }
     }
-}
-
-@Composable
-internal fun AutoMessageForwardMiuixPage(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    AutoMessageForwardSettingsUi.Page(context, provider, onBack)
-}
-
-internal object AutoMessageForwardSettingsUi {
-@Composable
-fun Page(
-    context: Context,
-    provider: FeatureSettingsProvider,
-    onBack: () -> Unit
-) {
-    val settings = remember { AutoMessageForwardSettings }
-    var enabled by remember { mutableStateOf(settings.isEnabled(context)) }
-    var rules by remember { mutableStateOf(settings.rules(context)) }
-    var route by remember { mutableStateOf(AutoMessageForwardRoute.MAIN) }
-    var draft by remember { mutableStateOf<AutoMessageForwardRule?>(null) }
-    var pickerField by remember { mutableStateOf<AutoMessageForwardContactField?>(null) }
-    var ruleQuery by remember { mutableStateOf("") }
-    val ruleListState = rememberLazyListState()
-    val editorListState = rememberLazyListState()
-
-    fun saveRules(next: List<AutoMessageForwardRule>) {
-        rules = next
-        settings.saveRules(context, next)
-    }
-
-    SettingsRouteTransition(
-        targetState = route,
-        label = "AutoMessageForwardRoute",
-        depthOf = {
-            when (it) {
-                AutoMessageForwardRoute.MAIN -> 0
-                AutoMessageForwardRoute.RULES -> 1
-                AutoMessageForwardRoute.EDITOR -> 2
-                AutoMessageForwardRoute.CONTACTS,
-                AutoMessageForwardRoute.MEMBERS,
-                AutoMessageForwardRoute.TYPES,
-                AutoMessageForwardRoute.REPLACEMENTS -> 3
-            }
-        }
-    ) { currentRoute ->
-        when (currentRoute) {
-            AutoMessageForwardRoute.MAIN -> AutoMessageForwardMainPage(
-                provider = provider,
-                enabled = enabled,
-                rules = rules,
-                onBack = onBack,
-                onEnabledChange = {
-                    enabled = it
-                    settings.setEnabled(context, it)
-                },
-                onOpenRules = { route = AutoMessageForwardRoute.RULES }
-            )
-            AutoMessageForwardRoute.RULES -> AutoMessageForwardRuleListPage(
-                rules = rules,
-                listState = ruleListState,
-                query = ruleQuery,
-                onQueryChange = { ruleQuery = it },
-                onBack = { route = AutoMessageForwardRoute.MAIN },
-                onAdd = {
-                    draft = settings.newRule(rules.size + 1)
-                    route = AutoMessageForwardRoute.EDITOR
-                },
-                onEdit = {
-                    draft = it
-                    route = AutoMessageForwardRoute.EDITOR
-                },
-                onToggle = { rule, checked ->
-                    saveRules(rules.map { if (it.id == rule.id) rule.copy(enabled = checked) else it })
-                },
-                onDelete = { rule ->
-                    saveRules(rules.filterNot { it.id == rule.id })
-                    Toast.makeText(context, "规则已删除", Toast.LENGTH_SHORT).show()
-                },
-                onBatchDelete = { selected ->
-                    val ids = selected.mapTo(HashSet()) { it.id }
-                    saveRules(rules.filterNot { it.id in ids })
-                    Toast.makeText(context, "已删除 ${selected.size} 条规则", Toast.LENGTH_SHORT).show()
-                }
-            )
-            AutoMessageForwardRoute.EDITOR -> {
-                val current = draft
-                if (current == null) {
-                    route = AutoMessageForwardRoute.RULES
-                } else {
-                    AutoMessageForwardRuleEditorPage(
-                        rule = current,
-                        listState = editorListState,
-                        onBack = { route = AutoMessageForwardRoute.RULES },
-                        onDraftChange = { draft = it },
-                        onPickContacts = { next, field ->
-                            draft = next
-                            pickerField = field
-                            route = AutoMessageForwardRoute.CONTACTS
-                        },
-                        onPickMembers = { next ->
-                            draft = next
-                            route = AutoMessageForwardRoute.MEMBERS
-                        },
-                        onPickTypes = { next ->
-                            draft = next
-                            route = AutoMessageForwardRoute.TYPES
-                        },
-                        onPickReplacementRules = { next ->
-                            draft = next
-                            route = AutoMessageForwardRoute.REPLACEMENTS
-                        },
-                        onSave = { saved ->
-                            val clean = saved.copy(
-                                name = saved.name.trim(),
-                                sourceMemberIds = retainAutoMessageForwardSourceMembers(
-                                    saved.sourceMemberIds,
-                                    saved.sourceIds
-                                )
-                            )
-                            when {
-                                clean.name.isBlank() -> Toast.makeText(context, "请输入规则名称", Toast.LENGTH_SHORT).show()
-                                clean.sourceIds.isEmpty() -> Toast.makeText(context, "请选择监听会话", Toast.LENGTH_SHORT).show()
-                                clean.targetIds.isEmpty() -> Toast.makeText(context, "请选择转发会话", Toast.LENGTH_SHORT).show()
-                                clean.messageKinds.isEmpty() -> Toast.makeText(context, "至少选择一种消息类型", Toast.LENGTH_SHORT).show()
-                                else -> {
-                                    saveRules(
-                                        if (rules.any { it.id == clean.id }) {
-                                            rules.map { if (it.id == clean.id) clean else it }
-                                        } else {
-                                            rules + clean
-                                        }
-                                    )
-                                    draft = null
-                                    Toast.makeText(context, "规则已保存", Toast.LENGTH_SHORT).show()
-                                    route = AutoMessageForwardRoute.RULES
-                                }
-                            }
-                        }
-                    )
-                }
-            }
-            AutoMessageForwardRoute.CONTACTS -> {
-                val current = draft
-                val field = pickerField
-                if (current == null || field == null) {
-                    route = AutoMessageForwardRoute.EDITOR
-                } else {
-                    val sources = field == AutoMessageForwardContactField.SOURCES
-                    val contactRequest = remember(current.id, field, current.sourceIds, current.targetIds) {
-                        ContactPickerRequest(
-                            title = if (sources) "选择监听会话" else "选择转发会话",
-                            mode = if (sources) ContactPickerMode.ALL_CHATS else ContactPickerMode.BOTH,
-                            multiSelect = true,
-                            existingValue = formatIds(if (sources) current.sourceIds else current.targetIds),
-                            onValue = { value ->
-                                val selected = parseIds(value)
-                                draft = if (sources) current.copy(
-                                    sourceIds = selected,
-                                    sourceMemberIds = retainAutoMessageForwardSourceMembers(current.sourceMemberIds, selected)
-                                )
-                                else current.copy(targetIds = selected)
-                                pickerField = null
-                                route = AutoMessageForwardRoute.EDITOR
-                            },
-                            enableLabels = true
-                        )
-                    }
-                    ContactPickerPage(
-                        context = context,
-                        request = contactRequest,
-                        onBack = {
-                            pickerField = null
-                            route = AutoMessageForwardRoute.EDITOR
-                        },
-                        onConfirm = { selected ->
-                            val value = formatIds(selected.map { it.id })
-                            val ids = parseIds(value)
-                            draft = if (sources) current.copy(
-                                sourceIds = ids,
-                                sourceMemberIds = retainAutoMessageForwardSourceMembers(current.sourceMemberIds, ids)
-                            )
-                            else current.copy(targetIds = ids)
-                            pickerField = null
-                            route = AutoMessageForwardRoute.EDITOR
-                        }
-                    )
-                }
-            }
-            AutoMessageForwardRoute.MEMBERS -> {
-                val current = draft
-                val sourceGroups = current?.sourceIds.orEmpty().filterTo(linkedSetOf(), ::isAutoMessageForwardGroupId)
-                if (current == null || sourceGroups.isEmpty()) {
-                    route = AutoMessageForwardRoute.EDITOR
-                } else {
-                    val request = remember(current.id, current.sourceMemberIds, sourceGroups) {
-                        GroupMemberPickerRequest(
-                            title = "选择监听群成员",
-                            existingValue = formatGroupMemberEntries(current.sourceMemberIds),
-                            onValue = {},
-                            allowedGroupIds = sourceGroups
-                        )
-                    }
-                    GroupMemberPickerPage(
-                        context = context,
-                        request = request,
-                        onBack = { route = AutoMessageForwardRoute.EDITOR },
-                        onConfirm = { entries ->
-                            draft = current.copy(sourceMemberIds = entries.toSet())
-                            Toast.makeText(context, "已选择 ${entries.size} 个群成员", Toast.LENGTH_SHORT).show()
-                            route = AutoMessageForwardRoute.EDITOR
-                        }
-                    )
-                }
-            }
-            AutoMessageForwardRoute.TYPES -> {
-                val current = draft
-                if (current == null) {
-                    route = AutoMessageForwardRoute.EDITOR
-                } else {
-                    AutoMessageForwardTypePickerPage(
-                        selectedKinds = current.messageKinds,
-                        onBack = { route = AutoMessageForwardRoute.EDITOR },
-                        onConfirm = {
-                            draft = current.copy(messageKinds = it)
-                            route = AutoMessageForwardRoute.EDITOR
-                        }
-                    )
-                }
-            }
-            AutoMessageForwardRoute.REPLACEMENTS -> {
-                val current = draft
-                if (current == null) {
-                    route = AutoMessageForwardRoute.EDITOR
-                } else {
-                    KeywordReplacementRulesPage(
-                        context = context,
-                        initialRules = current.keywordReplacements,
-                        onBack = { route = AutoMessageForwardRoute.EDITOR },
-                        onSave = { updated ->
-                            draft = current.copy(keywordReplacements = updated)
-                            Toast.makeText(context, "替换规则已保存", Toast.LENGTH_SHORT).show()
-                            route = AutoMessageForwardRoute.EDITOR
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AutoMessageForwardMainPage(
-    provider: FeatureSettingsProvider,
-    enabled: Boolean,
-    rules: List<AutoMessageForwardRule>,
-    onBack: () -> Unit,
-    onEnabledChange: (Boolean) -> Unit,
-    onOpenRules: () -> Unit
-) {
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = provider.title(),
-        largeTitle = provider.title(),
-        scrollBehavior = scrollBehavior,
-        bottomBar = { BottomActionBar("返回", onBack) }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
-                bottom = padding.calculateBottomPadding() + 84.dp
-            )
-        ) {
-            item { SmallTitle(text = "消息自动转发") }
-            item {
-                SettingsCard {
-                    SwitchRow(
-                        checked = enabled,
-                        title = "启用消息自动转发",
-                        summary = "默认不转发自己发送的消息，可在每条规则中单独开启",
-                        onCheckedChange = onEnabledChange
-                    )
-                    InsetDivider()
-                    ActionRow(
-                        title = "转发规则",
-                        summary = if (rules.isEmpty()) "暂无规则" else "${rules.size} 条规则，${rules.count { it.enabled }} 条启用",
-                        onClick = onOpenRules
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AutoMessageForwardRuleListPage(
-    rules: List<AutoMessageForwardRule>,
-    listState: LazyListState,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onBack: () -> Unit,
-    onAdd: () -> Unit,
-    onEdit: (AutoMessageForwardRule) -> Unit,
-    onToggle: (AutoMessageForwardRule, Boolean) -> Unit,
-    onDelete: (AutoMessageForwardRule) -> Unit,
-    onBatchDelete: (List<AutoMessageForwardRule>) -> Unit
-) {
-    val context = LocalContext.current
-    var batchDeleteMode by remember { mutableStateOf(false) }
-    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
-    val visible = rules.filter { rule ->
-        val lower = query.trim().lowercase(Locale.US)
-        lower.isBlank() ||
-            rule.name.lowercase(Locale.US).contains(lower) ||
-            rule.sourceIds.any { it.lowercase(Locale.US).contains(lower) } ||
-            rule.sourceMemberIds.any { it.lowercase(Locale.US).contains(lower) } ||
-            rule.targetIds.any { it.lowercase(Locale.US).contains(lower) } ||
-            autoMessageForwardRuleSummary(rule).lowercase(Locale.US).contains(lower)
-    }
-    val visibleIds = visible.mapTo(LinkedHashSet()) { it.id }
-    val selected = rules.filter { it.id in selectedIds }
-    val allVisibleSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = "转发规则",
-        largeTitle = "转发规则",
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            if (batchDeleteMode) {
-                BottomActionBar(
-                    primaryText = "删除所选（${selected.size}）",
-                    onPrimaryClick = {
-                        if (selected.isEmpty()) Toast.makeText(context, "请先选择规则", Toast.LENGTH_SHORT).show()
-                        else showDeleteConfirm = true
-                    },
-                    secondaryText = "取消",
-                    onSecondaryClick = {
-                        batchDeleteMode = false
-                        selectedIds = emptySet()
-                    },
-                    middleText = if (visibleIds.isEmpty()) null else if (allVisibleSelected) "取消全选" else "全选",
-                    onMiddleClick = if (visibleIds.isEmpty()) null else {
-                        {
-                            selectedIds = if (allVisibleSelected) selectedIds - visibleIds else selectedIds + visibleIds
-                        }
-                    }
-                )
-            } else {
-                BottomActionBar(
-                    primaryText = "新增规则",
-                    onPrimaryClick = onAdd,
-                    secondaryText = "返回",
-                    onSecondaryClick = onBack,
-                    middleText = if (rules.isEmpty()) null else "批量删除",
-                    onMiddleClick = if (rules.isEmpty()) null else {
-                        {
-                            batchDeleteMode = true
-                            selectedIds = emptySet()
-                        }
-                    }
-                )
-            }
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 84.dp)
-        ) {
-            item {
-                SettingsCard {
-                    InputRow("搜索", "按规则名、会话、群成员或消息类型筛选", query, onValueChange = onQueryChange)
-                }
-            }
-            if (visible.isEmpty()) {
-                item { SettingsCard { EmptyText("暂无规则") } }
-            } else {
-                visible.forEachIndexed { index, rule ->
-                    item {
-                        SmallTitle(
-                            modifier = Modifier.padding(top = if (index == 0) 10.dp else 18.dp),
-                            text = "规则 ${index + 1}"
-                        )
-                    }
-                    item {
-                        SettingsCard {
-                            if (batchDeleteMode) {
-                                OptionChoiceRow(
-                                    item = OptionItem(rule.name.ifBlank { "未命名规则" }, index, autoMessageForwardRuleSummary(rule)),
-                                    selected = rule.id in selectedIds,
-                                    onClick = {
-                                        selectedIds = if (rule.id in selectedIds) selectedIds - rule.id else selectedIds + rule.id
-                                    }
-                                )
-                            } else {
-                                SwitchRow(
-                                    checked = rule.enabled,
-                                    title = rule.name.ifBlank { "未命名规则" },
-                                    summary = autoMessageForwardRuleSummary(rule),
-                                    onCheckedChange = { onToggle(rule, it) }
-                                )
-                                InsetDivider()
-                                ActionRow("编辑", "修改监听会话、转发会话和消息类型") { onEdit(rule) }
-                                InsetDivider()
-                                ActionRow("删除", "移除此规则") { onDelete(rule) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    BatchDeleteConfirmDialog(
-        show = showDeleteConfirm,
-        message = "将删除已选的 ${selected.size} 条转发规则，此操作不可撤销。",
-        labels = selected.map { it.name.ifBlank { "未命名规则" } },
-        onDismiss = { showDeleteConfirm = false },
-        onConfirm = {
-            val targets = selected
-            showDeleteConfirm = false
-            batchDeleteMode = false
-            selectedIds = emptySet()
-            onBatchDelete(targets)
-        }
-    )
-}
-
-@Composable
-internal fun AutoMessageForwardRuleEditorPage(
-    rule: AutoMessageForwardRule,
-    listState: LazyListState,
-    onBack: () -> Unit,
-    onDraftChange: (AutoMessageForwardRule) -> Unit,
-    onPickContacts: (AutoMessageForwardRule, AutoMessageForwardContactField) -> Unit,
-    onPickMembers: (AutoMessageForwardRule) -> Unit,
-    onPickTypes: (AutoMessageForwardRule) -> Unit,
-    onPickReplacementRules: (AutoMessageForwardRule) -> Unit,
-    onSave: (AutoMessageForwardRule) -> Unit
-) {
-    val context = LocalContext.current
-    val current = rule
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = "编辑转发规则",
-        largeTitle = "编辑转发规则",
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
-                primaryText = "保存",
-                onPrimaryClick = { onSave(current) },
-                secondaryText = "返回",
-                onSecondaryClick = onBack
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 84.dp)
-        ) {
-            item { SmallTitle(text = "基础") }
-            item {
-                SettingsCard {
-                    SwitchRow(current.enabled, "启用规则", "关闭后保留配置但不触发") { onDraftChange(current.copy(enabled = it)) }
-                    InsetDivider()
-                    SwitchRow(current.forwardOwnMessages, "转发自己发送的消息", "默认关闭；模块自动转发的消息不会再次触发") {
-                        onDraftChange(current.copy(forwardOwnMessages = it))
-                    }
-                    InsetDivider()
-                    SwitchRow(current.followSourceRecall, "跟随原消息撤回", "原消息撤回后，撤回该规则自动转发的消息") {
-                        onDraftChange(current.copy(followSourceRecall = it))
-                    }
-                    InsetDivider()
-                    InputRow("规则名称", "用于列表里识别规则", current.name) { onDraftChange(current.copy(name = it)) }
-                    InsetDivider()
-                    SwitchRow(current.delayEnabled, "延迟发送", "开启后按设置时间等待再转发") {
-                        onDraftChange(current.copy(delayEnabled = it))
-                    }
-                    if (current.delayEnabled) {
-                        InsetDivider()
-                        NumberInputRow("延迟时间", "单位秒，0 表示立即发送", current.delaySeconds.toString()) {
-                            onDraftChange(current.copy(delaySeconds = it.toLongOrNull()?.coerceAtLeast(0L) ?: 0L))
-                        }
-                    }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "会话") }
-            item {
-                SettingsCard {
-                    ActionRow("监听会话", autoMessageForwardIdSummary(current.sourceIds, "未选择")) {
-                        onPickContacts(current, AutoMessageForwardContactField.SOURCES)
-                    }
-                    InsetDivider()
-                    ActionRow(
-                        "群成员范围",
-                        if (current.sourceMemberIds.isEmpty()) "不限群成员" else "已选择 ${current.sourceMemberIds.size} 个群成员"
-                    ) {
-                        if (current.sourceIds.none(::isAutoMessageForwardGroupId)) {
-                            Toast.makeText(context, "请先选择监听群聊", Toast.LENGTH_SHORT).show()
-                        } else {
-                            onPickMembers(current)
-                        }
-                    }
-                    InsetDivider()
-                    ActionRow("转发会话", autoMessageForwardIdSummary(current.targetIds, "未选择")) {
-                        onPickContacts(current, AutoMessageForwardContactField.TARGETS)
-                    }
-                }
-            }
-            item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "消息类型") }
-            item {
-                SettingsCard {
-                    ActionRow("选择消息类型", autoMessageForwardTypeSummary(current.messageKinds)) {
-                        onPickTypes(current)
-                    }
-                    InsetDivider()
-                    SwitchRow(current.includeKeywordsEnabled, "包含关键词", "开启后仅转发命中关键词的消息") {
-                        onDraftChange(current.copy(includeKeywordsEnabled = it))
-                    }
-                    if (current.includeKeywordsEnabled) {
-                        InsetDivider()
-                        InputRow("包含关键词内容", "多个关键词用 |、逗号或换行分隔", current.includeKeywords, minLines = 2) {
-                            onDraftChange(current.copy(includeKeywords = it))
-                        }
-                    }
-                    InsetDivider()
-                    SwitchRow(current.excludeKeywordsEnabled, "排除关键词", "开启后不转发命中关键词的消息") {
-                        onDraftChange(current.copy(excludeKeywordsEnabled = it))
-                    }
-                    if (current.excludeKeywordsEnabled) {
-                        InsetDivider()
-                        InputRow("排除关键词内容", "多个关键词用 |、逗号或换行分隔", current.excludeKeywords, minLines = 2) {
-                            onDraftChange(current.copy(excludeKeywords = it))
-                        }
-                    }
-                    InsetDivider()
-                    SwitchRow(current.replaceKeywordsEnabled, "替换关键词", "转发普通文字前按多条规则替换正文") {
-                        onDraftChange(current.copy(replaceKeywordsEnabled = it))
-                    }
-                    if (current.replaceKeywordsEnabled) {
-                        InsetDivider()
-                        ActionRow(
-                            "替换规则",
-                            if (current.keywordReplacements.isEmpty()) {
-                                "暂无规则"
-                            } else {
-                                "已设置 ${current.keywordReplacements.size} 条规则"
-                            }
-                        ) {
-                            onPickReplacementRules(current)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun AutoMessageForwardTypePickerPage(
-    selectedKinds: Set<String>,
-    onBack: () -> Unit,
-    onConfirm: (Set<String>) -> Unit
-) {
-    var selected by remember(selectedKinds) { mutableStateOf(selectedKinds) }
-    val options = autoMessageForwardTypeOptions()
-    val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
-    PageScaffold(
-        title = "选择消息类型",
-        largeTitle = "选择消息类型",
-        scrollBehavior = scrollBehavior,
-        bottomBar = {
-            BottomActionBar(
-                primaryText = "保存",
-                onPrimaryClick = { onConfirm(selected) },
-                secondaryText = "返回",
-                onSecondaryClick = onBack,
-                middleText = if (selected.size == options.size) "取消全选" else "全选",
-                onMiddleClick = {
-                    selected = if (selected.size == options.size) emptySet() else options.mapTo(LinkedHashSet()) { it.first }
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-            state = listState,
-            contentPadding = PaddingValues(top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 84.dp)
-        ) {
-            item {
-                SettingsCard {
-                    options.forEachIndexed { index, option ->
-                        if (index > 0) InsetDivider()
-                        SwitchRow(
-                            checked = option.first in selected,
-                            title = option.second,
-                            summary = option.third
-                        ) {
-                            selected = if (it) selected + option.first else selected - option.first
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-internal fun autoMessageForwardRuleSummary(rule: AutoMessageForwardRule): String {
-    return buildString {
-        append("监听 ${rule.sourceIds.size} 个会话 → 转发到 ${rule.targetIds.size} 个会话 · ${autoMessageForwardTypeSummary(rule.messageKinds)}")
-        if (rule.sourceMemberIds.isNotEmpty()) append(" · 指定 ${rule.sourceMemberIds.size} 个群成员")
-        if (rule.forwardOwnMessages) append(" · 含自己发送")
-        if (rule.followSourceRecall) append(" · 跟随撤回")
-        if (rule.delayEnabled && rule.delaySeconds > 0L) append(" · 延迟 ${rule.delaySeconds} 秒")
-        if ((rule.includeKeywordsEnabled && rule.includeKeywords.isNotBlank()) ||
-            (rule.excludeKeywordsEnabled && rule.excludeKeywords.isNotBlank()) ||
-            (rule.replaceKeywordsEnabled && rule.keywordReplacements.isNotEmpty())
-        ) {
-            append(" · 已设置关键词")
-        }
-    }
-}
-
-internal fun autoMessageForwardIdSummary(ids: Set<String>, empty: String): String {
-    return if (ids.isEmpty()) empty else "已选择 ${ids.size} 个会话"
-}
-
-internal fun retainAutoMessageForwardSourceMembers(
-    memberIds: Set<String>,
-    sourceIds: Set<String>
-): Set<String> = memberIds.filterTo(linkedSetOf()) { it.substringBefore('/') in sourceIds }
-
-internal fun isAutoMessageForwardGroupId(value: String): Boolean =
-    value.endsWith("@chatroom") || value.endsWith("@im.chatroom")
-
-internal fun autoMessageForwardTypeSummary(kinds: Set<String>): String {
-    val options = autoMessageForwardTypeOptions().associate { it.first to it.second }
-    val labels = kinds.mapNotNull { options[it] }
-    return when {
-        labels.isEmpty() -> "未选择"
-        labels.size == options.size -> "全部支持类型"
-        labels.size <= 3 -> labels.joinToString("、")
-        else -> "${labels.take(3).joinToString("、")}等 ${labels.size} 类"
-    }
-}
-
-internal fun autoMessageForwardTypeOptions(): List<Triple<String, String, String>> {
-    return listOf(
-        Triple(WeChatMessageObserveApi.Kind.TEXT, "文字", "普通文字消息"),
-        Triple(WeChatMessageObserveApi.Kind.IMAGE, "图片", "图片消息"),
-        Triple(WeChatMessageObserveApi.Kind.VOICE, "语音", "语音消息"),
-        Triple(WeChatMessageObserveApi.Kind.VIDEO, "视频", "视频消息"),
-        Triple(WeChatMessageObserveApi.Kind.EMOJI, "表情", "动画表情消息"),
-        Triple(WeChatMessageObserveApi.Kind.QUOTE, "引用", "引用消息"),
-        Triple(WeChatMessageObserveApi.Kind.FILE, "文件", "已下载到本地的文件"),
-        Triple(WeChatMessageObserveApi.Kind.LINK, "链接", "网页链接卡片"),
-        Triple(WeChatMessageObserveApi.Kind.MUSIC, "音乐", "音乐卡片"),
-        Triple(WeChatMessageObserveApi.Kind.APP, "小程序及卡片", "其它可转发的应用消息"),
-        Triple(WeChatMessageObserveApi.Kind.LOCATION, "位置", "位置消息"),
-        Triple(WeChatMessageObserveApi.Kind.SHARE_CARD, "名片", "联系人名片"),
-        Triple(WeChatMessageObserveApi.Kind.NOTE, "聊天记录", "聊天记录等笔记消息"),
-        Triple(WeChatMessageObserveApi.Kind.VIDEO_NUMBER_VIDEO, "视频号", "视频号消息")
-    )
-}
 }
 
 @Composable
@@ -12910,9 +10363,6 @@ internal fun AutoReplyAiPage(context: Context, sp: SharedPreferences, onBack: ()
     var xiaozhiMusicMcp by remember { mutableStateOf(settings.xiaozhiConfig().musicMcpEnabled) }
     var xiaozhiMcpBridge by remember { mutableStateOf(settings.xiaozhiConfig().mcpBridgeEnabled) }
     var xiaozhiMcpEndpoint by remember { mutableStateOf(settings.xiaozhiConfig().mcpEndpointUrl) }
-    var xiaozhiMcpKugouEnabled by remember { mutableStateOf(settings.xiaozhiConfig().mcpKugouEnabled) }
-    var xiaozhiMcpKugouPluginId by remember { mutableStateOf(settings.xiaozhiConfig().mcpKugouPluginId) }
-    var xiaozhiMcpKugouFunction by remember { mutableStateOf(settings.xiaozhiConfig().mcpKugouFunctionName) }
     var xiaozhiMcpReadySeconds by remember { mutableStateOf(settings.xiaozhiConfig().mcpReadySeconds.toString()) }
     var xiaozhiMcpIdleSeconds by remember { mutableStateOf(settings.xiaozhiConfig().mcpIdleSeconds.toString()) }
     var xiaozhiMcpStatus by remember { mutableStateOf(XiaozhiMcpStatus(false, "未查询", "点击刷新查询小智控制台")) }
@@ -12973,9 +10423,6 @@ internal fun AutoReplyAiPage(context: Context, sp: SharedPreferences, onBack: ()
             musicMcpEnabled = xiaozhiMusicMcp,
             mcpBridgeEnabled = xiaozhiMcpBridge,
             mcpEndpointUrl = xiaozhiMcpEndpoint,
-            mcpKugouEnabled = xiaozhiMcpKugouEnabled,
-            mcpKugouPluginId = xiaozhiMcpKugouPluginId,
-            mcpKugouFunctionName = xiaozhiMcpKugouFunction,
             mcpReadySeconds = xiaozhiMcpReadySeconds.toIntOrNull()?.coerceIn(1, 30)
                 ?: AutoReplySettings.DEFAULT_XIAOZHI_MCP_READY_SECONDS,
             mcpIdleSeconds = xiaozhiMcpIdleSeconds.toIntOrNull()?.coerceIn(10, 600)
@@ -13483,27 +10930,6 @@ internal fun AutoReplyAiPage(context: Context, sp: SharedPreferences, onBack: ()
                                     "空闲多少秒后断开 MCP，默认 90，可填 10-600",
                                     xiaozhiMcpIdleSeconds
                                 ) { xiaozhiMcpIdleSeconds = it.filter { ch -> ch.isDigit() }.take(3) }
-                                InsetDivider()
-                                SwitchRow(
-                                    checked = xiaozhiMcpKugouEnabled,
-                                    title = "调用点歌工具",
-                                    summary = "让小智理解自然语言后调用本地点歌插件发送音乐卡片",
-                                    onCheckedChange = { xiaozhiMcpKugouEnabled = it }
-                                )
-                                if (xiaozhiMcpKugouEnabled) {
-                                    InsetDivider()
-                                    InputRow(
-                                        "点歌插件ID",
-                                        "例如 QQ点歌",
-                                        xiaozhiMcpKugouPluginId
-                                    ) { xiaozhiMcpKugouPluginId = it }
-                                    InsetDivider()
-                                    InputRow(
-                                        "点歌函数名",
-                                        "例如 queryKugouMusic",
-                                        xiaozhiMcpKugouFunction
-                                    ) { xiaozhiMcpKugouFunction = it }
-                                }
                             }
                         }
                         item { SmallTitle(modifier = Modifier.padding(top = 10.dp), text = "运行状态") }
