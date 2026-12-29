@@ -13,6 +13,7 @@ internal object ConversationPriorityStore {
 
     @Volatile private var current: Map<String, Int> = emptyMap()
     @Volatile private var initialized = false
+    @Volatile private var loadedAccount: String = ""
 
     fun enabled(context: Context): Boolean =
         HchatStorage.preferences(context, PREFS_NAME).getBoolean(KEY_ENABLE, DEFAULT_ENABLE)
@@ -22,16 +23,19 @@ internal object ConversationPriorityStore {
     fun priority(talker: String): Int = current[talker] ?: 0
 
     fun ensureLoaded(context: Context) {
-        if (initialized) return
         val account = ConversationGroupStore.accountKey()
+        // accountKey 在宿主切换页面/账号初始化期间可能短暂为空；不要把已有内存优先级清空。
         if (account.isBlank()) return
+        if (initialized && loadedAccount == account) return
         load(context)
     }
 
     fun load(context: Context) {
         val account = ConversationGroupStore.accountKey()
-        current = if (account.isBlank()) emptyMap() else read(context, account)
+        if (account.isBlank()) return
+        current = read(context, account)
         initialized = true
+        loadedAccount = account
     }
 
     fun setPriority(context: Context, talker: String, value: Int): Boolean {
@@ -48,6 +52,7 @@ internal object ConversationPriorityStore {
         ) return false
         current = next
         initialized = true
+        loadedAccount = account
         return true
     }
 

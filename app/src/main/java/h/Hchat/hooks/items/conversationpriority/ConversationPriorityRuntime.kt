@@ -46,9 +46,10 @@ internal class ConversationPriorityRuntime(
     fun install(): Boolean {
         if (installed) return true
         ConversationPriorityStore.load(context.hostContext())
-        val comparatorInstalled = installComparator()
+        val comparatorInstalled = installComparator() || installConversationItemComparator()
         val menuInstalled = installMenu()
-        // 8.0.81 已无满足条件的 compareTo 比较器；改用主列表 SQL 优先级排序 + MvvmList 重排。
+        // 低版本优先走现有 compareTo 比较器；8.0.81 首页会话条目走 zt5.a0，需额外安装条目比较器。
+        // 两者都不可用时才回退主列表 SQL 优先级排序 + MvvmList 重排。
         val sqlPathInstalled = if (!comparatorInstalled) installSqlPriorityPath() else false
         val sortInstalled = comparatorInstalled || sqlPathInstalled
         if (sortInstalled && menuInstalled) installed = true
@@ -102,6 +103,25 @@ internal class ConversationPriorityRuntime(
         })
         true
     }.onFailure { logger("会话优先级比较器 Hook 安装失败", it) }.getOrDefault(false)
+
+    /**
+     * 8.0.81 首页 RecyclerView 的会话条目是 zt5.a0，其 d 字段是 m4（父类 tm.j2
+     * 提供 field_flag / field_username），不是 l4。按原生 compareTo 相同方向覆写优先级，
+     * 让优先级在列表自然排序时生效，不再依赖旧 ListView 适配器的 notifyDataSetChanged。
+     */
+    private fun installConversationItemComparator(): Boolean = runCatching {
+        val clazz = context.hostClassLoader().loadClass("zt5.a0") ?: return false
+        val method = KavaReflector.declaredMethods(clazz).firstOrNull { candidate ->
+            candidate.name == "compareTo" && candidate.parameterCount == 1 &&
+                candidate.parameterTypes[0] == Any::class.java &&
+                candidate.returnType == Integer.TYPE
+        } ?: return false
+        hook(method, object : HookCallback {
+            override fun before(param: HookParam) {
+                applyPriorityOrder(param)
+            }
+        })
+    }.onFailure { logger("会话优先级条目比较器 Hook 安装失败", it) }.getOrDefault(false)
 
     // ===== 8.0.81：SQL 优先级排序 + MvvmList 重排（替代已不存在的 compareTo 比较器） =====
 
@@ -257,9 +277,9 @@ internal class ConversationPriorityRuntime(
 
     private fun applyPriorityOrder(param: HookParam) {
         if (!ConversationPriorityStore.enabled(context.hostContext())) return
+        ConversationPriorityStore.ensureLoaded(context.hostContext())
         val current = param.thisObject ?: return
         val other = param.args?.firstOrNull() ?: return
-        ConversationPriorityStore.ensureLoaded(context.hostContext())
         val priorities = ConversationPriorityStore.current()
         if (priorities.isEmpty()) return
         val currentConversation = conversationOf(current) ?: return
@@ -390,7 +410,7 @@ internal class ConversationPriorityRuntime(
         var current: Class<*>? = item.javaClass
         while (current != null && current != Any::class.java) {
             for (field in KavaReflector.declaredFields(current)) {
-                if (field.type.name == "com.tencent.mm.storage.l4") {
+                if (field.type.name in CONVERSATION_FIELD_TYPES) {
                     return KavaReflector.readField(field, item)
                 }
             }
@@ -440,6 +460,7 @@ internal class ConversationPriorityRuntime(
 
     private companion object {
         const val MENU_ITEM_ID = 0x48435052
+        val CONVERSATION_FIELD_TYPES = setOf("com.tencent.mm.storage.l4", "com.tencent.mm.storage.m4")
         const val PINNED_FLAG = 1L shl 62
         private val SQL_WRAPPER_CLASSES = arrayOf("ym5.d0", "ym5.b0", "md3.l")
         private val ORDER_BY_WITH_TIME = Regex("(?i)order\\s+by\\s+flag\\s+desc\\s*,\\s*conversationTime\\s+desc")

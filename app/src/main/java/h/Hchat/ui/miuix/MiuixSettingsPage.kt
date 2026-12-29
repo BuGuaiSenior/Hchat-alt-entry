@@ -3896,7 +3896,7 @@ internal fun featureSubSearchTerms(featureId: String): List<String> {
             "小智", "小智AI", "小智回复", "小智语音", "小智语音回复", "小智文字回复", "唤醒词", "语音输入", "TTS",
             "Hermes Agent", "Hermes", "智聊AI", "上下文", "固定ID", "清空上下文", "智谱", "模型", "Agent", "角色", "语音角色", "好友自动化", "新好友打招呼"
         )
-        AdvancedPinFeature.ID -> listOf("高级置顶", "取消高级置顶", "会话置顶", "置顶会话", "置顶聊天")
+        AdvancedPinFeature.ID -> listOf("高级置顶", "取消高级置顶", "会话置顶", "置顶会话", "置顶聊天", "公众号置顶", "服务号置顶", "文件传输助手置顶")
         AutoMessageForwardFeature.ID -> listOf(
             "消息自动转发", "自动转发消息", "转发规则", "监听会话", "转发到", "好友", "群聊", "公众号",
             "文字", "图片", "语音", "视频", "表情", "文件", "链接", "音乐", "小程序", "关键词", "包含关键词", "排除关键词", "替换关键词", "替换规则"
@@ -5603,7 +5603,7 @@ internal fun AdvancedPinMiuixPage(
                         sp,
                         AdvancedPinSettings.KEY_ENABLE,
                         "高级置顶",
-                        "长按会话后选择“高级置顶”，可置顶到微信原生置顶会话之上；再次选择可取消",
+                        "长按任意会话后选择“高级置顶”，可置顶到微信原生置顶会话之上；公众号、文件传输助手、服务号等均支持，再次选择可取消",
                         AdvancedPinSettings.DEFAULT_ENABLE
                     )
                 }

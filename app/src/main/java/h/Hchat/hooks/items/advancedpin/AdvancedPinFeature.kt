@@ -140,17 +140,14 @@ private class AdvancedPinRuntime(
             .filter { Activity::class.java.isAssignableFrom(it.type) }
             .mapNotNull { KavaReflector.readField(it, listener) as? Activity }
             .firstOrNull() ?: return null
-        val contacts = WeChatApis.contacts() ?: return null
+        val conversations = WeChatApis.conversations() ?: return null
         val talker = fields.asSequence()
             .filter { it.type == String::class.java }
             .mapNotNull { KavaReflector.readField(it, listener) as? String }
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .firstOrNull { value ->
-                runCatching {
-                    contacts.isFriend(value) ||
-                        (contacts.isGroup(value) && contacts.getContact(value)?.isGroup() == true)
-                }.getOrDefault(false)
+                runCatching { conversations.getConversation(value) != null }.getOrDefault(false)
             } ?: return null
         return PinTarget(activity, talker)
     }

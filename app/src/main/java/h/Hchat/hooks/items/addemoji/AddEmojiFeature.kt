@@ -189,18 +189,22 @@ private class AddEmojiRuntime(
             return emptyList()
         }
         val paths = ArrayList<String>(2)
-        runCatching { images.resolveBestAvailablePath(message) }
-            .onFailure { logger("解析图片最佳路径失败", it) }
-            .getOrNull()
-            ?.takeIf { it.isNotBlank() }
-            ?.let(paths::add)
-        val token = readString(message, "getImgPath", "field_imgPath", "imgPath")
-        if (token.isNotBlank()) {
-            runCatching { images.resolvePathToken(token) }
-                .onFailure { logger("按路径标识解析原图失败", it) }
+        fun addPath(action: String, resolve: () -> String?) {
+            runCatching(resolve)
+                .onFailure { logger("解析图片路径失败: $action", it) }
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
-                ?.let(paths::add)
+                ?.let { path -> if (path !in paths) paths.add(path) }
+        }
+        addPath("最佳路径") { images.resolveBestAvailablePath(message) }
+        val token = readString(message, "getImgPath", "field_imgPath", "imgPath")
+        if (token.isNotBlank()) {
+            addPath("消息原图") { images.resolvePathToken(message, token) }
+        }
+        // 部分图片消息没有 imgPath，或原图路径只在 message 对应的图片记录中，不能因为 token 为空就放弃。
+        addPath("消息图片记录") { images.resolvePathToken(message, "") }
+        if (token.isNotBlank()) {
+            addPath("路径标识") { images.resolvePathToken(token) }
         } else {
             diag("path-token", "消息里没有图片路径标识，可能还没下载原图")
         }

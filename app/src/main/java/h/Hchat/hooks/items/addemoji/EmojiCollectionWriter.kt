@@ -89,8 +89,12 @@ internal class EmojiCollectionWriter(
                     var loaded: Pair<String, PreparedPayload>? = null
                     for (candidate in paths) {
                         try {
-                            loaded = candidate to loadPayload(candidate)
-                            break
+                            val payload = loadPayload(candidate)
+                            // 同一张图的最佳路径可能是 120px 缩略图；继续检查其它候选，按原图分辨率取最优，
+                            // 不能拿到第一个能解码的缩略图就直接落库。
+                            if (loaded == null || isBetterPayload(payload, loaded.second)) {
+                                loaded = candidate to payload
+                            }
                         } catch (error: SaveFailure) {
                             if (firstFailure == null) firstFailure = error
                             logger("表情候选图片不可用: ${readableCause(error.cause ?: error)}", error)
@@ -162,8 +166,27 @@ internal class EmojiCollectionWriter(
     private fun loadPayload(imagePath: String): PreparedPayload = stage("读取和预处理图片") {
         val source = File(imagePath)
         check(source.isFile && source.length() > 0L) { "图片文件不存在" }
-        preparePayload(source.readBytes())
+        preparePayload(decodeWxgf(source.readBytes()))
     }
+
+    /**
+     * 微信收到的原图可能是 WXGF 私有格式（文件头 wxgf），Android BitmapFactory 无法直接解码。
+     * 此时唯一可解码的候选通常只剩 120px 缩略图，直接保存会严重模糊。调用微信自带的
+     * MMWXGFJNI.nativeWxam2PicBuf 转成标准 JPEG/PNG 字节后再走统一的尺寸与体积处理。
+     */
+    private fun decodeWxgf(data: ByteArray): ByteArray {
+        if (!isWxgf(data)) return data
+        return runCatching {
+            val clazz = context.hostClassLoader().loadClass("com.tencent.mm.plugin.gif.MMWXGFJNI")
+            val method = clazz.getDeclaredMethod("nativeWxam2PicBuf", ByteArray::class.java)
+            method.isAccessible = true
+            (method.invoke(null, data) as? ByteArray)?.takeIf { it.isNotEmpty() } ?: data
+        }.onFailure { logger("WXGF 原图转码失败，尝试其它候选", it) }.getOrDefault(data)
+    }
+
+    private fun isWxgf(data: ByteArray): Boolean = data.size >= 4 &&
+        data[0] == 0x77.toByte() && data[1] == 0x78.toByte() &&
+        data[2] == 0x67.toByte() && data[3] == 0x66.toByte()
 
     private fun addImageSync(imagePath: String, preloaded: PreparedPayload? = null): Result {
         val payload = preloaded ?: loadPayload(imagePath)
@@ -770,14 +793,27 @@ internal class EmojiCollectionWriter(
 
     // ------------------------------------------------------------------ 图片与错误处理
 
-    private data class PreparedPayload(val bytes: ByteArray, val width: Int, val height: Int)
+    private data class PreparedPayload(
+        val bytes: ByteArray,
+        val width: Int,
+        val height: Int,
+        val sourceWidth: Int,
+        val sourceHeight: Int
+    )
+
+    private fun isBetterPayload(candidate: PreparedPayload, current: PreparedPayload): Boolean {
+        val candidateArea = candidate.sourceWidth.toLong() * candidate.sourceHeight
+        val currentArea = current.sourceWidth.toLong() * current.sourceHeight
+        if (candidateArea != currentArea) return candidateArea > currentArea
+        return candidate.bytes.size > current.bytes.size
+    }
 
     private fun preparePayload(data: ByteArray): PreparedPayload {
         val probe = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, probe)
         check(probe.outWidth > 0 && probe.outHeight > 0) { "图片格式无法识别" }
         if (data.size <= MAX_BYTES && maxOf(probe.outWidth, probe.outHeight) <= MAX_SIDE) {
-            return PreparedPayload(data, probe.outWidth, probe.outHeight)
+            return PreparedPayload(data, probe.outWidth, probe.outHeight, probe.outWidth, probe.outHeight)
         }
         check(!isGif(data)) { "GIF 超过 512 像素或 900KB，无法无损保存为表情" }
         var sample = 1
@@ -789,25 +825,49 @@ internal class EmojiCollectionWriter(
             val ratio = minOf(1f, MAX_SIDE.toFloat() / maxOf(decoded.width, decoded.height))
             var width = (decoded.width * ratio).toInt().coerceAtLeast(1)
             var height = (decoded.height * ratio).toInt().coerceAtLeast(1)
-            repeat(8) {
+            repeat(10) {
                 scaled?.takeIf { it !== decoded }?.recycle()
                 val bitmap = Bitmap.createScaledBitmap(decoded, width, height, true)
                 scaled = bitmap
-                val bytes = ByteArrayOutputStream().use { output ->
-                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) { "图片重编码失败" }
-                    output.toByteArray()
+                val hasTransparency = hasTransparentPixels(bitmap)
+                if (!hasTransparency) {
+                    // 照片/不透明 PNG 优先用高质量 JPEG，避免 PNG 重编码超过 900KB 后不断缩小尺寸。
+                    for (quality in intArrayOf(92, 88, 84, 80, 76, 72, 68)) {
+                        val bytes = compress(bitmap, Bitmap.CompressFormat.JPEG, quality)
+                        if (bytes.isNotEmpty() && bytes.size <= MAX_BYTES) {
+                            return PreparedPayload(bytes, width, height, probe.outWidth, probe.outHeight)
+                        }
+                    }
+                } else {
+                    // 含透明通道的图保持 PNG 无损。
+                    val bytes = compress(bitmap, Bitmap.CompressFormat.PNG, 100)
+                    if (bytes.isNotEmpty() && bytes.size <= MAX_BYTES) {
+                        return PreparedPayload(bytes, width, height, probe.outWidth, probe.outHeight)
+                    }
                 }
-                if (bytes.isNotEmpty() && bytes.size <= MAX_BYTES) {
-                    return PreparedPayload(bytes, width, height)
-                }
-                width = (width * 0.85f).toInt().coerceAtLeast(1)
-                height = (height * 0.85f).toInt().coerceAtLeast(1)
+                width = (width * 0.9f).toInt().coerceAtLeast(1)
+                height = (height * 0.9f).toInt().coerceAtLeast(1)
             }
             error("图片缩放后仍超过 900KB")
         } finally {
             scaled?.takeIf { it !== decoded }?.recycle()
             decoded.recycle()
         }
+    }
+
+    private fun compress(bitmap: Bitmap, format: Bitmap.CompressFormat, quality: Int): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            check(bitmap.compress(format, quality, output)) { "图片重编码失败" }
+            output.toByteArray()
+        }
+
+    private fun hasTransparentPixels(bitmap: Bitmap): Boolean {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        for (pixel in pixels) {
+            if ((pixel ushr 24) != 0xff) return true
+        }
+        return false
     }
 
     private fun md5Of(data: ByteArray): String = digestString(MessageDigest.getInstance("MD5").digest(data))
